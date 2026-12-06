@@ -22,7 +22,7 @@ Gates run on the **dashboard** when the `village` MCP tools are available (`dash
 
 1. Write the **gate card**: what is being approved, in at most ~25 lines of Markdown (tables and short code blocks are fine), naming the record files. Show it in the chat as well.
 2. **Dashboard path:**
-   - `gate_open` with `kind` (`understanding`, `plan`, `step`, `split`, `final`), `step`, a one-line `title`, the card as `summary`, and `choices`: step gates `["approve","changes","revert"]`; understanding, plan and split gates `["approve","changes"]`; the final gate `["approve","changes","stop"]` (the dashboard labels approve as MERGE there). Keep the returned `gate_id` in `state.json` → `gate.id`.
+   - `gate_open` with `kind` (`understanding`, `plan`, `step`, `split`, `final`; `questions` is used in Phase 2), `step`, a one-line `title`, the card as `summary`, and `choices`: step gates `["approve","changes","revert"]`; understanding, plan and split gates `["approve","changes"]`; the final gate `["approve","changes","stop"]` (the dashboard labels approve as MERGE there). Keep the returned `gate_id` in `state.json` → `gate.id`.
    - Tell the human in one line: "Your letter is on the dashboard; you can also answer here."
    - Call `gate_wait` (`timeout_seconds` 120) in a loop:
      - `pending` → call it again. Do not narrate each wait.
@@ -47,7 +47,10 @@ Delegate to `village:context` with the brief and the path to `project.json`. Sav
 
 ## Phase 2 — Interrogation (loop)
 1. Delegate to `village:planner` with `MODE: interrogate`, the brief, `context.md`, and `.code-village/interrogation.md` (all Q&A so far).
-2. If `STATUS: QUESTIONS`: show the questions to the human exactly (numbered, with "why it matters" and the suggested default). Tell them they can answer "default" per question. **End your turn and wait.** When they answer, append the round (questions and answers verbatim) to `interrogation.md` and go back to step 1.
+2. If `STATUS: QUESTIONS`: put the round in front of the human exactly as the planner wrote it (id, question, why it matters, suggested default).
+   - **Dashboard path:** `gate_open` with `kind: "questions"`, `title: "Questions round <r>"`, `summary`: the GROUP line, and `questions`: `[{id, text, why, default}]`. Also show the questions in the chat. Wait with `gate_wait` as in the gate procedure; the result has `decision: "answer"` and `answers` (`"default"` means the human accepted the suggested default). Questions the human asks the help desk meanwhile are answered as usual.
+   - **Chat path:** show the questions, say they can answer "default" per question, **end your turn and wait**.
+   - Append the round (questions and answers verbatim, with defaults spelled out) to `interrogation.md` and go back to step 1.
 3. If `STATUS: UNDERSTOOD`: save the summary to `.code-village/understanding.md` and open **Gate G1 — Understanding**: "Is this exactly what you want?" Request changes → append the human's correction to `interrogation.md` and go back to step 1 (the planner may ask follow-ups).
 
 ## Phase 3 — Plan and test plan
@@ -93,5 +96,7 @@ Show: the score table, the report (if any) with severities, the list of step com
 - **Merge** (= approve) → for each write repo: `git -C <path> switch <feature_branch>` then `git -C <path> merge --no-ff agent/<task-slug> -m "village: merge <task-slug>"`. On a conflict: `git -C <path> merge --abort`, stop and report which files conflict. Do not delete the task branch.
 - **Request changes** → treat as a human patch: coder `TASK: patch` → tester → reviewer → commit → evaluator `score` again → show G4 again.
 - **Stop** → leave branches as they are and say how to resume.
+
+If the human asks to stop or pause at any point, follow `/village:stop` (set `active: false`, keep everything, say how to resume).
 
 Finally set `phase: "done"`, `active: false`, and tell the human in 3 lines: what was merged where, the scores, and that `HANDOVER.md` is ready to read.

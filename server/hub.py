@@ -23,8 +23,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import common  # noqa: E402
 
-VERSION = "0.2.0"
-DECISIONS = ("approve", "changes", "revert", "stop")
+VERSION = "0.3.0"
+DECISIONS = ("approve", "changes", "revert", "stop", "answer")
 MAX_BODY = 1_000_000
 MAX_WAIT = 600
 IDLE_EXIT_SECONDS = 8 * 3600
@@ -157,11 +157,28 @@ class Hub:
         code, reg = self.register(body.get("project_root", ""))
         if code != 200:
             return code, reg
-        choices = [c for c in body.get("choices") or ["approve", "changes", "revert"] if c in DECISIONS]
+        kind = str(body.get("kind") or "step")[:20]
+        questions = []
+        if kind == "questions":
+            for q in body.get("questions") or []:
+                if isinstance(q, dict) and q.get("id") and q.get("text"):
+                    questions.append({k: str(q.get(k) or "")[:4000] for k in ("id", "text", "why", "default")})
+            if not questions:
+                return 400, {"error": "a questions gate needs at least one question with id and text"}
+            default_choices = ["answer"]
+        else:
+            default_choices = ["approve", "changes", "revert"]
+        choices = [c for c in body.get("choices") or default_choices if c in DECISIONS]
+        if kind == "questions":
+            choices = ["answer"]
+        elif "answer" in choices:
+            choices.remove("answer")
         gate = {
             "id": uuid.uuid4().hex[:12],
             "project": reg["id"],
-            "kind": str(body.get("kind") or "step")[:20],
+            "kind": kind,
+            "questions": questions,
+            "answers": None,
             "step": body.get("step"),
             "title": str(body.get("title") or "Approval needed")[:200],
             "summary": str(body.get("summary") or "")[:60_000],
@@ -191,8 +208,20 @@ class Hub:
                 return 400, {"error": f"decision must be one of {gate['choices']}"}
             if decision == "changes" and not text:
                 return 400, {"error": "tell the team what to change"}
-            gate.update(status="decided", decision=decision, text=text or None, decided_at=time.time())
-            gate["events"].append({"status": "decided", "decision": decision, "text": text or None})
+            answers = None
+            if decision == "answer":
+                raw = body.get("answers")
+                if not isinstance(raw, dict):
+                    return 400, {"error": "answers must be an object of question id to answer"}
+                answers = {}
+                for q in gate["questions"]:
+                    value = str(raw.get(q["id"]) or "").strip()[:10_000]
+                    answers[q["id"]] = value or "default"
+            gate.update(status="decided", decision=decision, text=text or None, answers=answers, decided_at=time.time())
+            event = {"status": "decided", "decision": decision, "text": text or None}
+            if answers is not None:
+                event["answers"] = answers
+            gate["events"].append(event)
             self.lock.notify_all()
         return 200, {"ok": True}
 
@@ -238,7 +267,10 @@ class Hub:
                 if gate["events"]:
                     return 200, gate["events"].pop(0)
                 if gate["status"] != "open":
-                    return 200, {"status": gate["status"], "decision": gate["decision"], "text": gate["text"]}
+                    done = {"status": gate["status"], "decision": gate["decision"], "text": gate["text"]}
+                    if gate.get("answers") is not None:
+                        done["answers"] = gate["answers"]
+                    return 200, done
                 remaining = deadline - time.time()
                 if remaining <= 0:
                     return 200, {"status": "pending"}

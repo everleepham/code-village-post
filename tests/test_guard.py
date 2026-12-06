@@ -145,6 +145,36 @@ class GitRules(Base):
         self.assertIsNone(evaluate(event, project_dir=None))
 
 
+class PostmasterWorkflow(Base):
+    """Every git command the skills tell the Postmaster to run must pass the guard."""
+
+    def test_skill_commands_are_allowed(self):
+        self.set_active(True)
+        self.branch = "feature/demo"
+        commands = [
+            "git rev-parse --show-toplevel",
+            "grep -qxF '.code-village/' .git/info/exclude || echo '.code-village/' >> .git/info/exclude",
+            "git -C ../order-service switch -c feature/demo main",
+            "git -C ../order-service switch feature/demo",
+            "git -C ../order-service switch -c agent/idempotent-refunds",
+            "git -C . add -A",
+            'git -C . commit -m "village(step 1): parse key" -m "Rules: R1, E2" -m "Tests: T1 (4/4)" -m "Reviewed-by: village:reviewer (APPROVE)"',
+            "git -C ../order-service revert --no-edit 1a2b3c4",
+            "git -C . switch feature/demo",
+            'git -C . merge --no-ff agent/idempotent-refunds -m "village: merge idempotent-refunds"',
+            "git -C . merge --abort",
+            "git diff feature/demo...HEAD",
+            "git show 1a2b3c4 --stat",
+        ]
+        for c in commands:
+            self.assertIsNone(self.bash(c), c)
+
+    def test_postmaster_records_are_writable_during_a_run(self):
+        self.set_active(True)
+        for f in ["state.json", "decisions.md", "qa-log.md", "steps/step-01.md", "HANDOVER.md"]:
+            self.assertIsNone(self.run_tool("Write", {"file_path": os.path.join(self.main, ".code-village", f), "content": "x"}), f)
+
+
 class ScopeRules(Base):
     def write(self, path, agent=None, cwd=None):
         return self.run_tool("Write", {"file_path": path, "content": "x"}, agent=agent, cwd=cwd)
