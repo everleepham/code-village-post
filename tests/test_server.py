@@ -1,0 +1,177 @@
+"""Tests for the hub (dashboard API + gates) and the MCP server."""
+
+import http.client
+import json
+import os
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "server"))
+
+
+def free_port():
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+class HubTestCase(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.home = tempfile.mkdtemp(prefix="cvp-home-")
+        cls.port = free_port()
+        os.environ["VILLAGE_HOME"] = cls.home
+        os.environ["VILLAGE_PORT"] = str(cls.port)
+        import common
+        import hub
+        cls.common, cls.hubmod = common, hub
+        cls.token = common.load_or_create_token()
+        cls.server = hub.serve(cls.port, cls.home, cls.token)
+        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
+        cls.project = tempfile.mkdtemp(prefix="cvp-proj-")
+        os.makedirs(os.path.join(cls.project, ".code-village", "steps"))
+        cls.write(cls.project, "project.json", {"project": "demo", "repos": [{"name": "demo", "path": ".", "access": "write"}]})
+        cls.write(cls.project, "state.json", {"version": 1, "active": True, "phase": "step", "step": {"current": 2, "total": 4},
+                                              "agents": {"coder": {"status": "working", "note": "step 2"}}})
+        with open(os.path.join(cls.project, ".code-village", "qa-log.md"), "w", encoding="utf-8") as f:
+            f.write("# Q&A log\n\n## 2026-12-06T16:00Z · step · step 1\n**Hỏi:** Tại sao?\n**Trả lời:** Vì vậy.\n")
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        shutil.rmtree(cls.home, True)
+        shutil.rmtree(cls.project, True)
+
+    @staticmethod
+    def write(root, name, data):
+        with open(os.path.join(root, ".code-village", name), "w", encoding="utf-8") as f:
+            json.dump(data, f)
+
+    def raw(self, method, path, body=None, token=True, host=None):
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+        headers = {"Content-Type": "application/json", "Host": host or f"127.0.0.1:{self.port}"}
+        if token:
+            headers["X-Village-Token"] = self.token
+        conn.request(method, path, body=json.dumps(body) if body is not None else None, headers=headers)
+        resp = conn.getresponse()
+        data = resp.read()
+        conn.close()
+        return resp.status, (json.loads(data) if data and resp.getheader("Content-Type", "").startswith("application/json") else data)
+
+
+class HubTests(HubTestCase):
+    def test_token_and_host_are_required(self):
+        self.assertEqual(self.raw("GET", "/api/projects", token=False)[0], 401)
+        self.assertEqual(self.raw("GET", "/api/projects", host="evil.example:80")[0], 403)
+        self.assertEqual(self.raw("GET", "/api/health")[0], 200)
+
+    def test_dashboard_page_is_served(self):
+        status, body = self.raw("GET", "/", token=False)
+        self.assertEqual(status, 200)
+        self.assertIn(b"Code Village", body)
+
+    def test_register_rejects_non_projects(self):
+        self.assertEqual(self.raw("POST", "/api/projects/register", {"root": self.home})[0], 400)
+
+    def test_project_detail_reads_records(self):
+        status, reg = self.raw("POST", "/api/projects/register", {"root": self.project})
+        self.assertEqual(status, 200)
+        status, detail = self.raw("GET", f"/api/projects/{reg['id']}")
+        self.assertEqual(status, 200)
+        self.assertEqual(detail["state"]["step"]["current"], 2)
+        self.assertEqual(detail["qa"][0]["q"], "Tại sao?")
+        projects = self.raw("GET", "/api/projects")[1]["projects"]
+        self.assertTrue(any(p["id"] == reg["id"] for p in projects))
+
+    def test_records_endpoint_only_serves_known_files(self):
+        pid = self.raw("POST", "/api/projects/register", {"root": self.project})[1]["id"]
+        self.assertEqual(self.raw("GET", f"/api/projects/{pid}/records/../project.json")[0], 404)
+        self.assertEqual(self.raw("GET", f"/api/projects/{pid}/records/state.json")[0], 404)
+
+    def test_gate_flow_question_answer_decision(self):
+        status, opened = self.raw("POST", "/api/gates", {"project_root": self.project, "kind": "step", "step": 2,
+                                                          "title": "Step 2", "summary": "**hi**", "choices": ["approve", "changes", "revert"]})
+        self.assertEqual(status, 200)
+        gid = opened["gate_id"]
+        self.assertEqual(self.raw("GET", f"/api/gates/{gid}/wait?timeout=1")[1]["status"], "pending")
+
+        self.assertEqual(self.raw("POST", f"/api/gates/{gid}/question", {"text": "Vì sao?"})[0], 200)
+        self.assertEqual(self.raw("GET", f"/api/gates/{gid}/wait?timeout=1")[1], {"status": "question", "text": "Vì sao?"})
+        self.raw("POST", f"/api/gates/{gid}/answer", {"question": "Vì sao?", "answer": "Vì thế."})
+
+        self.assertEqual(self.raw("POST", f"/api/gates/{gid}/decision", {"decision": "changes"})[0], 400)  # needs text
+        self.assertEqual(self.raw("POST", f"/api/gates/{gid}/decision", {"decision": "stop"})[0], 400)  # not a choice
+
+        result = {}
+        waiter = threading.Thread(target=lambda: result.update(self.raw("GET", f"/api/gates/{gid}/wait?timeout=5")[1]))
+        waiter.start()
+        time.sleep(0.3)
+        self.assertEqual(self.raw("POST", f"/api/gates/{gid}/decision", {"decision": "approve"})[0], 200)
+        waiter.join(6)
+        self.assertEqual(result["status"], "decided")
+        self.assertEqual(result["decision"], "approve")
+        # waiting again still reports the decision instead of hanging
+        self.assertEqual(self.raw("GET", f"/api/gates/{gid}/wait?timeout=1")[1]["decision"], "approve")
+        self.assertEqual(self.raw("POST", f"/api/gates/{gid}/decision", {"decision": "approve"})[0], 409)
+
+    def test_new_gate_supersedes_old_one(self):
+        g1 = self.raw("POST", "/api/gates", {"project_root": self.project, "kind": "plan", "title": "a", "summary": ""})[1]["gate_id"]
+        g2 = self.raw("POST", "/api/gates", {"project_root": self.project, "kind": "plan", "title": "b", "summary": ""})[1]["gate_id"]
+        self.assertEqual(self.raw("GET", f"/api/gates/{g1}/wait?timeout=1")[1]["status"], "superseded")
+        pid = self.common.project_id(self.project)
+        self.assertEqual(self.raw("GET", f"/api/projects/{pid}")[1]["gate"]["id"], g2)
+
+
+class McpTests(HubTestCase):
+    def rpc(self, proc, message):
+        proc.stdin.write(json.dumps(message) + "\n")
+        proc.stdin.flush()
+        if "id" not in message:
+            return None
+        return json.loads(proc.stdout.readline())
+
+    def test_protocol_and_gate_tools(self):
+        env = {**os.environ, "CLAUDE_PROJECT_DIR": self.project}
+        proc = subprocess.Popen([sys.executable, os.path.join(ROOT, "server", "mcp_server.py")], stdin=subprocess.PIPE,
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env)
+        try:
+            init = self.rpc(proc, {"jsonrpc": "2.0", "id": 1, "method": "initialize",
+                                   "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "t", "version": "1"}}})
+            self.assertEqual(init["result"]["serverInfo"]["name"], "village-post")
+            self.rpc(proc, {"jsonrpc": "2.0", "method": "notifications/initialized"})
+            names = [t["name"] for t in self.rpc(proc, {"jsonrpc": "2.0", "id": 2, "method": "tools/list"})["result"]["tools"]]
+            self.assertEqual(names, ["dashboard_url", "gate_open", "gate_wait", "gate_answer", "gate_close"])
+
+            def call(i, name, args):
+                r = self.rpc(proc, {"jsonrpc": "2.0", "id": i, "method": "tools/call", "params": {"name": name, "arguments": args}})["result"]
+                return r["isError"], json.loads(r["content"][0]["text"])
+
+            err, url = call(3, "dashboard_url", {})
+            self.assertFalse(err, url)
+            self.assertIn(f"127.0.0.1:{self.port}/?t=", url["url"])
+            err, opened = call(4, "gate_open", {"kind": "final", "title": "Merge?", "summary": "scores", "choices": ["approve", "changes", "stop"]})
+            self.assertFalse(err, opened)
+            gid = opened["gate_id"]
+            threading.Timer(0.5, lambda: self.raw("POST", f"/api/gates/{gid}/decision", {"decision": "approve"})).start()
+            err, waited = call(5, "gate_wait", {"gate_id": gid, "timeout_seconds": 5})
+            self.assertEqual(waited["decision"], "approve")
+            err, bad = call(6, "gate_wait", {"gate_id": "../../x"})
+            self.assertTrue(err)
+            unknown = self.rpc(proc, {"jsonrpc": "2.0", "id": 7, "method": "nope"})
+            self.assertEqual(unknown["error"]["code"], -32601)
+        finally:
+            proc.stdin.close()
+            proc.wait(5)
+            proc.stdout.close()
+            proc.stderr.close()
+
+
+if __name__ == "__main__":
+    unittest.main()
