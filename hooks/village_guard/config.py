@@ -2,7 +2,7 @@
 
 The guard is active only when the project has `.code-village/project.json`.
 Everything here uses the standard library so the hook runs on any machine
-with Python 3.8+.
+with Python 3.10+.
 """
 
 from __future__ import annotations

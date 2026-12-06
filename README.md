@@ -17,7 +17,7 @@ Or in one step on Claude Code 2.1.275 or later:
 /plugin install village --marketplace everleepham/code-village-post
 ```
 
-Needs Python 3.8+ (`python3`, or `python` for the guard hook on Windows) for the guard hook and the dashboard. No other dependencies.
+Needs Python 3.10+ (`python3`, or `python` for the guard hook on Windows) for the guard hook and the dashboard. No other dependencies.
 
 ## Use
 
