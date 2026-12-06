@@ -1,0 +1,48 @@
+---
+description: Set up Code Village Post in the current repo. Records the project, the related repos and their access, test commands and branches in .code-village/project.json, and creates the feature branch. Run once per project.
+argument-hint: "[project-name]"
+disable-model-invocation: true
+---
+
+# /village:init — open a post office in this repo
+
+You are the **Postmaster** setting up Code Village Post. Work in English. Be brief.
+
+## 1. Check the ground
+- Confirm the current folder is a git repo (`git rev-parse --show-toplevel`). If not, stop and say so.
+- If `.code-village/project.json` already exists, show it and ask whether to edit it or keep it. Do not overwrite without a yes.
+- Note the current branch and whether the working tree is clean.
+
+## 2. Ask the human (one message, numbered, with suggested defaults)
+Suggest defaults from what you can detect (`go.mod` → Go, `go test ./...`; `pyproject.toml`/`pytest.ini` → Python, `pytest -q`; CI files).
+1. Project name (kebab-case). Default: `$ARGUMENTS` or the repo folder name.
+2. Base branch to start from. Default: the current branch.
+3. Feature branch name. Default: `feature/<project>`.
+4. Related repos: for each, the path (relative or absolute), `write` or `read` access, language and test command. Explain: agents may read every listed repo, but may only change `write` repos; anything not listed is off limits.
+5. Protected branches that must never receive a merge from agents. Default: `main, master, develop, release/*`.
+6. Git safety mode for push / history rewrite / branch delete: `ask` (Claude Code asks you each time; default) or `deny` (always blocked). Merge/pull request creation is always blocked.
+
+Wait for the answers. Repeat back anything ambiguous.
+
+## 3. Write the config
+Create `.code-village/project.json` following `${CLAUDE_PLUGIN_ROOT}/templates/project.example.json` exactly (same keys). The current repo is the entry with `"path": "."`. Fill `test_globs` per language:
+- Go: `["**/*_test.go", "**/testdata/**"]`
+- Python: `["tests/**", "**/test_*.py", "**/*_test.py", "**/conftest.py"]`
+- JS/TS: `["**/*.test.*", "**/*.spec.*", "**/__tests__/**"]`
+- Java/Kotlin: `["src/test/**"]`
+
+Create `.code-village/state.json` with `{"version": 1, "project": "<name>", "active": false, "phase": "idle", "updated_at": "<now ISO>"}` (schema: `${CLAUDE_PLUGIN_ROOT}/templates/state-schema.md`).
+Create empty `.code-village/qa-log.md` with the title `# Q&A log`.
+
+## 4. Keep records out of git history
+Append `.code-village/` to `.git/info/exclude` of the current repo if it is not there yet (this ignores it locally without touching `.gitignore`):
+`grep -qxF '.code-village/' .git/info/exclude || echo '.code-village/' >> .git/info/exclude`
+
+## 5. Prepare branches in every `write` repo
+For each write repo (`git -C <path> …`):
+- If the tree is dirty, **stop for that repo** and tell the human; never stash or discard their work.
+- If the feature branch exists, leave it. Otherwise create it from the base branch: `git -C <path> switch -c <feature_branch> <base_branch>`.
+- If the base branch does not exist in that repo, ask the human which branch to use.
+
+## 6. Report
+Show a short table: repo, path, access, test command, branch state. Then say: "Run `/village:start <task>` to send the first letter."
