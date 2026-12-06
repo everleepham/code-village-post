@@ -1,0 +1,45 @@
+{
+  "project": "payment-refund",
+  "feature_branch": "feature/payment-refund",
+  "base_branch": "main",
+  "protected_branches": ["main", "master", "develop", "release/*"],
+  "repos": [
+    {
+      "name": "payment-service",
+      "path": ".",
+      "access": "write",
+      "language": "go",
+      "test_cmd": "go test ./...",
+      "test_globs": ["**/*_test.go", "**/testdata/**"]
+    },
+    {
+      "name": "order-service",
+      "path": "../order-service",
+      "access": "write",
+      "language": "python",
+      "test_cmd": "pytest -q",
+      "test_globs": ["tests/**", "**/test_*.py", "**/*_test.py", "**/conftest.py"]
+    },
+    {
+      "name": "shared-proto",
+      "path": "../shared-proto",
+      "access": "read"
+    }
+  ],
+  "limits": {
+    "max_lines_per_step": 100,
+    "max_fix_attempts": 3,
+    "max_patch_rounds": 2,
+    "score_threshold": 9
+  },
+  "git": {
+    "restricted_mode": "ask"
+  },
+  "scope": {
+    "block_outside_repos": true
+  },
+  "language": {
+    "work": "en",
+    "explain": "vi"
+  }
+}

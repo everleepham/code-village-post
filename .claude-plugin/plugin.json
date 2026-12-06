@@ -1,0 +1,14 @@
+{
+  "name": "village",
+  "displayName": "Code Village Post",
+  "version": "0.1.0",
+  "description": "A post office of agents (context, planner, coder, tester, reviewer, evaluator, explainer) that works one small step at a time and stops at a human approval gate after every step.",
+  "author": {
+    "name": "everleepham",
+    "url": "https://github.com/everleepham"
+  },
+  "homepage": "https://github.com/everleepham/code-village-post",
+  "repository": "https://github.com/everleepham/code-village-post",
+  "license": "MIT",
+  "keywords": ["agents", "workflow", "code-review", "human-in-the-loop", "testing"]
+}

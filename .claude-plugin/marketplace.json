@@ -1,0 +1,15 @@
+{
+  "name": "code-village-post",
+  "description": "Code Village Post: a gated, step-by-step agent team for Claude Code.",
+  "owner": {
+    "name": "everleepham",
+    "url": "https://github.com/everleepham"
+  },
+  "plugins": [
+    {
+      "name": "village",
+      "source": "./",
+      "description": "Plan, code, test and review one step at a time, with a human approval gate after every step."
+    }
+  ]
+}
