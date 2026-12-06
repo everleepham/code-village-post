@@ -1,0 +1,370 @@
+#!/usr/bin/env python3
+"""Code Village hub: serves the post-office dashboard and holds the approval gates.
+
+One hub per user, shared by every project and Claude Code session. It listens
+on 127.0.0.1 only, checks the Host header, and requires the per-user token
+(sent as the X-Village-Token header) on every API call, so other web pages
+cannot read the dashboard data or stamp a gate.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import sys
+import threading
+import time
+import uuid
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from typing import Any, Dict, List, Optional, Tuple
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import common  # noqa: E402
+
+VERSION = "0.2.0"
+DECISIONS = ("approve", "changes", "revert", "stop")
+MAX_BODY = 1_000_000
+MAX_WAIT = 600
+IDLE_EXIT_SECONDS = 8 * 3600
+DASHBOARD = os.path.join(common.PLUGIN_ROOT, "ui", "dashboard", "index.html")
+
+
+def _read_text(path: str, limit: int = 200_000) -> Optional[str]:
+    try:
+        with open(path, encoding="utf-8") as handle:
+            return handle.read(limit)
+    except OSError:
+        return None
+
+
+def _read_json(path: str) -> Optional[dict]:
+    text = _read_text(path)
+    if text is None:
+        return None
+    try:
+        data = json.loads(text)
+        return data if isinstance(data, dict) else None
+    except ValueError:
+        return None
+
+
+def parse_qa_log(text: str, limit: int = 30) -> List[Dict[str, str]]:
+    entries = []
+    for block in re.split(r"\n(?=## )", text or ""):
+        if not block.startswith("## "):
+            continue
+        head, _, body = block.partition("\n")
+        q = re.search(r"\*\*Hỏi:\*\*\s*(.*?)(?=\n\*\*Trả lời:\*\*|\Z)", body, re.S)
+        a = re.search(r"\*\*Trả lời:\*\*\s*(.*)", body, re.S)
+        if q:
+            entries.append({"when": head[3:].strip(), "q": q.group(1).strip(), "a": (a.group(1).strip() if a else "")})
+    return entries[-limit:]
+
+
+class Hub:
+    def __init__(self, home: str):
+        self.home = home
+        self.registry_path = os.path.join(home, "registry.json")
+        self.lock = threading.Condition()
+        self.gates: Dict[str, Dict[str, Any]] = {}
+        self.projects: Dict[str, str] = {}
+        self.last_seen = time.time()
+        data = _read_json(self.registry_path) or {}
+        for root in data.get("projects", []):
+            if os.path.isfile(os.path.join(root, ".code-village", "project.json")):
+                self.projects[common.project_id(root)] = root
+
+    # projects -------------------------------------------------------------
+    def register(self, root: str) -> Tuple[int, dict]:
+        root = os.path.realpath(root or "")
+        if not os.path.isfile(os.path.join(root, ".code-village", "project.json")):
+            return 400, {"error": "not a Code Village project (no .code-village/project.json)"}
+        pid = common.project_id(root)
+        with self.lock:
+            self.projects[pid] = root
+            tmp = self.registry_path + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as handle:
+                json.dump({"projects": sorted(self.projects.values())}, handle, indent=2)
+            os.replace(tmp, self.registry_path)
+        return 200, {"id": pid, "root": root}
+
+    def open_gate_for(self, pid: str) -> Optional[dict]:
+        for gate in self.gates.values():
+            if gate["project"] == pid and gate["status"] == "open":
+                return gate
+        return None
+
+    def summary(self, pid: str, root: str) -> dict:
+        state = _read_json(os.path.join(root, ".code-village", "state.json")) or {}
+        project = _read_json(os.path.join(root, ".code-village", "project.json")) or {}
+        gate = self.open_gate_for(pid)
+        return {
+            "id": pid,
+            "name": project.get("project") or os.path.basename(root),
+            "root": root,
+            "task": state.get("task"),
+            "phase": state.get("phase", "idle"),
+            "active": bool(state.get("active")),
+            "step": state.get("step") or {},
+            "gate_open": bool(gate),
+            "updated_at": state.get("updated_at"),
+        }
+
+    def list_projects(self) -> List[dict]:
+        with self.lock:
+            items = list(self.projects.items())
+        return [self.summary(pid, root) for pid, root in items]
+
+    def detail(self, pid: str) -> Tuple[int, dict]:
+        root = self.projects.get(pid)
+        if not root:
+            return 404, {"error": "unknown project"}
+        rec = os.path.join(root, ".code-village")
+        state = _read_json(os.path.join(rec, "state.json")) or {}
+        project = _read_json(os.path.join(rec, "project.json")) or {}
+        with self.lock:
+            gate = self.open_gate_for(pid)
+            gate = self.public_gate(gate) if gate else None
+        steps_dir = os.path.join(rec, "steps")
+        cards = sorted(f for f in os.listdir(steps_dir) if f.endswith(".md")) if os.path.isdir(steps_dir) else []
+        return 200, {
+            "summary": self.summary(pid, root),
+            "state": state,
+            "repos": [{"name": r.get("name"), "access": r.get("access")} for r in project.get("repos", []) if isinstance(r, dict)],
+            "gate": gate,
+            "qa": parse_qa_log(_read_text(os.path.join(rec, "qa-log.md")) or ""),
+            "step_cards": cards,
+            "report": _read_text(os.path.join(rec, "report.md"), 20_000),
+            "handover_ready": os.path.isfile(os.path.join(rec, "HANDOVER.md")),
+        }
+
+    def record(self, pid: str, name: str) -> Tuple[int, dict]:
+        root = self.projects.get(pid)
+        allowed = re.fullmatch(r"(steps/step-\d{2,3}\.md|HANDOVER\.md|plan\.md|understanding\.md|report\.md|context\.md|evaluation-\d+\.md)", name or "")
+        if not root or not allowed:
+            return 404, {"error": "not found"}
+        text = _read_text(os.path.join(root, ".code-village", name))
+        return (200, {"name": name, "text": text}) if text is not None else (404, {"error": "not found"})
+
+    # gates ----------------------------------------------------------------
+    @staticmethod
+    def public_gate(gate: dict) -> dict:
+        return {k: v for k, v in gate.items() if k != "events"}
+
+    def create_gate(self, body: dict) -> Tuple[int, dict]:
+        code, reg = self.register(body.get("project_root", ""))
+        if code != 200:
+            return code, reg
+        choices = [c for c in body.get("choices") or ["approve", "changes", "revert"] if c in DECISIONS]
+        gate = {
+            "id": uuid.uuid4().hex[:12],
+            "project": reg["id"],
+            "kind": str(body.get("kind") or "step")[:20],
+            "step": body.get("step"),
+            "title": str(body.get("title") or "Approval needed")[:200],
+            "summary": str(body.get("summary") or "")[:60_000],
+            "choices": choices or ["approve", "changes"],
+            "created": time.time(),
+            "status": "open",
+            "decision": None,
+            "text": None,
+            "chat": [],
+            "events": [],
+        }
+        with self.lock:
+            for other in self.gates.values():
+                if other["project"] == gate["project"] and other["status"] == "open":
+                    other["status"] = "superseded"
+            self.gates[gate["id"]] = gate
+            self.lock.notify_all()
+        return 200, {"gate_id": gate["id"], "url_hint": f"#p-{gate['project']}"}
+
+    def decide(self, gid: str, body: dict) -> Tuple[int, dict]:
+        decision, text = body.get("decision"), str(body.get("text") or "").strip()[:10_000]
+        with self.lock:
+            gate = self.gates.get(gid)
+            if not gate or gate["status"] != "open":
+                return 409, {"error": "this gate is no longer open"}
+            if decision not in gate["choices"]:
+                return 400, {"error": f"decision must be one of {gate['choices']}"}
+            if decision == "changes" and not text:
+                return 400, {"error": "tell the team what to change"}
+            gate.update(status="decided", decision=decision, text=text or None, decided_at=time.time())
+            gate["events"].append({"status": "decided", "decision": decision, "text": text or None})
+            self.lock.notify_all()
+        return 200, {"ok": True}
+
+    def question(self, gid: str, body: dict) -> Tuple[int, dict]:
+        text = str(body.get("text") or "").strip()[:5_000]
+        if not text:
+            return 400, {"error": "empty question"}
+        with self.lock:
+            gate = self.gates.get(gid)
+            if not gate or gate["status"] != "open":
+                return 409, {"error": "this gate is no longer open"}
+            gate["chat"].append({"role": "me", "text": text, "t": time.time()})
+            gate["events"].append({"status": "question", "text": text})
+            self.lock.notify_all()
+        return 200, {"ok": True}
+
+    def answer(self, gid: str, body: dict) -> Tuple[int, dict]:
+        with self.lock:
+            gate = self.gates.get(gid)
+            if not gate:
+                return 404, {"error": "unknown gate"}
+            gate["chat"].append({"role": "bot", "text": str(body.get("answer") or "")[:20_000], "t": time.time()})
+            self.lock.notify_all()
+        return 200, {"ok": True}
+
+    def close(self, gid: str, body: dict) -> Tuple[int, dict]:
+        with self.lock:
+            gate = self.gates.get(gid)
+            if not gate:
+                return 404, {"error": "unknown gate"}
+            if gate["status"] == "open":
+                gate.update(status="closed", decision=body.get("decision"), text=body.get("text"), decided_at=time.time())
+            self.lock.notify_all()
+        return 200, {"ok": True}
+
+    def wait(self, gid: str, timeout: float) -> Tuple[int, dict]:
+        deadline = time.time() + max(1.0, min(timeout, MAX_WAIT))
+        with self.lock:
+            gate = self.gates.get(gid)
+            if not gate:
+                return 404, {"error": "unknown gate (the hub may have restarted): open the gate again"}
+            while True:
+                if gate["events"]:
+                    return 200, gate["events"].pop(0)
+                if gate["status"] != "open":
+                    return 200, {"status": gate["status"], "decision": gate["decision"], "text": gate["text"]}
+                remaining = deadline - time.time()
+                if remaining <= 0:
+                    return 200, {"status": "pending"}
+                self.lock.wait(remaining)
+
+
+def make_handler(hub: Hub, token: str, port: int):
+    allowed_hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
+
+    class Handler(BaseHTTPRequestHandler):
+        server_version = "CodeVillageHub/" + VERSION
+
+        def log_message(self, fmt, *args):  # quiet; errors still reach the log via send_error
+            pass
+
+        def _send(self, code: int, payload: Any, ctype: str = "application/json") -> None:
+            body = payload if isinstance(payload, bytes) else json.dumps(payload).encode("utf-8")
+            self.send_response(code)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Referrer-Policy", "no-referrer")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def _guard(self) -> bool:
+            hub.last_seen = time.time()
+            if self.headers.get("Host") not in allowed_hosts:
+                self._send(403, {"error": "bad host"})
+                return False
+            if self.path.startswith("/api/") and self.headers.get("X-Village-Token") != token:
+                self._send(401, {"error": "missing or wrong token"})
+                return False
+            return True
+
+        def _body(self) -> Optional[dict]:
+            length = int(self.headers.get("Content-Length") or 0)
+            if length > MAX_BODY:
+                self._send(413, {"error": "too large"})
+                return None
+            try:
+                data = json.loads(self.rfile.read(length) or b"{}")
+            except ValueError:
+                self._send(400, {"error": "invalid JSON"})
+                return None
+            if not isinstance(data, dict):
+                self._send(400, {"error": "expected an object"})
+                return None
+            return data
+
+        def do_GET(self):  # noqa: N802
+            if not self._guard():
+                return
+            path, _, query = self.path.partition("?")
+            if path in ("/", "/index.html"):
+                html = _read_text(DASHBOARD, 2_000_000)
+                return self._send(200, (html or "dashboard missing").encode("utf-8"), "text/html; charset=utf-8")
+            if path == "/api/health":
+                return self._send(200, {"ok": True, "version": VERSION})
+            if path == "/api/projects":
+                return self._send(200, {"projects": hub.list_projects()})
+            m = re.fullmatch(r"/api/projects/([0-9a-f]{10})", path)
+            if m:
+                return self._send(*hub.detail(m.group(1)))
+            m = re.fullmatch(r"/api/projects/([0-9a-f]{10})/records/(.+)", path)
+            if m:
+                return self._send(*hub.record(m.group(1), m.group(2)))
+            m = re.fullmatch(r"/api/gates/([0-9a-f]{12})/wait", path)
+            if m:
+                params = dict(p.split("=", 1) for p in query.split("&") if "=" in p)
+                try:
+                    timeout = float(params.get("timeout", 120))
+                except ValueError:
+                    timeout = 120.0
+                return self._send(*hub.wait(m.group(1), timeout))
+            self._send(404, {"error": "not found"})
+
+        def do_POST(self):  # noqa: N802
+            if not self._guard():
+                return
+            body = self._body()
+            if body is None:
+                return
+            if self.path == "/api/projects/register":
+                return self._send(*hub.register(body.get("root", "")))
+            if self.path == "/api/gates":
+                return self._send(*hub.create_gate(body))
+            m = re.fullmatch(r"/api/gates/([0-9a-f]{12})/(decision|question|answer|close)", self.path)
+            if m:
+                action = {"decision": hub.decide, "question": hub.question, "answer": hub.answer, "close": hub.close}
+                return self._send(*action[m.group(2)](m.group(1), body))
+            self._send(404, {"error": "not found"})
+
+    return Handler
+
+
+def serve(port: int, home: str, token: str) -> ThreadingHTTPServer:
+    hub = Hub(home)
+    server = ThreadingHTTPServer(("127.0.0.1", port), make_handler(hub, token, port))
+    server.daemon_threads = True
+    server.hub = hub  # type: ignore[attr-defined]
+    return server
+
+
+def main() -> int:
+    port, home, token = common.port(), common.village_home(), common.load_or_create_token()
+    try:
+        server = serve(port, home, token)
+    except OSError as exc:
+        print(f"hub: cannot listen on 127.0.0.1:{port}: {exc}", file=sys.stderr)
+        return 1
+
+    def idle_watch() -> None:
+        while True:
+            time.sleep(300)
+            hub = server.hub  # type: ignore[attr-defined]
+            busy = any(g["status"] == "open" for g in hub.gates.values())
+            if not busy and time.time() - hub.last_seen > IDLE_EXIT_SECONDS:
+                os._exit(0)
+
+    threading.Thread(target=idle_watch, daemon=True).start()
+    print(f"Code Village hub {VERSION} on {common.dashboard_url(token)}", file=sys.stderr, flush=True)
+    server.serve_forever()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
