@@ -20,10 +20,20 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import common  # noqa: E402
 
-SERVER_INFO = {"name": "village-post", "version": "0.2.0"}
+SERVER_INFO = {"name": "village-post", "version": "0.3.0"}
 DEFAULT_PROTOCOL = "2025-06-18"
 
 CHOICES = {"type": "array", "items": {"type": "string", "enum": ["approve", "changes", "revert", "stop"]}}
+QUESTION = {
+    "type": "object",
+    "properties": {
+        "id": {"type": "string", "description": "Q number, e.g. Q7"},
+        "text": {"type": "string"},
+        "why": {"type": "string", "description": "Why it matters, one line"},
+        "default": {"type": "string", "description": "Suggested default answer"},
+    },
+    "required": ["id", "text"],
+}
 TOOLS = [
     {
         "name": "dashboard_url",
@@ -32,15 +42,16 @@ TOOLS = [
     },
     {
         "name": "gate_open",
-        "description": "Open an approval gate on the dashboard (the letter on the human's desk). Returns gate_id. Then call gate_wait.",
+        "description": "Open a gate on the dashboard (the letter on the human's desk): an approval, or with kind=questions a round of interrogation questions to answer. Returns gate_id. Then call gate_wait.",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "kind": {"type": "string", "enum": ["understanding", "plan", "step", "split", "final"]},
+                "kind": {"type": "string", "enum": ["questions", "understanding", "plan", "step", "split", "final"]},
                 "step": {"type": "integer", "description": "Step number for step gates"},
                 "title": {"type": "string", "description": "One line: what is being approved"},
                 "summary": {"type": "string", "description": "The gate card in Markdown (about 25 lines; tables and code blocks allowed)"},
-                "choices": {**CHOICES, "description": "Default: approve, changes, revert. Final gate: approve (shown as Merge), changes, stop."},
+                "choices": {**CHOICES, "description": "Default: approve, changes, revert. Final gate: approve (shown as Merge), changes, stop. Ignored for kind=questions."},
+                "questions": {"type": "array", "items": QUESTION, "description": "Only for kind=questions: the planner's interrogation round. The human answers each one (empty means 'use the default')."},
             },
             "required": ["kind", "title", "summary"],
             "additionalProperties": False,
@@ -48,7 +59,7 @@ TOOLS = [
     },
     {
         "name": "gate_wait",
-        "description": "Wait for the human at an open gate. Returns {status: decided, decision, text} | {status: question, text} | {status: pending}. On pending, call again. On question, get the explainer's answer, send it with gate_answer, then call gate_wait again.",
+        "description": "Wait for the human at an open gate. Returns {status: decided, decision, text} (for kind=questions: decision=answer and answers {id: text}, where 'default' means use the suggested default) | {status: question, text} | {status: pending}. On pending, call again. On question, get the explainer's answer, send it with gate_answer, then call gate_wait again.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -104,7 +115,7 @@ def tool_dashboard_url(_args: dict) -> Any:
 
 def tool_gate_open(args: dict) -> Any:
     _hub()
-    body = {k: args.get(k) for k in ("kind", "step", "title", "summary", "choices")}
+    body = {k: args.get(k) for k in ("kind", "step", "title", "summary", "choices", "questions")}
     body["project_root"] = project_root()
     return common.call("POST", "/api/gates", body)
 

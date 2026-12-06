@@ -2,7 +2,7 @@
 
 A Claude Code plugin that runs a small **post office of agents** on your coding tasks. It reads the task, grills you about edge cases until it truly understands, plans tiny steps with a test plan, and then codes, tests, reviews and commits **one step at a time**. After every step it stops at a gate and waits for your stamp, and you can ask *how* and *why* at any point. At the end a separate judge scores the work, a handover booklet explains it, and approving it merges the work into your feature branch, locally, with no push.
 
-> Status: **M2**: agents, skills, guard hooks, and the paper post-office dashboard where you stamp each gate. Gates fall back to the chat when the dashboard is not running.
+> Status: **0.3.0**, feature complete: agents, skills, guard hooks, and the paper post-office dashboard where you answer the interrogation and stamp each gate. Everything falls back to the chat when the dashboard is not running. See [docs/TESTING.md](docs/TESTING.md) for the acceptance test and [examples/refund-demo](examples/refund-demo) for a project to try it on.
 
 ## Install
 
@@ -17,7 +17,7 @@ Or in one step on Claude Code 2.1.275 or later:
 /plugin install village --marketplace everleepham/code-village-post
 ```
 
-Needs `python3` (3.8+) on your PATH for the guard hook and the dashboard. No other dependencies.
+Needs Python 3.8+ (`python3`, or `python` for the guard hook on Windows) for the guard hook and the dashboard. No other dependencies.
 
 ## Use
 
@@ -28,6 +28,7 @@ Needs `python3` (3.8+) on your PATH for the guard hook and the dashboard. No oth
 /village:status               # where is everyone?
 /village:ask <question>       # ask the explainer (answers in Vietnamese)
 /village:dashboard            # open the post office in your browser
+/village:stop [reason]        # pause the run; resume with /village:start --resume
 ```
 
 ## The dashboard
@@ -36,7 +37,7 @@ Needs `python3` (3.8+) on your PATH for the guard hook and the dashboard. No oth
 
 A cut-paper post office in your browser. Each counter is an agent and lights up while it works; each step is a letter that travels through the tube and lands on **your desk**. Stamp it **APPROVED**, **RETURN TO SENDER** (with a note), **REVERT**, or at the end **MERGE**. Ask the help desk anything about the letter and the explainer answers right there, in Vietnamese. The route of postage stamps along the bottom shows where the task is; the side shows scores, delivered letters and every record. Several projects show as tabs, so two teams can run side by side.
 
-How it works: the plugin ships a small MCP server (`server/mcp_server.py`). On first use it starts a **hub** (`server/hub.py`) in the background, shared by all your sessions. The hub listens on `127.0.0.1:7788` only (change with `VILLAGE_PORT`), checks the `Host` header, and requires a per-user token stored in `~/.code-village/token` on every API call, so other web pages cannot read your projects or stamp a gate. It stops by itself after 8 idle hours. Logs go to `~/.code-village/hub.log`. Interrogation questions are still answered in the chat.
+How it works: the plugin ships a small MCP server (`server/mcp_server.py`). On first use it starts a **hub** (`server/hub.py`) in the background, shared by all your sessions. The hub listens on `127.0.0.1:7788` only (change with `VILLAGE_PORT`), checks the `Host` header, and requires a per-user token stored in `~/.code-village/token` on every API call, so other web pages cannot read your projects or stamp a gate. It stops by itself after 8 idle hours. Logs go to `~/.code-village/hub.log`. Interrogation rounds arrive as a QUESTIONS letter: answer each question or leave it empty to accept the planner's suggested default.
 
 ## The route
 
@@ -90,7 +91,7 @@ Everything lives in `.code-village/` in the main repo, which `/village:init` exc
 ## Develop
 
 ```bash
-python3 -m unittest discover -s tests -v   # guard, hub and MCP server
+python3 -m unittest discover -s tests -v   # guard, hub, MCP server; the browser test runs if Playwright is installed
 claude plugin validate .
 VILLAGE_PORT=7790 python3 server/hub.py    # run a hub by hand; the link is printed on stderr
 ```

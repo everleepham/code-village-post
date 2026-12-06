@@ -1,0 +1,125 @@
+"""Browser test of the live dashboard against a real hub.
+
+Skipped unless Playwright and a Chromium build are installed:
+    pip install playwright && playwright install chromium
+"""
+
+import json
+import os
+import shutil
+import socket
+import sys
+import tempfile
+import threading
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "server"))
+
+try:
+    from playwright.sync_api import sync_playwright
+except ImportError:  # pragma: no cover
+    sync_playwright = None
+
+
+def free_port():
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+@unittest.skipIf(sync_playwright is None, "playwright not installed")
+class DashboardE2E(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.home = tempfile.mkdtemp(prefix="cvp-e2e-")
+        cls.port = free_port()
+        os.environ["VILLAGE_HOME"], os.environ["VILLAGE_PORT"] = cls.home, str(cls.port)
+        import common
+        import hub
+        cls.common = common
+        cls.token = common.load_or_create_token()
+        cls.server = hub.serve(cls.port, cls.home, cls.token)
+        cls.hub = cls.server.hub
+        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
+        cls.root = os.path.join(cls.home, "payment-service")
+        rec = os.path.join(cls.root, ".code-village")
+        os.makedirs(os.path.join(rec, "steps"))
+        with open(os.path.join(rec, "project.json"), "w") as f:
+            json.dump({"project": "payment-refund", "repos": [{"name": "payment-service", "path": ".", "access": "write"}]}, f)
+        with open(os.path.join(rec, "state.json"), "w") as f:
+            json.dump({"version": 1, "active": True, "task": "idempotent-refunds", "phase": "step", "step": {"current": 3, "total": 6},
+                       "agents": {"coder": {"status": "working", "note": "step 3"}, "explainer": {"status": "idle"}}}, f)
+        with open(os.path.join(rec, "plan.md"), "w") as f:
+            f.write("# Plan\n\n| ID | Scenario |\n|---|---|\n| T1 | empty key |\n")
+        cls.hub.register(cls.root)
+        try:
+            cls.pw = sync_playwright().start()
+            cls.browser = cls.pw.chromium.launch()
+        except Exception as exc:  # pragma: no cover - no browser build available
+            cls.server.shutdown()
+            raise unittest.SkipTest(f"no Chromium for Playwright: {exc}")
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.browser.close()
+        cls.pw.stop()
+        cls.server.shutdown()
+        shutil.rmtree(cls.home, True)
+
+    def open_page(self):
+        page = self.browser.new_page(viewport={"width": 1440, "height": 900})
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(f"http://127.0.0.1:{self.port}/?t={self.token}#p-{self.common.project_id(self.root)}")
+        page.wait_for_selector("#rooms .room")
+        self.addCleanup(page.close)
+        return page, errors
+
+    def test_token_is_removed_from_the_address_bar(self):
+        page, errors = self.open_page()
+        self.assertNotIn("t=", page.url)
+        self.assertEqual(errors, [])
+
+    def test_step_gate_question_answer_and_stamp(self):
+        _, g = self.hub.create_gate({"project_root": self.root, "kind": "step", "step": 3, "title": "Add idempotency key",
+                                     "summary": "**What:** reject duplicates\n\n| Tests | 12/12 |\n|---|---|", "choices": ["approve", "changes", "revert"]})
+        gid = g["gate_id"]
+        page, errors = self.open_page()
+        page.wait_for_selector("text=Add idempotency key")
+        page.fill("#askI", "Sao lại dùng SetNX?")
+        page.click("#askB")
+        self.assertEqual(self.hub.wait(gid, 3)[1], {"status": "question", "text": "Sao lại dùng SetNX?"})
+        self.hub.answer(gid, {"answer": "Vì **SetNX** là nguyên tử."})
+        page.wait_for_selector("#chat >> text=nguyên tử", timeout=5000)
+
+        page.click("text=RETURN TO SENDER")
+        page.click("text=SEND BACK")  # empty note is refused
+        self.assertEqual(self.hub.gates[gid]["status"], "open")
+        page.fill("#lNote", "Use a 48h TTL")
+        page.click("text=SEND BACK")
+        result = self.hub.wait(gid, 3)[1]
+        self.assertEqual((result["decision"], result["text"]), ("changes", "Use a 48h TTL"))
+        self.assertEqual(errors, [])
+
+    def test_questions_gate_form(self):
+        _, g = self.hub.create_gate({"project_root": self.root, "kind": "questions", "title": "Questions round 1", "summary": "GROUP: Inputs",
+                                     "questions": [{"id": "Q1", "text": "Empty key?", "why": "handler.go:40", "default": "400"},
+                                                   {"id": "Q2", "text": "Max length?", "default": "255"}]})
+        page, errors = self.open_page()
+        page.wait_for_selector("text=Questions round 1")
+        page.fill("#qa0", "Return 422 with a clear message")
+        page.click("text=SEND ANSWERS")
+        result = self.hub.wait(g["gate_id"], 3)[1]
+        self.assertEqual(result["answers"], {"Q1": "Return 422 with a clear message", "Q2": "default"})
+        self.assertEqual(errors, [])
+
+    def test_records_open_in_a_dialog(self):
+        page, errors = self.open_page()
+        page.click("#links >> text=Plan & tests")
+        page.wait_for_selector("#modal.open >> text=empty key")
+        self.assertEqual(errors, [])
+
+
+if __name__ == "__main__":
+    unittest.main()

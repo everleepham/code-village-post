@@ -99,7 +99,8 @@ def check_file_write(village: Village, raw_path: str, cwd: str, agent_type: Opti
         return deny(f"the coder does not write tests; {rel} is a test file. The tester writes tests.")
     if who == "" and village.active:
         return deny("the Postmaster does not edit code during a run; delegate to village:coder "
-                    "(code) or village:tester (tests). Records go in .code-village/.")
+                    "(code) or village:tester (tests). Records go in .code-village/. "
+                    "To edit by hand, pause the run with /village:stop.")
     return []
 
 

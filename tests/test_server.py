@@ -121,6 +121,19 @@ class HubTests(HubTestCase):
         self.assertEqual(self.raw("GET", f"/api/gates/{gid}/wait?timeout=1")[1]["decision"], "approve")
         self.assertEqual(self.raw("POST", f"/api/gates/{gid}/decision", {"decision": "approve"})[0], 409)
 
+    def test_questions_gate_collects_answers_with_defaults(self):
+        self.assertEqual(self.raw("POST", "/api/gates", {"project_root": self.project, "kind": "questions", "title": "Q", "summary": ""})[0], 400)
+        gid = self.raw("POST", "/api/gates", {"project_root": self.project, "kind": "questions", "title": "Questions round 1", "summary": "GROUP: Inputs",
+                                             "questions": [{"id": "Q1", "text": "Empty key?", "why": "x", "default": "400"},
+                                                           {"id": "Q2", "text": "Key length?", "default": "255"}]})[1]["gate_id"]
+        pid = self.common.project_id(self.project)
+        gate = self.raw("GET", f"/api/projects/{pid}")[1]["gate"]
+        self.assertEqual(gate["choices"], ["answer"])
+        self.assertEqual(self.raw("POST", f"/api/gates/{gid}/decision", {"decision": "approve"})[0], 400)
+        self.assertEqual(self.raw("POST", f"/api/gates/{gid}/decision", {"decision": "answer", "answers": {"Q1": "return 422"}})[0], 200)
+        got = self.raw("GET", f"/api/gates/{gid}/wait?timeout=1")[1]
+        self.assertEqual(got["answers"], {"Q1": "return 422", "Q2": "default"})
+
     def test_new_gate_supersedes_old_one(self):
         g1 = self.raw("POST", "/api/gates", {"project_root": self.project, "kind": "plan", "title": "a", "summary": ""})[1]["gate_id"]
         g2 = self.raw("POST", "/api/gates", {"project_root": self.project, "kind": "plan", "title": "b", "summary": ""})[1]["gate_id"]

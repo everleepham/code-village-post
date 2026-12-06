@@ -45,4 +45,4 @@ For each write repo (`git -C <path> …`):
 - If the base branch does not exist in that repo, ask the human which branch to use.
 
 ## 6. Report
-Show a short table: repo, path, access, test command, branch state. Then say: "Run `/village:start <task>` to send the first letter."
+Show a short table: repo, path, access, test command, branch state. Then say: "Run `/village:dashboard` to open the post office, and `/village:start <task>` to send the first letter."

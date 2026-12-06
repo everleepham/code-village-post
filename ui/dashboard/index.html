@@ -176,6 +176,7 @@ pre{margin:0 0 12px;background:#2f3b5c;color:#f3ecdf;border-radius:8px;padding:8
 .empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;background:color-mix(in srgb,var(--bg) 82%,transparent)}
 .empty div{max-width:440px;background:var(--paper);border-radius:16px;padding:20px;box-shadow:0 8px 20px rgba(47,59,92,.2)}
 .empty code{background:var(--soft);border-radius:4px;padding:0 5px}
+.qa{margin:0 0 10px}.qa label{display:block;font-size:15px;margin-bottom:2px}.qa .note{min-height:54px;margin:4px 0}.usedef{border:2px solid var(--ink);border-radius:999px;background:var(--paper);font-size:13px;font-weight:700;min-height:32px;padding:0 10px}
 .log{position:absolute;right:12px;bottom:10px;max-width:46%;font-size:13px;color:var(--mute);text-align:right}
 </style>
 <aside class="side">
@@ -327,10 +328,23 @@ const drawLetter=(g,state)=>{const acts=$('lActions'),note=$('lNote');
     $('lBody').innerHTML=log.length?'<p class="quiet">Latest from the counters:</p><ul>'+log.map(l=>`<li><b>${esc(l.agent)}</b>: ${esc(l.msg)}</li>`).join('')+'</ul>':'<p class="quiet">When the team needs your stamp, the letter lands here.</p>';
     acts.innerHTML='';note.hidden=true;return}
   if(gateShown===g.id)return;gateShown=g.id;
-  const kinds={understanding:'UNDERSTANDING',plan:'PLAN',step:'STEP',split:'SPLIT',final:'FINAL'};
+  const kinds={questions:'QUESTIONS',understanding:'UNDERSTANDING',plan:'PLAN',step:'STEP',split:'SPLIT',final:'FINAL'};
   $('lKind').textContent=kinds[g.kind]||'LETTER';$('lNo').textContent=g.kind==='step'&&state.step&&state.step.total?`${g.step}/${state.step.total}`:(g.step??'★');
   $('lFrom').textContent=`FROM: ${g.kind==='step'?'Coder → Tester → Reviewer':g.kind==='final'?'Evaluator & Explainer':'Planner'}`;
-  $('lT').textContent=g.title;$('lBody').innerHTML=md(g.summary);note.hidden=true;note.value='';
+  $('lT').textContent=g.title;note.hidden=true;note.value='';
+  if(g.kind==='questions'){$('lNo').textContent=g.questions.length+' Q';$('lFrom').textContent='FROM: Planner (interrogation)';
+    $('lBody').innerHTML=(g.summary?md(g.summary):'')+'<p class="quiet">Answer each one. Leave a box empty to accept the suggested default.</p>'+
+      g.questions.map((q,i)=>`<div class="qa"><label for="qa${i}"><b>${esc(q.id)}</b> ${inline(q.text)}</label>${q.why?`<div class="quiet">Why it matters: ${inline(q.why)}</div>`:''}
+      <textarea class="note qa-in" id="qa${i}" data-id="${esc(q.id)}" placeholder="${esc(q.default?'Default: '+q.default:'Your answer')}"></textarea>
+      ${q.default?`<button type="button" class="usedef" data-i="${i}">Use default</button>`:''}</div>`).join('');
+    $('lBody').querySelectorAll('.usedef').forEach(b=>b.onclick=()=>{const q=g.questions[+b.dataset.i];$('qa'+b.dataset.i).value=q.default});
+    acts.innerHTML='<button class="sb ok" id="sendAns">SEND ANSWERS</button>';
+    $('sendAns').onclick=async()=>{const answers={};document.querySelectorAll('.qa-in').forEach(t=>{answers[t.dataset.id]=t.value.trim()});
+      try{await api(`/api/gates/${g.id}/decision`,{method:'POST',body:JSON.stringify({decision:'answer',answers})});
+        const ink=$('ink');ink.textContent='ANSWERED';ink.style.color=ink.style.borderColor='#c8402f';ink.classList.remove('hit');void ink.offsetWidth;ink.classList.add('hit');
+        $('sendAns').disabled=true;toast('Answers posted to the Planner');setTimeout(()=>{ink.classList.remove('hit');refresh()},1800)}catch(e){toast(e.message)}};
+    return}
+  $('lBody').innerHTML=md(g.summary);
   const label={approve:g.kind==='final'?'MERGE':'APPROVED',changes:'RETURN TO SENDER',revert:'REVERT',stop:'STOP'};
   const cls={approve:'ok',changes:'ch',revert:'rv',stop:'rv'};
   acts.innerHTML=g.choices.map(c=>`<button class="sb ${cls[c]}" data-c="${c}">${label[c]}</button>`).join('');
