@@ -13,6 +13,7 @@ The single source of truth for where a run stands. The Postmaster (the `/village
   "phase": "step",
   "step": { "current": 3, "total": 6 },
   "gate": {
+    "id": "3f2a9c1b7e44",
     "open": true,
     "kind": "step",
     "step": 3,
@@ -53,6 +54,7 @@ The single source of truth for where a run stands. The Postmaster (the `/village
 |---|---|
 | `active` | `true` while a run is in progress. While true, the guard blocks the main session from writing outside `.code-village/`. |
 | `phase` | `idle`, `context`, `interrogation`, `plan`, `step`, `judging`, `handover`, `final`, `done` |
+| `gate.id` | the dashboard gate id from `gate_open`, when the dashboard is used |
 | `gate.kind` | `understanding` (G1), `plan` (G2), `step` (G3), `split`, `final` (G4) |
 | `agents.*.status` | `idle`, `working`, `done`, `waiting`, `blocked` |
 | `steps[].status` | `in_progress`, `waiting`, `approved`, `reverted`, `failing`, `skipped` |
