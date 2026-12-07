@@ -59,7 +59,7 @@ The single source of truth for where a run stands. The Postmaster (the `/village
 | `gate.kind` | `understanding` (G1), `plan` (G2), `step` (G3), `split`, `final` (G4) |
 | `agents.*.status` | `idle`, `working`, `done`, `waiting`, `blocked` |
 | `steps[].status` | `in_progress`, `waiting`, `approved`, `reverted`, `failing`, `skipped` |
-| `scores` | `null`, or `{ "round": n, "fit": n, "security": n, "readability": n, "reuse": n, "flow": n, "practicality": n, "all_pass": bool }` |
+| `scores` | `null`, or `{ "round": n, "fit": n, "security": n, "readability": n, "reuse": n, "flow": n, "practicality": n, "impact": n (0–10, no collateral damage), "all_pass": bool }` |
 | `progress` | 3–5 lines written after each approved step, so a resume or `/compact` loses nothing |
 | `log` | the last 50 entries, newest last |
 
@@ -75,6 +75,7 @@ The single source of truth for where a run stands. The Postmaster (the `/village
 | `steps/step-NN.md` | Postmaster | one card per step |
 | `evaluation-<round>.md` | evaluator | score tables |
 | `report.md` | evaluator | problem report when the score stays below the threshold |
+| `baseline.md` | tester | test results of every repo before the first step |
 | `HANDOVER.md` | explainer | the handover booklet (Vietnamese) |
 | `reports/step-NN/*.md` | coder, tester, reviewer | full reports of each attempt; agents return only a summary to the Postmaster |
 | `rules.md` | the human | team rules every agent reads (more files can be listed in `rules_files`) |

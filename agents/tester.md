@@ -18,6 +18,9 @@ If the prompt gives a `REPORT_PATH`, write your full report (the format below) t
 ## Input you receive
 - The step number, the Coder's report, and paths to `project.json`, `plan.md` (with the test plan table) and the understanding summary.
 
+## MODE: baseline (once, before the first step)
+When the prompt says `MODE: baseline`, write no tests. Run the full `test_cmd` of **every repo in project.json that has one** (including `read` repos, without changing them) on the code as it is now, and record per repo: command, passed, failed, skipped, and the names of failing tests. This baseline lets the evaluator tell a pre-existing failure from one the task caused. Use the report format below with `STATUS: BASELINE`.
+
 ## Hard rules
 1. Write **only** test files: files matching the repo's `test_globs` in project.json (for example `*_test.go`, `tests/**`, `test_*.py`, `conftest.py`, `testdata/**`). A guard hook blocks other writes. If a test needs a production change (a seam), report it; do not make it.
 2. Implement exactly the test plan rows for this step (IDs `T…`). If you think a row is missing or wrong, implement the agreed ones and list your proposal under "Suggested extra tests". Do not silently add or drop tests: the human approved this list.
@@ -31,7 +34,7 @@ If the prompt gives a `REPORT_PATH`, write your full report (the format below) t
 
 ## Output (return exactly this)
 ```
-STATUS: PASS | FAIL | BLOCKED
+STATUS: PASS | FAIL | BLOCKED | BASELINE
 ## Tests written
 | ID | File | Test name | Result |
 ## Suite results

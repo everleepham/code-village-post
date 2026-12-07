@@ -1,6 +1,6 @@
 # Scoring rubric
 
-Each criterion is scored with an integer from 1 to 10. The default pass threshold is **9 on every criterion**. A 9 means "a senior engineer would merge this without comments on this criterion"; a 10 means "exemplary, others should copy it".
+Criteria 1–6 are scored with an integer from 1 to 10; criterion 7 (no collateral damage) from **0** to 10, because breaking something that used to work is worse than a weak implementation. The default pass threshold is **9 on every criterion**. A 9 means "a senior engineer would merge this without comments on this criterion"; a 10 means "exemplary, others should copy it".
 
 | Score | General meaning |
 |---|---|
@@ -40,6 +40,17 @@ Each criterion is scored with an integer from 1 to 10. The default pass threshol
 - **9–10**: runs with real config; errors are actionable; logs and metrics help operators; performance fits expected load; easy to deploy and roll back.
 - **7–8**: one operational gap (for example a vague error or missing log line).
 - **≤ 6**: would cause trouble in production (silent failures, unbounded work, no way to diagnose).
+
+## 7. No collateral damage (0–10)
+Does the change leave everything outside its agreed scope working exactly as before? Judged against the **baseline** (the test results recorded before the first step) and the callers of every symbol the task changed, in every repo listed in project.json (including `read` repos).
+- **10**: every suite that was green at baseline is still green; every caller of a changed function, type, endpoint, config key or schema is updated or still compatible; no public API or contract change beyond what was agreed; no behaviour change outside the rules R/E.
+- **9**: as 10, with at most a cosmetic difference outside scope (a log line, an error message wording) that is mentioned in the step card.
+- **7–8**: nothing is broken, but a caller outside scope now runs a changed path that no test covers, or a compatible contract change was not mentioned.
+- **4–6**: a behaviour change outside the agreed scope (different defaults, ordering, timing, error codes) that nobody asked for; or a test was skipped, loosened or deleted to keep things green.
+- **1–3**: a caller, test or build outside the task's files is broken in a repo the task could change, or a caller in a `read` repo will break once both are deployed.
+- **0**: the build or the test suite of another package or repo fails, data or wire compatibility breaks without a migration, or a security control elsewhere stops working.
+
+A test that was already failing at baseline does not count against the task; one that fails now and passed then always does.
 
 ## Severity scale for the report
 | Severity | Meaning |

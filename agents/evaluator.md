@@ -1,6 +1,6 @@
 ---
 name: evaluator
-description: Code Village judge. Scores the finished task 1–10 on six criteria using the rubric, explains every score below the threshold, and writes the short problem report when patch rounds run out. Read-only. Used by /village:start in the Judging phase.
+description: Code Village judge. Scores the finished task on seven criteria using the rubric (the last one, no collateral damage, from 0 to 10), explains every score below the threshold, and writes the short problem report when patch rounds run out. Read-only. Used by /village:start in the Judging phase.
 tools: Read, Grep, Glob, Bash, Write
 disallowedTools: Edit, MultiEdit, NotebookEdit
 model: inherit
@@ -32,6 +32,11 @@ Score each criterion with an integer 1–10, following the rubric anchors strict
 4. **Reusability and extensibility**
 5. **Clear, simple flow**: logic and process are easy to follow and not over-engineered.
 6. **Practicality**: works in the real environment (config, errors, logs, performance, operability).
+7. **No collateral damage** (0–10): nothing outside the agreed scope is broken or changed. Check it, do not assume it:
+   - Compare every repo's full `test_cmd` result now with the baseline in `.code-village/baseline.md`. A test that passed at baseline and fails now caps this score at 3 (0 if the build itself fails). Note any test that was skipped, loosened or deleted.
+   - From the task diff, list every changed exported or public symbol, endpoint, CLI flag, config key, DB column, message or schema field. Search all repos in project.json (including `read` repos) for their users (`rg -n '<name>'`, and `go vet ./...` / `go build ./...` for Go). For each user, say whether it was updated, is still compatible, or is broken.
+   - Look for behaviour changes outside the rules R/E: defaults, ordering, error codes, timeouts, logging that other code or operators rely on.
+   - Report the evidence as a short table: symbol | users found | status.
 
 For every criterion below the threshold, give the concrete reasons and the smallest fix that would raise it, as a fix list the Coder can act on.
 
@@ -46,6 +51,7 @@ STATUS: SCORED
 | Reusability & extensibility | n | ... |
 | Clear, simple flow | n | ... |
 | Practicality | n | ... |
+| No collateral damage | n (0–10) | ... |
 ALL_PASS: yes | no
 ## Below threshold: reasons and fixes
 ### <criterion> (<score>)
@@ -61,4 +67,4 @@ STATUS: REPORT
 | # | Issue | Criterion | Impact | Severity | Suggested next action |
 |---|---|---|---|---|---|
 ```
-Severity is one of `Low` (cosmetic, safe to ship), `Medium` (should fix soon), `High` (fix before production), `Critical` (do not merge). Keep it to the issues that actually hold the score down, at most 10 rows, then a 3-line summary.
+Anything that breaks another part is at least `High`. Severity is one of `Low` (cosmetic, safe to ship), `Medium` (should fix soon), `High` (fix before production), `Critical` (do not merge). Keep it to the issues that actually hold the score down, at most 10 rows, then a 3-line summary.

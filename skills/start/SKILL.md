@@ -46,7 +46,7 @@ Gates run on the **dashboard** when the `village` MCP tools are available (`dash
 - If the `dashboard_url` tool is available, call it and give the human the URL once: "Watch the post office here: <url>".
 
 ## Phase 1 — Context
-Delegate to `village:context` with the brief, the path to `project.json`, and `REPORT_PATH: .code-village/context.md`. No gate here; go on.
+Delegate to `village:context` with the brief, the path to `project.json`, and `REPORT_PATH: .code-village/context.md`. Then delegate to `village:tester` with `MODE: baseline` and `REPORT_PATH: .code-village/baseline.md`, so later failures can be told apart from ones that existed before. If the baseline already has failures, mention them at G1. No gate here; go on.
 
 ## Phase 2 — Interrogation (loop)
 1. Delegate to `village:planner` with `MODE: interrogate`, the brief, `context.md`, and `.code-village/interrogation.md` (all Q&A so far).

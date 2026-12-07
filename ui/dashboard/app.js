@@ -24,7 +24,7 @@ const AGENTS = [
   {key:'coder',     n:'03', name:'Writing',      agent:'Coder',     color:'#ff8f8f', role:'Writes one step at a time, under the line limit. Never writes tests or commits.'},
   {key:'tester',    n:'04', name:'Weighing',     agent:'Tester',    color:'#7fd9bf', role:'Writes the approved tests and runs every touched repo’s suite.'},
   {key:'reviewer',  n:'05', name:'Proofreading', agent:'Reviewer',  color:'#ffb38a', role:'Reviews step N, then steps 1..N together, and runs the quality tool.'},
-  {key:'evaluator', n:'06', name:'Judging',      agent:'Evaluator', color:'#f2c14e', role:'Scores six criteria 1–10; under 9 triggers up to two patch rounds.'},
+  {key:'evaluator', n:'06', name:'Judging',      agent:'Evaluator', color:'#f2c14e', role:'Scores seven criteria, including no collateral damage (0–10); under 9 triggers up to two patch rounds.'},
   {key:'explainer', n:'07', name:'Help desk',    agent:'Explainer', color:'#f79cc0', role:'Answers your questions in Vietnamese and writes the handover booklet.'},
   {key:'you',       n:'★', name:'Your desk', agent:'You',      color:'#ffd25e', role:'Every letter stops here for your stamp.'},
 ];
@@ -223,7 +223,7 @@ $('askF').onsubmit = async e => {
   catch (err) { toast(err.message); }
 };
 
-const SCORE_NAMES = {fit:'Fit to brief', security:'Security', readability:'Readability', reuse:'Reusability & extensibility', flow:'Clear, simple flow', practicality:'Practicality'};
+const SCORE_NAMES = {fit:'Fit to brief', security:'Security', readability:'Readability', reuse:'Reusability & extensibility', flow:'Clear, simple flow', practicality:'Practicality', impact:'No collateral damage'};
 const drawSide = d => {
   const s = d.state || {}, sc = s.scores;
   $('scoreCard').hidden = !sc;

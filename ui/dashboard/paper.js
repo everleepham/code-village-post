@@ -72,7 +72,7 @@ window.VillageScene = {
   init(api) { ui = api; },
   detail(d, statuses) {
     const s = d.state || {};
-    boardText = s.scores ? Math.min(...['fit','security','readability','reuse','flow','practicality'].map(k => s.scores[k] || 0)) + '/10' : '—/10';
+    boardText = s.scores ? Math.min(...['fit','security','readability','reuse','flow','practicality','impact'].map(k => s.scores[k] || 0)) + '/10' : '—/10';
     drawRooms(statuses);
   },
   night(on) { svg.classList.toggle('night', on); },
