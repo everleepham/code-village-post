@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Code Village Post</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@500;700;800&family=Courier+Prime:wght@700&display=swap">
+<link rel="stylesheet" href="app.css">
+<style>
+/* Paper view: a cut-paper post office diorama (the fallback when 3D is not available). */
+body{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .3 0 0 0 0 .25 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
+.stage{position:relative;overflow:hidden;perspective:1200px;display:grid;place-items:center;padding:10px}
+#scene{width:100%;height:100%;max-height:100%;transition:transform .25s ease-out;transform-style:preserve-3d}
+.hint{position:absolute;left:14px;bottom:10px;font-size:14px;color:var(--mute)}
+svg text{font-family:Nunito,sans-serif}
+.room{cursor:pointer}.room:hover .wall,.room:focus .wall{filter:brightness(1.04)}
+.room:focus{outline:none}.room:focus .wall{stroke:#e8604f;stroke-width:4}
+.bob{animation:bob 1.8s ease-in-out infinite;transform-box:fill-box}
+@keyframes bob{50%{transform:translateY(-3px)}}
+.blink{animation:pulse 1.2s infinite}
+.night .sky{fill:#2f3b5c}.night .sun{fill:#fff4cf}.night .rays{opacity:0}.night .h1{fill:#5d7a76}.night .h2{fill:#4c6a66}.night .stars{opacity:1}.night .glow{opacity:.85}.night .street{fill:#8d8170}
+.stars{opacity:0;transition:opacity .4s}.glow{opacity:.35;transition:opacity .4s}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="top">
+<h1 class="logo"><span class="env" aria-hidden="true"></span>Code <b>Village</b> Post</h1>
+<nav id="tabs" class="tabs" aria-label="Projects"></nav>
+<span class="sp"></span>
+<button class="chip" id="view3d" title="Switch to the snow-globe view">3D view</button>
+<button class="chip" id="notify" aria-pressed="false">Notify me</button>
+<button class="chip" id="night" aria-pressed="false">☾ Night</button>
+<button class="chip" id="appr">Letters for you · 0</button>
+</header>
+<section class="stage" id="stage" aria-label="Paper post office. Move the mouse to tilt; click a counter for details.">
+<svg id="scene" viewBox="0 0 1000 640" role="img" aria-label="Cut-paper post office with eight counters">
+<defs>
+<filter id="pp" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="4" stdDeviation="3.5" flood-color="#2f3b5c" flood-opacity=".22"/></filter>
+<filter id="ps" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="2" stdDeviation="1.5" flood-color="#2f3b5c" flood-opacity=".25"/></filter>
+<g id="w">
+<circle cy="4" r="16" fill="currentColor"/>
+<circle cx="-6" cy="1" r="2.3" fill="#2f3b5c"/><circle cx="6" cy="1" r="2.3" fill="#2f3b5c"/>
+<ellipse cx="-10.5" cy="7" rx="3.2" ry="2" fill="#ff9fb6"/><ellipse cx="10.5" cy="7" rx="3.2" ry="2" fill="#ff9fb6"/>
+<path d="M-3 8 Q0 11 3 8" stroke="#2f3b5c" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+<path d="M-14 -6 Q0 -25 14 -6 Z" fill="#2f3b5c"/><rect x="-17" y="-8" width="34" height="4.5" rx="2" fill="#2f3b5c"/><circle cy="-12" r="3" fill="#f2c14e"/>
+</g>
+<g id="mail"><rect x="-9" y="-6" width="18" height="12" rx="1.5" fill="#fff" stroke="#2f3b5c" stroke-width="1.5"/><path d="M-9 -6 L0 1 L9 -6" fill="none" stroke="#2f3b5c" stroke-width="1.5"/></g>
+<g id="pig"><ellipse rx="16" ry="10" fill="#c9c3dd"/><circle cx="13" cy="-7" r="7" fill="#c9c3dd"/><circle cx="15" cy="-8" r="1.6" fill="#2f3b5c"/><path d="M20 -7 l6 2 -6 2z" fill="#f2a24e"/><path d="M-4 -4 Q-16 -24 -24 -6 Z" fill="#a9a2c6"><animateTransform attributeName="transform" type="rotate" values="0 -4 -4;-25 -4 -4;0 -4 -4" dur=".5s" repeatCount="indefinite"/></path><use href="#mail" transform="translate(22 4) scale(.6)"/></g>
+<g id="duck"><ellipse cx="0" cy="0" rx="14" ry="9" fill="#ffd84d"/><circle cx="9" cy="-11" r="7" fill="#ffd84d"/><circle cx="11" cy="-12.5" r="1.4" fill="#2f3b5c"/><path d="M15 -11 l7 2 -7 2z" fill="#f2a24e"/><path d="M-14 -3 l-6 -5 2 8z" fill="#ffd84d"/><path d="M-3 9 v4 M3 9 v4" stroke="#f2a24e" stroke-width="2.5"/></g>
+<g id="cat"><ellipse rx="22" ry="10" fill="currentColor"/><circle cx="20" cy="-6" r="9" fill="currentColor"/><path d="M14 -13 l3 -8 4 6z M23 -14 l4 -7 2 8z" fill="currentColor"/><path d="M16 -6 q2 2 4 0 M22 -6 q2 2 4 0" stroke="#2f3b5c" stroke-width="1.4" fill="none"/><path d="M-22 2 q-14 2 -12 -10" stroke="currentColor" stroke-width="5" fill="none" stroke-linecap="round"><animateTransform attributeName="transform" type="rotate" values="0 -22 2;14 -22 2;0 -22 2" dur="2.4s" repeatCount="indefinite"/></path></g>
+</defs>
+
+<g class="L" data-d=".15">
+<rect class="sky" x="-40" y="-40" width="1080" height="720" fill="#d6ebf3"/>
+<g class="stars" fill="#fff4cf"><circle cx="90" cy="70" r="2.5"/><circle cx="300" cy="40" r="2"/><circle cx="640" cy="60" r="2.5"/><circle cx="720" cy="30" r="2"/><circle cx="960" cy="150" r="2"/><circle cx="40" cy="200" r="2"/></g>
+<g transform="translate(880 92)"><g class="rays" fill="#f6c85f"><path d="M0 -56 l7 14 h-14z M0 56 l7 -14 h-14z M-56 0 l14 7 v-14z M56 0 l-14 7 v-14z M40 -40 l-4 15 -11 -11z M-40 40 l4 -15 11 11z M-40 -40 l15 4 -11 11z M40 40 l-15 -4 11 -11z"/></g><circle class="sun" r="34" fill="#f6c85f" filter="url(#pp)"/></g>
+<g fill="#fff" filter="url(#pp)"><g transform="translate(150 95)"><circle r="20"/><circle cx="24" cy="-8" r="26"/><circle cx="52" cy="2" r="18"/><rect x="-10" y="0" width="72" height="18" rx="9"/></g><g transform="translate(560 60) scale(.8)"><circle r="20"/><circle cx="24" cy="-8" r="26"/><circle cx="52" cy="2" r="18"/><rect x="-10" y="0" width="72" height="18" rx="9"/></g></g>
+</g>
+<g class="L" data-d=".3" filter="url(#pp)">
+<path class="h1" d="M-40 430 Q140 330 320 400 T640 375 T1040 380 V700 H-40Z" fill="#c6e0b4"/>
+<path class="h2" d="M-40 480 Q200 410 430 465 T1040 445 V700 H-40Z" fill="#a9d19c"/>
+<g><rect x="56" y="392" width="6" height="26" fill="#a0745a"/><circle cx="59" cy="384" r="18" fill="#8cc48a"/><rect x="938" y="372" width="6" height="26" fill="#a0745a"/><circle cx="941" cy="362" r="20" fill="#f4a9bf"/></g>
+</g>
+<g class="L" data-d=".6">
+<g filter="url(#pp)">
+<rect x="128" y="186" width="744" height="406" rx="6" fill="#f7e2c4"/>
+<polygon points="108,192 500,46 892,192" fill="#e8604f"/>
+<g fill="#d0503f" id="scal"></g>
+<rect x="362" y="104" width="276" height="46" rx="10" fill="#fffaf1"/>
+<text x="500" y="135" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="22" fill="#2f3b5c">CODE VILLAGE POST</text>
+<rect x="497" y="6" width="5" height="44" fill="#2f3b5c"/><path d="M502 8 h40 l-8 10 8 10 h-40z" fill="#f2c14e"/><use href="#mail" transform="translate(518 18) scale(.6)"/>
+<rect x="138" y="381" width="724" height="14" fill="#e6c9a2"/>
+</g>
+<g id="rooms"></g>
+<g filter="url(#ps)">
+<path id="tube" d="M150 388 H870 Q886 388 886 404 V566 Q886 582 870 582 H160" fill="none" stroke="#2f3b5c" stroke-width="12" stroke-linecap="round" opacity=".18"/>
+<path d="M150 388 H870 Q886 388 886 404 V566 Q886 582 870 582 H160" fill="none" stroke="#cfe9f2" stroke-width="8" stroke-linecap="round"/>
+<g><use href="#mail"/><animateMotion dur="10s" repeatCount="indefinite"><mpath href="#tube"/></animateMotion></g>
+<g><use href="#mail"/><animateMotion dur="10s" begin="-5s" repeatCount="indefinite"><mpath href="#tube"/></animateMotion></g>
+</g>
+</g>
+<g class="L" data-d=".85">
+<g transform="translate(0 0)"><use href="#pig"><animateMotion dur="14s" repeatCount="indefinite" path="M60 250 C 250 150, 420 210, 560 170 S 860 120, 960 230 S 400 300, 60 250"/></use></g>
+<g><use href="#pig" transform="scale(-1 1)"><animateMotion dur="11s" begin="-4s" repeatCount="indefinite" path="M-950 300 C -760 200, -560 260, -420 220 S -160 170, -40 280 S -600 340, -950 300"/></use></g>
+</g>
+<g class="L" data-d="1">
+<g filter="url(#pp)">
+<rect class="street" x="-40" y="592" width="1080" height="90" fill="#e9d8bd"/>
+<path d="M0 620 H1000" stroke="#fffaf1" stroke-width="4" stroke-dasharray="26 18"/>
+<g transform="translate(250 604)" fill="#8cc48a"><circle r="16"/><circle cx="18" cy="-6" r="18"/><circle cx="38" cy="2" r="14"/></g>
+<g transform="translate(720 606)" fill="#f4a9bf"><circle r="14"/><circle cx="18" cy="-6" r="17"/><circle cx="36" cy="2" r="13"/></g>
+<g transform="translate(944 520)"><rect x="-4" y="40" width="8" height="40" fill="#2f3b5c"/><path d="M-26 44 V8 a26 26 0 0 1 52 0 V44z" fill="#e8604f"/><rect x="-14" y="10" width="28" height="5" rx="2.5" fill="#2f3b5c"/><text y="34" text-anchor="middle" font-size="9" font-weight="800" fill="#fffaf1">MAIL</text></g>
+<g transform="translate(36 548)"><rect x="-26" y="10" width="60" height="36" fill="#d9b38c"/><rect x="-18" y="-16" width="44" height="28" fill="#e6c29b"/><path d="M4 -16 v62 M-26 28 h60" stroke="#b5875f" stroke-width="3"/></g>
+</g>
+<g transform="translate(46 520)" style="color:#f4a259"><use href="#cat"/></g>
+<text x="76" y="496" font-family="Baloo 2" font-weight="800" font-size="16" fill="#2f3b5c" class="blink">z z</text>
+<g transform="translate(560 168)" style="color:#b9b4c7"><use href="#cat" transform="scale(.8)"/></g>
+<text x="588" y="146" font-family="Baloo 2" font-weight="800" font-size="14" fill="#2f3b5c" class="blink">z</text>
+<g><g><use href="#duck"/><animateTransform attributeName="transform" type="scale" values="1 1;-1 1" calcMode="discrete" dur="18s" repeatCount="indefinite"/></g><animateTransform attributeName="transform" type="translate" values="330 612;660 612;330 612" dur="18s" repeatCount="indefinite"/></g>
+<g><g transform="scale(.8)"><use href="#duck"/><animateTransform attributeName="transform" type="scale" values=".8 .8;-.8 .8" calcMode="discrete" dur="18s" repeatCount="indefinite"/></g><animateTransform attributeName="transform" type="translate" values="300 616;630 616;300 616" dur="18s" begin="-.8s" repeatCount="indefinite"/></g>
+</g>
+</svg>
+<div class="hint">Move the mouse to tilt the paper · click a counter</div>
+<div id="banner" role="alert" hidden></div>
+<div id="toast" role="status"></div>
+</section>
+<aside class="side" id="side"></aside>
+<footer class="pipe" id="pipe" aria-label="Route"></footer>
+</div>
+<script src="paper.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

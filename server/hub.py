@@ -23,12 +23,22 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import common  # noqa: E402
 
-VERSION = "0.4.0"
+VERSION = "0.5.0"
 DECISIONS = ("approve", "changes", "revert", "stop", "answer")
 MAX_BODY = 1_000_000
 MAX_WAIT = 600
 IDLE_EXIT_SECONDS = 8 * 3600
-DASHBOARD = os.path.join(common.PLUGIN_ROOT, "ui", "dashboard", "index.html")
+DASHBOARD_DIR = os.path.join(common.PLUGIN_ROOT, "ui", "dashboard")
+STATIC = {  # the only files the hub serves; nothing is looked up from the request path
+    "/": ("index.html", "text/html; charset=utf-8"),
+    "/index.html": ("index.html", "text/html; charset=utf-8"),
+    "/paper.html": ("paper.html", "text/html; charset=utf-8"),
+    "/app.js": ("app.js", "text/javascript; charset=utf-8"),
+    "/app.css": ("app.css", "text/css; charset=utf-8"),
+    "/globe.js": ("globe.js", "text/javascript; charset=utf-8"),
+    "/paper.js": ("paper.js", "text/javascript; charset=utf-8"),
+    "/vendor/three.min.js": ("vendor/three.min.js", "text/javascript; charset=utf-8"),
+}
 
 
 def _read_text(path: str, limit: int = 200_000) -> Optional[str]:
@@ -326,9 +336,13 @@ def make_handler(hub: Hub, token: str, port: int):
             if not self._guard():
                 return
             path, _, query = self.path.partition("?")
-            if path in ("/", "/index.html"):
-                html = _read_text(DASHBOARD, 2_000_000)
-                return self._send(200, (html or "dashboard missing").encode("utf-8"), "text/html; charset=utf-8")
+            if path in STATIC:
+                name, ctype = STATIC[path]
+                try:
+                    with open(os.path.join(DASHBOARD_DIR, name), "rb") as handle:
+                        return self._send(200, handle.read(), ctype)
+                except OSError:
+                    return self._send(404, {"error": f"{name} is missing from the plugin"})
             if path == "/api/health":
                 return self._send(200, {"ok": True, "version": VERSION})
             if path == "/api/projects":

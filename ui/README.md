@@ -1,7 +1,16 @@
 # Dashboard
 
-- `dashboard/index.html`: the live page served by the hub (`server/hub.py`). It reads `/api/projects` and `/api/projects/<id>` every few seconds and stamps gates through `/api/gates/<id>/decision`. All API calls carry the `X-Village-Token` header; the token arrives once in the link (`?t=…`), is kept in `sessionStorage` for the tab, and is removed from the address bar.
-- `mockup/index.html`: the original static design with sample data, kept for design work.
+Two views of the same post office, served by the hub (`server/hub.py`):
+
+| File | What it is |
+|---|---|
+| `dashboard/index.html` + `globe.js` | **Snow-globe view** (default): a shelf of snow globes, one per project, each holding an origami post office built with Three.js. Falls back to the paper view without WebGL, with reduced motion, or when you chose the paper view. |
+| `dashboard/paper.html` + `paper.js` | **Paper view**: the cut-paper diorama. |
+| `dashboard/app.js` + `app.css` | Everything both views share: hub API calls, the letter and its stamps (including the QUESTIONS form), the help desk, records, the route, scores, notifications and polling. A view only draws the scene, through the hooks documented at the top of `app.js`. |
+| `dashboard/vendor/three.min.js` | Three.js r128 (MIT, see `three.LICENSE`), bundled so the page works offline. |
+| `mockup/index.html` | The original static paper design with sample data. |
+
+The token arrives once in the link (`?t=…`), is kept in `sessionStorage` for the tab, and is removed from the address bar. All API calls carry it as `X-Village-Token`. The hub serves only the files listed in its `STATIC` table.
 
 ## Hub API (all JSON, all need the token)
 
@@ -10,11 +19,11 @@
 | GET | `/api/health` | liveness |
 | GET | `/api/projects` | registered projects with phase, step and whether a gate is open |
 | GET | `/api/projects/<id>` | state, repos, open gate (with chat), Q&A log, step cards, report |
-| GET | `/api/projects/<id>/records/<name>` | `plan.md`, `understanding.md`, `steps/step-NN.md`, `HANDOVER.md`, … |
+| GET | `/api/projects/<id>/records/<name>` | `plan.md`, `understanding.md`, `steps/step-NN.md`, `HANDOVER.md`, `lessons.md`, `rules.md`, … |
 | POST | `/api/projects/register` | `{root}` |
-| POST | `/api/gates` | open a gate `{project_root, kind, step, title, summary, choices}` |
+| POST | `/api/gates` | open a gate `{project_root, kind, step, title, summary, choices, questions}` |
 | GET | `/api/gates/<id>/wait?timeout=s` | long-poll for `decided` / `question` / `pending` |
-| POST | `/api/gates/<id>/decision` | `{decision, text}` from the page |
+| POST | `/api/gates/<id>/decision` | `{decision, text, answers}` from the page |
 | POST | `/api/gates/<id>/question` | `{text}` from the page |
 | POST | `/api/gates/<id>/answer` | `{question, answer}` from the Postmaster |
 | POST | `/api/gates/<id>/close` | the human answered in the chat instead |
