@@ -102,6 +102,7 @@ The [guard hook](hooks/guard.py) runs before every Bash and file-writing tool ca
 - **Always blocked:** creating or merging pull/merge requests (`gh pr create`, `glab mr create`, the PR APIs).
 - **Needs your OK** (or blocked, with `"git": {"restricted_mode": "deny"}`): `git push`, rebase, amend, `reset` to a commit, deleting or force-moving branches and tags, `clean -f`, discarding changes, dropping stashes, and merging into a protected branch.
 - **Write scope:** only `write` repos and `.code-village/`; the tester writes only files matching `test_globs`; the coder does not write tests; read-only agents write only their reports under `.code-village/`; the Postmaster writes only records while a run is active.
+- **Commit messages** follow Conventional Commits, `<type>(<scope>): <summary>` (for example `feat(refunds): reject duplicate refunds`); other subjects are refused and the agent rewrites them. Turn it off with `"git": {"commit_convention": "none"}` if your team uses another convention.
 - Merge conflicts stop the run and are reported to you, never resolved silently.
 
 Outside Code Village projects the hook stays silent.
