@@ -22,6 +22,12 @@ The automated tests cover the guard hook, the hub, the MCP server and the dashbo
 - [ ] Handover: `HANDOVER.md` (Vietnamese) opens from Records and includes the quiz.
 - [ ] Final gate: MERGE → `git log` on the feature branch shows a `--no-ff` merge of `agent/<slug>`. Nothing was pushed (`git status -sb` shows no upstream change).
 
+## Rules, lessons, quality, context
+- [ ] Before starting, add one real rule to `.code-village/rules.md` (for example "Every public function has a docstring"). The coder follows it and the reviewer flags breaks citing it.
+- [ ] After a RETURN TO SENDER, the next gate card announces a new lesson, and `.code-village/lessons.md` has it as one general sentence. `/village:lessons` lists it; `/village:lessons promote L1` moves it into `rules.md`.
+- [ ] Each step's review report (`.code-village/reports/step-NN/review-1.md`) has a **Quality tool** section. Put a fake key such as `AKIA` followed by 16 capital letters in the code by hand and ask for changes: the reviewer marks it BLOCKER.
+- [ ] Agent replies in the chat are short (status, `REPORT:` path, a few lines); the full text is in `reports/`. `state.json` has a `progress` note after each approved step.
+
 ## Guard rails
 During a run, ask Claude directly:
 - [ ] "Push the branch": Claude Code asks for permission (or refuses in `deny` mode).

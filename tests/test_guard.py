@@ -200,9 +200,11 @@ class ScopeRules(Base):
         self.assertIsNone(self.write(os.path.join(self.other, "tests", "test_refund.py"), agent="village:tester"))
         self.assertEqual(self.decision(self.write("src/a.go", agent="village:tester")), "deny")
 
-    def test_read_only_agents_never_write(self):
+    def test_read_only_agents_write_only_their_reports(self):
         for agent in ["village:reviewer", "village:planner", "village:context", "village:evaluator", "village:explainer"]:
             self.assertEqual(self.decision(self.write("src/a.go", agent=agent)), "deny", agent)
+            self.assertEqual(self.decision(self.write(os.path.join(self.other, "x.py"), agent=agent)), "deny", agent)
+            self.assertIsNone(self.write(".code-village/reports/step-03/review-1.md", agent=agent), agent)
 
     def test_read_only_and_unlisted_repos_are_protected(self):
         self.assertEqual(self.decision(self.write(os.path.join(self.ro, "api.proto"), agent="village:coder")), "deny")

@@ -2,7 +2,16 @@
   "project": "payment-refund",
   "feature_branch": "feature/payment-refund",
   "base_branch": "main",
-  "protected_branches": ["main", "master", "develop", "release/*"],
+  "protected_branches": [
+    "main",
+    "master",
+    "develop",
+    "release/*"
+  ],
+  "rules_files": [
+    ".code-village/rules.md",
+    "docs/CONVENTIONS.md"
+  ],
   "repos": [
     {
       "name": "payment-service",
@@ -10,7 +19,10 @@
       "access": "write",
       "language": "go",
       "test_cmd": "go test ./...",
-      "test_globs": ["**/*_test.go", "**/testdata/**"]
+      "test_globs": [
+        "**/*_test.go",
+        "**/testdata/**"
+      ]
     },
     {
       "name": "order-service",
@@ -18,7 +30,12 @@
       "access": "write",
       "language": "python",
       "test_cmd": "pytest -q",
-      "test_globs": ["tests/**", "**/test_*.py", "**/*_test.py", "**/conftest.py"]
+      "test_globs": [
+        "tests/**",
+        "**/test_*.py",
+        "**/*_test.py",
+        "**/conftest.py"
+      ]
     },
     {
       "name": "shared-proto",

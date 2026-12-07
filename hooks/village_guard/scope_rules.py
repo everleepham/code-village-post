@@ -2,7 +2,8 @@
 
 * Writes go only into repos listed in project.json with `write` access
   (plus the `.code-village/` records and temp/plan folders).
-* Read-only agents (context, planner, reviewer, evaluator, explainer) never write.
+* Read-only agents (context, planner, reviewer, evaluator, explainer) write only
+  their reports under `.code-village/`.
 * The tester writes only files matching the repo's `test_globs`.
 * The coder does not write test files.
 * While a run is active, the main session (the Postmaster) writes only records.
@@ -76,10 +77,10 @@ def check_file_write(village: Village, raw_path: str, cwd: str, agent_type: Opti
     path = os.path.realpath(os.path.join(cwd, os.path.expanduser(raw_path)))
     who = agent_name(agent_type)
 
-    if who in READ_ONLY_AGENTS:
-        return deny(f"the {who} agent is read-only and may not write files")
     if _inside(path, os.path.join(village.root, VILLAGE_DIR)):
-        return []
+        return []  # records and reports: every agent may write here
+    if who in READ_ONLY_AGENTS:
+        return deny(f"the {who} agent is read-only: it may write only its report under .code-village/")
 
     repo = repo_for(village, path)
     if repo is None:

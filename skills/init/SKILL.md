@@ -20,7 +20,8 @@ Suggest defaults from what you can detect (`go.mod` → Go, `go test ./...`; `py
 3. Feature branch name. Default: `feature/<project>`.
 4. Related repos: for each, the path (relative or absolute), `write` or `read` access, language and test command. Explain: agents may read every listed repo, but may only change `write` repos; anything not listed is off limits.
 5. Protected branches that must never receive a merge from agents. Default: `main, master, develop, release/*`.
-6. Git safety mode for push / history rewrite / branch delete: `ask` (Claude Code asks you each time; default) or `deny` (always blocked). Merge/pull request creation is always blocked.
+6. Team conventions: is there a file the team already follows (for example `docs/CONVENTIONS.md`, `CONTRIBUTING.md`, a style guide)? It is added to `rules_files` next to `.code-village/rules.md`.
+7. Git safety mode for push / history rewrite / branch delete: `ask` (Claude Code asks you each time; default) or `deny` (always blocked). Merge/pull request creation is always blocked.
 
 Wait for the answers. Repeat back anything ambiguous.
 
@@ -33,6 +34,7 @@ Create `.code-village/project.json` following `${CLAUDE_PLUGIN_ROOT}/templates/p
 
 Create `.code-village/state.json` with `{"version": 1, "project": "<name>", "active": false, "phase": "idle", "updated_at": "<now ISO>"}` (schema: `${CLAUDE_PLUGIN_ROOT}/templates/state-schema.md`).
 Create empty `.code-village/qa-log.md` with the title `# Q&A log`.
+Create `.code-village/rules.md` from `${CLAUDE_PLUGIN_ROOT}/templates/rules.example.md` and `.code-village/lessons.md` from `${CLAUDE_PLUGIN_ROOT}/templates/lessons.md` (keep existing ones). Set `rules_files` to `[".code-village/rules.md"]` plus any conventions file from question 6. Tell the human to fill `rules.md` with the team's real rules (it takes 5 minutes and every agent reads it).
 
 ## 4. Keep records out of git history
 Append `.code-village/` to `.git/info/exclude` of the current repo if it is not there yet (this ignores it locally without touching `.gitignore`):
