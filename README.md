@@ -2,7 +2,7 @@
 
 A Claude Code plugin that runs a small **post office of agents** on your coding tasks. It reads the task, grills you about edge cases until it truly understands, plans tiny steps with a test plan, and then codes, tests, reviews and commits **one step at a time**. After every step it stops at a gate and waits for your stamp, and you can ask *how* and *why* at any point. At the end a separate judge scores the work, a handover booklet explains it, and approving it merges the work into your feature branch, locally, with no push.
 
-> Status: **0.4.0**, feature complete: agents, skills, guard hooks, and the paper post-office dashboard where you answer the interrogation and stamp each gate. Everything falls back to the chat when the dashboard is not running. See [docs/TESTING.md](docs/TESTING.md) for the acceptance test and [examples/refund-demo](examples/refund-demo) for a project to try it on.
+> Status: **0.5.0**, feature complete: agents, skills, guard hooks, and the paper post-office dashboard where you answer the interrogation and stamp each gate. Everything falls back to the chat when the dashboard is not running. See [docs/TESTING.md](docs/TESTING.md) for the acceptance test and [examples/refund-demo](examples/refund-demo) for a project to try it on.
 
 ## Install
 
@@ -34,9 +34,15 @@ Needs Python 3.10+ (`python3`, or `python` for the guard hook on Windows) for th
 
 ## The dashboard
 
-![Code Village Post dashboard](docs/dashboard.png)
+![The shelf of snow globes](docs/shelf.png)
 
-A cut-paper post office in your browser. Each counter is an agent and lights up while it works; each step is a letter that travels through the tube and lands on **your desk**. Stamp it **APPROVED**, **RETURN TO SENDER** (with a note), **REVERT**, or at the end **MERGE**. Ask the help desk anything about the letter and the explainer answers right there, in Vietnamese. The route of postage stamps along the bottom shows where the task is; the side shows scores, delivered letters and every record. Several projects show as tabs, so two teams can run side by side.
+A shelf of **snow globes** in your browser, one per project. Snow falls harder in the globe that has a letter waiting for you. Click a globe and the camera flies inside, to an **origami post office**: seven paper counters (one per agent) around the post office, your desk in front. Counters light up while their agent works, and paper cranes carry each letter from counter to counter and finally to your desk.
+
+![Inside a globe](docs/dashboard.png)
+
+The letter itself lands in the panel on the right. Stamp it **APPROVED**, **RETURN TO SENDER** (with a note), **REVERT**, or at the end **MERGE**. Ask the help desk anything about the letter and the explainer answers right there, in Vietnamese. The route of postage stamps along the bottom shows where the task is; the side shows scores, delivered letters and every record. Every project is its own globe, so two teams can run side by side. When you stamp, the rubber stamp comes down on the envelope inside the globe and the envelope flies off to the next counter.
+
+No WebGL, reduced motion turned on, or a preference for flat pages? The **paper view** (a cut-paper diorama of the same post office) opens instead, and the two views switch with one button. Three.js is bundled with the plugin (`ui/dashboard/vendor/`, MIT), so the dashboard works offline.
 
 How it works: the plugin ships a small MCP server (`server/mcp_server.py`). On first use it starts a **hub** (`server/hub.py`) in the background, shared by all your sessions. The hub listens on `127.0.0.1:7788` only (change with `VILLAGE_PORT`), checks the `Host` header, and requires a per-user token stored in `~/.code-village/token` on every API call, so other web pages cannot read your projects or stamp a gate. It stops by itself after 8 idle hours. Logs go to `~/.code-village/hub.log`. Interrogation rounds arrive as a QUESTIONS letter: answer each question or leave it empty to accept the planner's suggested default.
 

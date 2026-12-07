@@ -5,404 +5,66 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Code Village Post</title>
 <meta name="robots" content="noindex">
+<script>
+/* No WebGL, a saved preference, or reduced motion: use the paper view instead (keeping the token for this tab). */
+(function () {
+  var pref = null, gl = false;
+  try { pref = localStorage.getItem('village-view'); } catch (e) {}
+  try { var c = document.createElement('canvas'); gl = !!(c.getContext('webgl') || c.getContext('experimental-webgl')); } catch (e) {}
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (pref === 'paper' || !gl || (reduce && pref !== '3d')) {
+    var t = new URLSearchParams(location.search).get('t');
+    try { if (t) sessionStorage.setItem('village-token', t); } catch (e) {}
+    location.replace('paper.html' + location.hash);
+  }
+})();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@500;700;800&family=Courier+Prime:wght@700&display=swap">
+<link rel="stylesheet" href="app.css">
 <style>
-/* VOICE: cosy, handmade, a little silly; the work underneath stays exact
-   IDEA: a cut-paper post office; every step is a letter, you approve it with a rubber stamp
-   PICTURE: layered paper diorama of the post office that shifts with the mouse
-   COLOUR and TYPE: cream paper, postal red, navy ink, mustard; Baloo 2 + Nunito, Courier for postmarks
-   LAYOUT: diorama left, your desk (the letter) right, postage-stamp pipeline along the bottom */
-:root{color-scheme:light dark;--bg:light-dark(#f6ecdc,#1d2236);--paper:light-dark(#fffaf1,#2a3150);--soft:light-dark(#f3e6d0,#343c5e);--ink:light-dark(#2f3b5c,#f3ecdf);--mute:light-dark(#6b6f86,#c4c3d4);--red:#e8604f;--blue:#5b8bd9;--mustard:#f2c14e}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Nunito,system-ui,sans-serif;overflow:hidden;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .3 0 0 0 0 .25 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
-button{font:inherit;cursor:pointer;color:inherit}
-:focus-visible{outline:3px solid var(--red);outline-offset:2px}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* Snow-globe view: a shelf of snow globes, one per project; inside each, an origami post office. */
+.crumb{display:flex;align-items:center;gap:6px;font-weight:700}
+#tabs{display:none} /* the shelf is the project picker in this view */
+.stage{position:relative;overflow:hidden;background:#e9d6bd}
+.stage canvas{display:block;width:100%;height:100%;touch-action:none}
+#labels{position:absolute;inset:0;pointer-events:none}
+.lbl{position:absolute;left:0;top:0;white-space:nowrap;pointer-events:auto;cursor:pointer;font:700 13px Nunito,sans-serif;background:#fffaf1;color:#2f3b5c;border-radius:6px;padding:2px 8px;box-shadow:0 2px 6px rgba(47,59,92,.25);display:flex;align-items:center;gap:6px}
+.lbl i{font-style:normal;font-size:11px;font-weight:800}
+.plq{position:absolute;left:0;top:0;white-space:nowrap;pointer-events:auto;cursor:pointer;background:#2f3b5c;color:#f6ecdc;border-radius:8px;padding:5px 12px;text-align:center;box-shadow:0 4px 0 rgba(0,0,0,.25)}
+.plq b{display:block;font:800 16px 'Baloo 2',sans-serif}.plq span{font-size:13px}
+.plq.wait{background:#e8604f}.plq.new{background:#fffaf1;color:#2f3b5c}
+.hint{position:absolute;left:14px;bottom:10px;font-size:14px;color:#5b4a3a;background:rgba(255,250,241,.85);border-radius:999px;padding:2px 12px}
+#back{position:absolute;left:14px;top:12px;z-index:2}
+#toast{z-index:3}
 </style>
 </head>
 <body>
-<style>
-.app{display:grid;grid-template-columns:minmax(0,1fr) 400px;grid-template-rows:auto minmax(0,1fr) auto;height:100vh}
-.top{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 18px;border-bottom:2px dashed color-mix(in srgb,var(--ink) 35%,transparent)}
-.logo{font:800 23px/1 'Baloo 2',sans-serif;margin:0 8px 0 0;display:flex;align-items:center;gap:8px}.logo b{color:var(--red)}
-.env{width:30px;height:21px;background:#fff;border:2px solid var(--ink);border-radius:3px;position:relative;overflow:hidden}.env::after{content:'';position:absolute;left:3px;top:-11px;width:20px;height:20px;border:2px solid var(--ink);transform:rotate(45deg);background:#ffe1dc}
-.chip{border:2px solid var(--ink);background:var(--paper);border-radius:999px;padding:4px 14px;font-weight:700;font-size:15px;min-height:40px;display:inline-flex;align-items:center;gap:8px;box-shadow:0 3px 0 color-mix(in srgb,var(--ink) 25%,transparent)}
-.chip.on{background:var(--red);color:#fff}
-.dot{width:10px;height:10px;border-radius:50%;background:#6fc79b}.dot.wait{background:var(--mustard);animation:pulse 1.2s infinite}
-@keyframes pulse{50%{opacity:.35}}
-.sp{flex:1}
-.stage{position:relative;overflow:hidden;perspective:1200px;display:grid;place-items:center;padding:10px}
-#scene{width:100%;height:100%;max-height:100%;transition:transform .25s ease-out;transform-style:preserve-3d}
-#toast{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:999px;padding:6px 16px;font-weight:700;opacity:0;transition:opacity .3s;pointer-events:none}
-#toast.show{opacity:1}
-.hint{position:absolute;left:14px;bottom:10px;font-size:14px;color:var(--mute)}
-svg text{font-family:Nunito,sans-serif}
-.room{cursor:pointer}.room:hover .wall,.room:focus .wall{filter:brightness(1.04)}
-.room:focus{outline:none}.room:focus .wall{stroke:#e8604f;stroke-width:4}
-.bob{animation:bob 1.8s ease-in-out infinite;transform-box:fill-box}
-@keyframes bob{50%{transform:translateY(-3px)}}
-.blink{animation:pulse 1.2s infinite}
-.night .sky{fill:#2f3b5c}.night .sun{fill:#fff4cf}.night .rays{opacity:0}.night .h1{fill:#5d7a76}.night .h2{fill:#4c6a66}.night .stars{opacity:1}.night .glow{opacity:.85}.night .street{fill:#8d8170}
-.stars{opacity:0;transition:opacity .4s}.glow{opacity:.35;transition:opacity .4s}
-</style>
 <div class="app">
 <header class="top">
 <h1 class="logo"><span class="env" aria-hidden="true"></span>Code <b>Village</b> Post</h1>
+<nav class="crumb" aria-label="Location"><button class="chip" id="toShelf">Shelf</button><span id="crumbP"></span></nav>
 <nav id="tabs" class="tabs" aria-label="Projects"></nav>
 <span class="sp"></span>
+<button class="chip" id="viewPaper" title="Switch to the flat paper view">Paper view</button>
 <button class="chip" id="notify" aria-pressed="false">Notify me</button>
 <button class="chip" id="night" aria-pressed="false">☾ Night</button>
 <button class="chip" id="appr">Letters for you · 0</button>
 </header>
 
-<section class="stage" id="stage" aria-label="Paper post office. Move the mouse to tilt; click a counter for details.">
-<svg id="scene" viewBox="0 0 1000 640" role="img" aria-label="Cut-paper post office with eight counters">
-<defs>
-<filter id="pp" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="4" stdDeviation="3.5" flood-color="#2f3b5c" flood-opacity=".22"/></filter>
-<filter id="ps" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="2" stdDeviation="1.5" flood-color="#2f3b5c" flood-opacity=".25"/></filter>
-<g id="w">
-<circle cy="4" r="16" fill="currentColor"/>
-<circle cx="-6" cy="1" r="2.3" fill="#2f3b5c"/><circle cx="6" cy="1" r="2.3" fill="#2f3b5c"/>
-<ellipse cx="-10.5" cy="7" rx="3.2" ry="2" fill="#ff9fb6"/><ellipse cx="10.5" cy="7" rx="3.2" ry="2" fill="#ff9fb6"/>
-<path d="M-3 8 Q0 11 3 8" stroke="#2f3b5c" stroke-width="1.6" fill="none" stroke-linecap="round"/>
-<path d="M-14 -6 Q0 -25 14 -6 Z" fill="#2f3b5c"/><rect x="-17" y="-8" width="34" height="4.5" rx="2" fill="#2f3b5c"/><circle cy="-12" r="3" fill="#f2c14e"/>
-</g>
-<g id="mail"><rect x="-9" y="-6" width="18" height="12" rx="1.5" fill="#fff" stroke="#2f3b5c" stroke-width="1.5"/><path d="M-9 -6 L0 1 L9 -6" fill="none" stroke="#2f3b5c" stroke-width="1.5"/></g>
-<g id="pig"><ellipse rx="16" ry="10" fill="#c9c3dd"/><circle cx="13" cy="-7" r="7" fill="#c9c3dd"/><circle cx="15" cy="-8" r="1.6" fill="#2f3b5c"/><path d="M20 -7 l6 2 -6 2z" fill="#f2a24e"/><path d="M-4 -4 Q-16 -24 -24 -6 Z" fill="#a9a2c6"><animateTransform attributeName="transform" type="rotate" values="0 -4 -4;-25 -4 -4;0 -4 -4" dur=".5s" repeatCount="indefinite"/></path><use href="#mail" transform="translate(22 4) scale(.6)"/></g>
-<g id="duck"><ellipse cx="0" cy="0" rx="14" ry="9" fill="#ffd84d"/><circle cx="9" cy="-11" r="7" fill="#ffd84d"/><circle cx="11" cy="-12.5" r="1.4" fill="#2f3b5c"/><path d="M15 -11 l7 2 -7 2z" fill="#f2a24e"/><path d="M-14 -3 l-6 -5 2 8z" fill="#ffd84d"/><path d="M-3 9 v4 M3 9 v4" stroke="#f2a24e" stroke-width="2.5"/></g>
-<g id="cat"><ellipse rx="22" ry="10" fill="currentColor"/><circle cx="20" cy="-6" r="9" fill="currentColor"/><path d="M14 -13 l3 -8 4 6z M23 -14 l4 -7 2 8z" fill="currentColor"/><path d="M16 -6 q2 2 4 0 M22 -6 q2 2 4 0" stroke="#2f3b5c" stroke-width="1.4" fill="none"/><path d="M-22 2 q-14 2 -12 -10" stroke="currentColor" stroke-width="5" fill="none" stroke-linecap="round"><animateTransform attributeName="transform" type="rotate" values="0 -22 2;14 -22 2;0 -22 2" dur="2.4s" repeatCount="indefinite"/></path></g>
-</defs>
-
-<g class="L" data-d=".15">
-<rect class="sky" x="-40" y="-40" width="1080" height="720" fill="#d6ebf3"/>
-<g class="stars" fill="#fff4cf"><circle cx="90" cy="70" r="2.5"/><circle cx="300" cy="40" r="2"/><circle cx="640" cy="60" r="2.5"/><circle cx="720" cy="30" r="2"/><circle cx="960" cy="150" r="2"/><circle cx="40" cy="200" r="2"/></g>
-<g transform="translate(880 92)"><g class="rays" fill="#f6c85f"><path d="M0 -56 l7 14 h-14z M0 56 l7 -14 h-14z M-56 0 l14 7 v-14z M56 0 l-14 7 v-14z M40 -40 l-4 15 -11 -11z M-40 40 l4 -15 11 11z M-40 -40 l15 4 -11 11z M40 40 l-15 -4 11 -11z"/></g><circle class="sun" r="34" fill="#f6c85f" filter="url(#pp)"/></g>
-<g fill="#fff" filter="url(#pp)"><g transform="translate(150 95)"><circle r="20"/><circle cx="24" cy="-8" r="26"/><circle cx="52" cy="2" r="18"/><rect x="-10" y="0" width="72" height="18" rx="9"/></g><g transform="translate(560 60) scale(.8)"><circle r="20"/><circle cx="24" cy="-8" r="26"/><circle cx="52" cy="2" r="18"/><rect x="-10" y="0" width="72" height="18" rx="9"/></g></g>
-</g>
-<g class="L" data-d=".3" filter="url(#pp)">
-<path class="h1" d="M-40 430 Q140 330 320 400 T640 375 T1040 380 V700 H-40Z" fill="#c6e0b4"/>
-<path class="h2" d="M-40 480 Q200 410 430 465 T1040 445 V700 H-40Z" fill="#a9d19c"/>
-<g><rect x="56" y="392" width="6" height="26" fill="#a0745a"/><circle cx="59" cy="384" r="18" fill="#8cc48a"/><rect x="938" y="372" width="6" height="26" fill="#a0745a"/><circle cx="941" cy="362" r="20" fill="#f4a9bf"/></g>
-</g>
-<g class="L" data-d=".6">
-<g filter="url(#pp)">
-<rect x="128" y="186" width="744" height="406" rx="6" fill="#f7e2c4"/>
-<polygon points="108,192 500,46 892,192" fill="#e8604f"/>
-<g fill="#d0503f" id="scal"></g>
-<rect x="362" y="104" width="276" height="46" rx="10" fill="#fffaf1"/>
-<text x="500" y="135" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="22" fill="#2f3b5c">CODE VILLAGE POST</text>
-<rect x="497" y="6" width="5" height="44" fill="#2f3b5c"/><path d="M502 8 h40 l-8 10 8 10 h-40z" fill="#f2c14e"/><use href="#mail" transform="translate(518 18) scale(.6)"/>
-<rect x="138" y="381" width="724" height="14" fill="#e6c9a2"/>
-</g>
-<g id="rooms"></g>
-<g filter="url(#ps)">
-<path id="tube" d="M150 388 H870 Q886 388 886 404 V566 Q886 582 870 582 H160" fill="none" stroke="#2f3b5c" stroke-width="12" stroke-linecap="round" opacity=".18"/>
-<path d="M150 388 H870 Q886 388 886 404 V566 Q886 582 870 582 H160" fill="none" stroke="#cfe9f2" stroke-width="8" stroke-linecap="round"/>
-<g><use href="#mail"/><animateMotion dur="10s" repeatCount="indefinite"><mpath href="#tube"/></animateMotion></g>
-<g><use href="#mail"/><animateMotion dur="10s" begin="-5s" repeatCount="indefinite"><mpath href="#tube"/></animateMotion></g>
-</g>
-</g>
-<g class="L" data-d=".85">
-<g transform="translate(0 0)"><use href="#pig"><animateMotion dur="14s" repeatCount="indefinite" path="M60 250 C 250 150, 420 210, 560 170 S 860 120, 960 230 S 400 300, 60 250"/></use></g>
-<g><use href="#pig" transform="scale(-1 1)"><animateMotion dur="11s" begin="-4s" repeatCount="indefinite" path="M-950 300 C -760 200, -560 260, -420 220 S -160 170, -40 280 S -600 340, -950 300"/></use></g>
-</g>
-<g class="L" data-d="1">
-<g filter="url(#pp)">
-<rect class="street" x="-40" y="592" width="1080" height="90" fill="#e9d8bd"/>
-<path d="M0 620 H1000" stroke="#fffaf1" stroke-width="4" stroke-dasharray="26 18"/>
-<g transform="translate(250 604)" fill="#8cc48a"><circle r="16"/><circle cx="18" cy="-6" r="18"/><circle cx="38" cy="2" r="14"/></g>
-<g transform="translate(720 606)" fill="#f4a9bf"><circle r="14"/><circle cx="18" cy="-6" r="17"/><circle cx="36" cy="2" r="13"/></g>
-<g transform="translate(944 520)"><rect x="-4" y="40" width="8" height="40" fill="#2f3b5c"/><path d="M-26 44 V8 a26 26 0 0 1 52 0 V44z" fill="#e8604f"/><rect x="-14" y="10" width="28" height="5" rx="2.5" fill="#2f3b5c"/><text y="34" text-anchor="middle" font-size="9" font-weight="800" fill="#fffaf1">MAIL</text></g>
-<g transform="translate(36 548)"><rect x="-26" y="10" width="60" height="36" fill="#d9b38c"/><rect x="-18" y="-16" width="44" height="28" fill="#e6c29b"/><path d="M4 -16 v62 M-26 28 h60" stroke="#b5875f" stroke-width="3"/></g>
-</g>
-<g transform="translate(46 520)" style="color:#f4a259"><use href="#cat"/></g>
-<text x="76" y="496" font-family="Baloo 2" font-weight="800" font-size="16" fill="#2f3b5c" class="blink">z z</text>
-<g transform="translate(560 168)" style="color:#b9b4c7"><use href="#cat" transform="scale(.8)"/></g>
-<text x="588" y="146" font-family="Baloo 2" font-weight="800" font-size="14" fill="#2f3b5c" class="blink">z</text>
-<g><g><use href="#duck"/><animateTransform attributeName="transform" type="scale" values="1 1;-1 1" calcMode="discrete" dur="18s" repeatCount="indefinite"/></g><animateTransform attributeName="transform" type="translate" values="330 612;660 612;330 612" dur="18s" repeatCount="indefinite"/></g>
-<g><g transform="scale(.8)"><use href="#duck"/><animateTransform attributeName="transform" type="scale" values=".8 .8;-.8 .8" calcMode="discrete" dur="18s" repeatCount="indefinite"/></g><animateTransform attributeName="transform" type="translate" values="300 616;630 616;300 616" dur="18s" begin="-.8s" repeatCount="indefinite"/></g>
-</g>
-</svg>
-<div class="hint">Move the mouse to tilt the paper · click a counter</div>
+<section class="stage" id="stage" aria-label="Shelf of snow globes, one per project. Click a globe to fly in; drag to look around.">
+<div id="labels"></div>
+<button class="chip" id="back" hidden>← Back to the shelf</button>
+<div class="hint" id="hint">Click a snow globe to fly inside · drag to look around</div>
 <div id="banner" role="alert" hidden></div>
 <div id="toast" role="status"></div>
 </section>
-<style>
-.side{grid-row:2;grid-column:2;overflow-y:auto;padding:14px 16px 18px;display:flex;flex-direction:column;gap:16px}
-.letter{position:relative;background:var(--paper);border:9px solid;border-image:repeating-linear-gradient(-45deg,#e8604f 0 12px,#fffaf1 12px 22px,#5b8bd9 22px 34px,#fffaf1 34px 44px) 9;padding:14px 16px;box-shadow:0 8px 18px rgba(47,59,92,.18)}
-.meta{font:700 13px 'Courier Prime',monospace;color:var(--mute);display:flex;justify-content:space-between;gap:8px}
-.post{position:absolute;right:12px;top:10px;width:58px;height:66px;background:#ffe1dc;outline:5px dotted var(--paper);outline-offset:-3px;display:grid;place-items:center;font:800 15px 'Baloo 2';color:#2f3b5c;transform:rotate(4deg)}
-.post small{display:block;font-size:10px;line-height:1}
-.letter h2{font:800 23px/1.1 'Baloo 2',sans-serif;margin:10px 70px 8px 0}
-.letter p{margin:0 0 8px;font-size:15px}
-.tags{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}.tags span{border-radius:999px;padding:0 9px;font-size:13px;font-weight:700;background:var(--soft)}
-.tags .g{background:#d6f1e3;color:#1f6b4c}.tags .y{background:#fff0bf;color:#7a5a00}
-pre{margin:0 0 12px;background:#2f3b5c;color:#f3ecdf;border-radius:8px;padding:8px 10px;font-size:12px;overflow-x:auto}pre .a{color:#9ee8b8}
-.stamps{display:flex;flex-wrap:wrap;gap:10px}
-.sb{min-height:48px;padding:0 14px;border-radius:10px;background:var(--paper);border:3px double;font:800 15px 'Courier Prime',monospace;letter-spacing:.5px;transition:transform .1s}
-.sb:active{transform:scale(.94)}
-.sb.ok{color:#c8402f;border-color:#c8402f;transform:rotate(-2deg)}.sb.ch{color:#3a6cc0;border-color:#3a6cc0}.sb.rv{color:var(--mute);border-color:var(--mute)}
-.sb:disabled{opacity:.35;cursor:default}
-.ink{position:absolute;left:50%;top:44%;font:700 34px 'Courier Prime',monospace;padding:4px 14px;border:5px double;border-radius:10px;transform:translate(-50%,-50%) rotate(-14deg) scale(2.2);opacity:0;pointer-events:none;mix-blend-mode:multiply;white-space:nowrap}
-.ink.hit{animation:slam .35s cubic-bezier(.2,1.6,.4,1) forwards}
-@keyframes slam{to{transform:translate(-50%,-50%) rotate(-14deg) scale(1);opacity:.85}}
-.card{background:var(--paper);border-radius:14px;padding:14px 16px;box-shadow:0 6px 0 color-mix(in srgb,var(--ink) 14%,transparent);position:relative}
-.card .eb{font:800 13px 'Baloo 2';color:var(--red);letter-spacing:.3px}
-.card h3{font:800 20px/1.1 'Baloo 2';margin:2px 0 6px}
-.msg{border-radius:14px;padding:6px 11px;font-size:15px;margin-bottom:8px;max-width:92%}
-.me{background:#e1e8fa;color:#2f3b5c;margin-left:auto;border-bottom-right-radius:4px}.bot{background:#ffe1dc;color:#2f3b5c;border-bottom-left-radius:4px}
-.ask{display:flex;gap:8px}.ask input{flex:1;font:inherit;font-size:16px;border:2px solid var(--ink);border-radius:999px;padding:8px 14px;background:var(--soft);color:var(--ink)}
-.ask button{border:2px solid var(--ink);border-radius:999px;background:var(--mustard);color:#2f3b5c;font-weight:800;padding:0 16px;min-height:44px}
-.small{font-size:13px;color:var(--mute);margin-top:6px}
-.x{position:absolute;right:10px;top:8px;border:0;background:none;font-size:22px;min-width:44px;min-height:44px}
-</style>
-<style>
-.tabs{display:flex;flex-wrap:wrap;gap:8px}
-#banner{position:absolute;left:12px;right:12px;top:12px;background:#e8604f;color:#fff;font-weight:700;padding:8px 14px;border-radius:10px;z-index:2}
-.md{font-size:15px;overflow-wrap:anywhere}.md h1,.md h2,.md h3{font:800 17px/1.2 'Baloo 2';margin:10px 0 4px}.md p{margin:0 0 8px}.md ul,.md ol{margin:0 0 8px;padding-left:20px}
-.md table{border-collapse:collapse;width:100%;font-size:13px;margin:0 0 8px;display:block;overflow-x:auto}.md th,.md td{border:1px solid color-mix(in srgb,var(--ink) 20%,transparent);padding:3px 6px;text-align:left}
-.md code{background:var(--soft);border-radius:4px;padding:0 4px;font-size:13px}.md pre code{background:none;padding:0}
-.md a{color:var(--blue)}
-.note{width:100%;min-height:70px;font:inherit;font-size:16px;border:2px solid #3a6cc0;border-radius:10px;padding:8px;margin:0 0 8px;background:var(--soft);color:var(--ink)}
-.quiet{color:var(--mute);font-size:14px}
-.score{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;font-size:15px}.score b{font:800 16px 'Baloo 2';text-align:right}.score .lo{color:#c8402f}.score .ok{color:#1f8a5c}
-.steps{list-style:none;margin:0;padding:0;font-size:14px}.steps li{display:flex;gap:8px;padding:3px 0;border-bottom:1px dashed color-mix(in srgb,var(--ink) 18%,transparent)}.steps li span:last-child{margin-left:auto;color:var(--mute)}
-.links{display:flex;flex-wrap:wrap;gap:6px}.links button{border:2px solid var(--ink);border-radius:999px;background:var(--paper);padding:2px 12px;min-height:36px;font-weight:700;font-size:14px}
-#modal{position:fixed;inset:0;background:rgba(29,34,54,.55);display:none;place-items:center;padding:20px;z-index:10}
-#modal.open{display:grid}#modal .box{background:var(--paper);border-radius:14px;max-width:900px;width:100%;max-height:85vh;overflow:auto;padding:18px 22px;position:relative}
-.empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;background:color-mix(in srgb,var(--bg) 82%,transparent)}
-.empty div{max-width:440px;background:var(--paper);border-radius:16px;padding:20px;box-shadow:0 8px 20px rgba(47,59,92,.2)}
-.empty code{background:var(--soft);border-radius:4px;padding:0 5px}
-.qa{margin:0 0 10px}.qa label{display:block;font-size:15px;margin-bottom:2px}.qa .note{min-height:54px;margin:4px 0}.usedef{border:2px solid var(--ink);border-radius:999px;background:var(--paper);font-size:13px;font-weight:700;min-height:32px;padding:0 10px}
-.log{position:absolute;right:12px;bottom:10px;max-width:46%;font-size:13px;color:var(--mute);text-align:right}
-</style>
-<aside class="side">
-<div class="card" id="counter" hidden><button class="x" id="cx" aria-label="Close">×</button><div class="eb" id="cN"></div><h3 id="cT"></h3><p id="cR" style="margin:0 0 8px;font-size:15px"></p><div class="tags" id="cTags"></div></div>
 
-<article class="letter" id="letter">
-<div class="meta"><span id="lFrom">FROM: the team</span></div>
-<div class="meta"><span>TO: You · your desk</span></div>
-<div class="post" aria-hidden="true"><div style="text-align:center"><small id="lKind">LETTER</small><span id="lNo">–</span></div></div>
-<h2 id="lT">No letters waiting</h2>
-<div class="md" id="lBody"><p class="quiet">When the team needs your stamp, the letter lands here.</p></div>
-<textarea class="note" id="lNote" hidden placeholder="What should the team change?"></textarea>
-<div class="stamps" id="lActions"></div>
-<div class="ink" id="ink" aria-hidden="true"></div>
-</article>
-
-<div class="card">
-<div class="eb">HELP DESK · EXPLAINER · TIẾNG VIỆT</div>
-<div id="chat" lang="vi" style="margin-top:8px"></div>
-<form class="ask" id="askF"><label for="askI" style="position:absolute;left:-9999px">Ask a question</label><input id="askI" lang="vi" placeholder="Hỏi về lá thư này…" disabled><button id="askB" disabled>Ask</button></form>
-<div class="small" id="askHint">Questions open while a letter is on your desk. Otherwise use /village:ask in Claude Code.</div>
-<details id="older" hidden style="margin-top:8px"><summary class="small">Earlier questions</summary><div id="olderList" lang="vi"></div></details>
+<aside class="side" id="side"></aside>
+<footer class="pipe" id="pipe" aria-label="Route"></footer>
 </div>
-
-<div class="card" id="scoreCard" hidden><div class="eb">JUDGING</div><div class="score" id="scores"></div><div id="reportLink" style="margin-top:8px"></div></div>
-<div class="card" id="stepsCard" hidden><div class="eb">LETTERS DELIVERED</div><ul class="steps" id="steps"></ul></div>
-<div class="card"><div class="eb">RECORDS</div><div class="links" id="links"></div><div class="small" id="where"></div></div>
-</aside>
-<div id="modal" role="dialog" aria-modal="true" aria-label="Record"><div class="box"><button class="x" id="mx" aria-label="Close">×</button><div class="md" id="mBody"></div></div></div>
-
-<style>
-.pipe{grid-column:1/-1;display:flex;gap:14px;align-items:center;overflow-x:auto;padding:12px 18px 14px;border-top:2px dashed color-mix(in srgb,var(--ink) 35%,transparent)}
-.pipe b{font:800 14px 'Baloo 2';flex:none}
-.stp{flex:none;position:relative;background:#fffaf1;color:#2f3b5c;outline:5px dotted var(--bg);outline-offset:-3px;padding:9px 14px;font-weight:800;font-size:13px;box-shadow:0 2px 4px rgba(47,59,92,.2)}
-.stp.d{padding-right:26px}.stp.d::after{content:'';position:absolute;right:-4px;top:-10px;width:26px;height:26px;border:2px solid #c8402f;border-radius:50%;opacity:.75;background:repeating-linear-gradient(0deg,transparent 0 5px,rgba(200,64,47,.6) 5px 6.5px)}
-.stp.c{background:var(--mustard);transform:rotate(-3deg) scale(1.06)}
-.stp.f{opacity:.6}
-@media(max-width:900px){body{overflow:auto}.app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 56vh auto auto;height:auto}.side{grid-column:1;grid-row:3;overflow:visible}.pipe{grid-row:4}}
-</style>
-<footer class="pipe" id="pipe" aria-label="Pipeline"></footer>
-</div>
-<script>
-{
-const $=id=>document.getElementById(id);
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('show'),2600)};
-
-/* token: from ?t=..., kept for this tab only, removed from the address bar */
-const qs=new URLSearchParams(location.search);
-let token=qs.get('t');
-try{if(token)sessionStorage.setItem('village-token',token);else token=sessionStorage.getItem('village-token')}catch(e){}
-if(qs.get('t'))history.replaceState(null,'',location.pathname+location.hash);
-const api=async(path,opt={})=>{const r=await fetch(path,{...opt,headers:{'Content-Type':'application/json','X-Village-Token':token||'',...(opt.headers||{})}});
-  const data=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(data.error||r.statusText),{status:r.status});return data};
-
-/* tiny, escaping Markdown renderer for gate cards and records */
-const inline=s=>esc(s).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>')
-  .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>');
-const md=text=>{const out=[];const lines=String(text||'').split('\n');let i=0;
-  while(i<lines.length){const l=lines[i];
-    if(/^```/.test(l)){const buf=[];i++;while(i<lines.length&&!/^```/.test(lines[i]))buf.push(lines[i++]);i++;out.push('<pre><code>'+esc(buf.join('\n'))+'</code></pre>');continue}
-    if(/^\s*\|/.test(l)){const rows=[];while(i<lines.length&&/^\s*\|/.test(lines[i]))rows.push(lines[i++]);
-      const cells=r=>r.trim().replace(/^\||\|$/g,'').split('|').map(c=>c.trim());const body=rows.filter(r=>!/^\s*\|?\s*:?-{2,}/.test(r));
-      out.push('<table>'+body.map((r,k)=>'<tr>'+cells(r).map(c=>k?`<td>${inline(c)}</td>`:`<th>${inline(c)}</th>`).join('')+'</tr>').join('')+'</table>');continue}
-    const h=l.match(/^(#{1,4})\s+(.*)/);if(h){out.push(`<h3>${inline(h[2])}</h3>`);i++;continue}
-    if(/^\s*([-*]|\d+\.)\s+/.test(l)){const items=[];while(i<lines.length&&/^\s*([-*]|\d+\.)\s+/.test(lines[i]))items.push(lines[i++].replace(/^\s*([-*]|\d+\.)\s+/,''));
-      out.push('<ul>'+items.map(t=>`<li>${inline(t)}</li>`).join('')+'</ul>');continue}
-    if(!l.trim()){i++;continue}
-    const para=[];while(i<lines.length&&lines[i].trim()&&!/^(```|\s*\||#{1,4}\s|\s*([-*]|\d+\.)\s)/.test(lines[i]))para.push(lines[i++]);
-    out.push('<p>'+para.map(inline).join('<br>')+'</p>')}
-  return out.join('')};
-
-/* scene: roof scallops and the eight counters */
-let sc='';for(let x=120;x<=880;x+=26)sc+=`<circle cx="${x}" cy="194" r="13"/>`;$('scal').innerHTML=sc;
-const ROOMS=[
-{key:'context',n:'01',name:'Sorting',agent:'Context',x:150,y:205,wall:'#fde2e4',body:'#8fb8e8',prop:'shelf',role:'Reads the task and maps every repo listed in project.json.'},
-{key:'planner',n:'02',name:'Drafting',agent:'Planner',x:330,y:205,wall:'#e8e0fb',body:'#b9a2f0',prop:'blue',role:'Grills you with the edge-case checklist, then drafts the plan and test plan.'},
-{key:'coder',n:'03',name:'Writing',agent:'Coder',x:510,y:205,wall:'#ffe9d6',body:'#ff8f8f',prop:'type',role:'Writes one step at a time, under the line limit. Never writes tests or commits.'},
-{key:'tester',n:'04',name:'Weighing',agent:'Tester',x:690,y:205,wall:'#dff5ea',body:'#7fd9bf',prop:'scale',role:'Writes the approved tests and runs every touched repo’s suite.'},
-{key:'reviewer',n:'05',name:'Proofreading',agent:'Reviewer',x:690,y:395,wall:'#fff1d6',body:'#ffb38a',prop:'glass',role:'Reviews step N, then steps 1..N together. Read-only.'},
-{key:'evaluator',n:'06',name:'Judging',agent:'Evaluator',x:510,y:395,wall:'#fff6c9',body:'#f2c14e',prop:'board',role:'Scores six criteria 1–10; under 9 triggers up to two patch rounds.'},
-{key:'explainer',n:'07',name:'Help desk',agent:'Explainer',x:330,y:395,wall:'#ffe0ec',body:'#f79cc0',prop:'help',role:'Answers your questions in Vietnamese and writes the handover booklet.'},
-{key:'you',n:'★',name:'Your desk',agent:'You',x:150,y:395,wall:'#e3f1fb',body:'#ffd25e',prop:'stamp',role:'Every letter stops here for your stamp.'}];
-const ST={done:['DONE','#1f8a5c'],idle:['IDLE','#6b6f86'],working:['WORKING','#d6406f'],waiting:['WAITING','#b07d00'],blocked:['BLOCKED','#c8402f'],gate:['YOUR TURN','#c8402f'],none:['—','#6b6f86']};
-const RW=172,RH=175;
-const bubble=(x,y,text,fill,color)=>`<g><rect x="${x+98}" y="${y+60}" width="70" height="22" rx="11" fill="${fill}"/><text x="${x+133}" y="${y+75}" text-anchor="middle" font-size="11" font-weight="800" fill="${color}">${esc(text)}</text></g>`;
-const prop=(r,st)=>{const{x,y}=r,b=y+RH;switch(r.prop){
-case'shelf':{let s='';for(let i=0;i<3;i++)for(let j=0;j<3;j++)s+=`<rect x="${x+126+i*14}" y="${y+60+j*13}" width="13" height="11" fill="#e8c9a8"/><rect x="${x+128+i*14}" y="${y+64+j*13}" width="9" height="5" fill="#fff"/>`;return s}
-case'blue':return`<rect x="${x+126}" y="${y+60}" width="38" height="46" fill="#7fb3e6"/><path d="M${x+131} ${y+70}h28M${x+131} ${y+80}h20M${x+131} ${y+90}h28M${x+131} ${y+98}h14" stroke="#fff" stroke-width="2"/>`;
-case'type':return`<rect x="${x+118}" y="${b-92}" width="28" height="20" fill="#fff"/><rect x="${x+108}" y="${b-76}" width="48" height="20" rx="5" fill="#2f3b5c"/><path d="M${x+114} ${b-66}h36" stroke="#f3ecdf" stroke-width="3" stroke-dasharray="3 3"/>`;
-case'scale':return`<path d="M${x+132} ${b-58}l-10 -26h20z" fill="#2f3b5c"/><path d="M${x+110} ${b-84}h44" stroke="#2f3b5c" stroke-width="3"/><path d="M${x+104} ${b-84}q6 10 12 0zM${x+148} ${b-84}q6 10 12 0z" fill="#9fdcc8"/>`;
-case'glass':return`<path d="M${x+144} ${y+52}v12" stroke="#2f3b5c" stroke-width="2"/><circle cx="${x+144}" cy="${y+76}" r="14" fill="rgba(191,227,255,.7)" stroke="#2f3b5c" stroke-width="4"/><path d="M${x+154} ${y+86}l10 10" stroke="#2f3b5c" stroke-width="5" stroke-linecap="round"/>`;
-case'board':return`<rect x="${x+120}" y="${y+60}" width="44" height="32" rx="4" fill="#2f3b5c"/><text x="${x+142}" y="${y+81}" text-anchor="middle" font-size="13" font-weight="800" fill="#f2c14e">${esc(r.boardText||'—/10')}</text>`;
-case'help':return st==='working'?bubble(x,y,'đang trả lời…','#fff','#d6406f'):'';
-case'stamp':return`<rect x="${x+34}" y="${b-66}" width="30" height="20" fill="#fff" stroke="#2f3b5c" stroke-width="1.5" transform="rotate(-6 ${x+49} ${b-56})"/><rect x="${x+118}" y="${b-64}" width="34" height="8" rx="2" fill="#5b8bd9"/><rect x="${x+124}" y="${b-78}" width="22" height="14" rx="3" fill="#e8604f"/><rect x="${x+131}" y="${b-94}" width="8" height="18" fill="#a0745a"/><circle cx="${x+135}" cy="${b-98}" r="8" fill="#a0745a"/>`+(st==='gate'?`<g class="blink">${bubble(x,y,'YOUR TURN!','#e8604f','#fff')}</g>`:'');
-}return''};
-let roomSig='';
-const drawRooms=(statuses,notes)=>{const sig=JSON.stringify([statuses,notes]);if(sig===roomSig)return;roomSig=sig;
-  $('rooms').innerHTML=ROOMS.map((r,i)=>{const{x,y}=r,b=y+RH,st=statuses[r.key]||'none',[sl,col]=ST[st]||ST.none,lit=st==='working'||st==='gate';
-  return`<g class="room" data-i="${i}" tabindex="0" role="button" aria-label="${r.n} ${r.name}, ${r.agent}, ${sl}">
-<rect class="wall" x="${x}" y="${y}" width="${RW}" height="${RH}" rx="6" fill="${r.wall}"/>
-<rect x="${x}" y="${y}" width="${RW}" height="12" rx="6" fill="rgba(47,59,92,.05)"/>
-${lit?`<circle class="glow" cx="${x+86}" cy="${y+60}" r="58" fill="#fff3b0"/><path d="M${x+86} ${y}v20" stroke="#2f3b5c" stroke-width="2"/><path d="M${x+74} ${y+30}q12 -16 24 0z" fill="#2f3b5c"/>`:''}
-${prop(r,st)}
-<g transform="translate(${x+86} ${b-80}) scale(1.3)"><g class="${st==='working'||st==='gate'?'bob':''}" style="animation-delay:-${i*.3}s"><use href="#w" style="color:${r.body}"/></g></g>
-<g filter="url(#ps)"><rect x="${x+8}" y="${b-56}" width="${RW-16}" height="10" rx="3" fill="#b07a50"/><rect x="${x+12}" y="${b-46}" width="${RW-24}" height="40" fill="#c98f62"/><rect x="${x+RW/2-16}" y="${b-36}" width="32" height="20" rx="3" fill="#b07a50"/></g>
-<path d="M${x+30} ${y}v14" stroke="#2f3b5c" stroke-width="1.5"/>
-<g filter="url(#ps)"><rect x="${x+10}" y="${y+12}" width="112" height="40" rx="5" fill="#fffaf1"/><circle cx="${x+20}" cy="${y+22}" r="3" fill="${r.wall}" stroke="#2f3b5c"/>
-<text x="${x+28}" y="${y+28}" font-size="13" font-weight="800" fill="#2f3b5c">${r.n} ${r.name}</text>
-<text x="${x+28}" y="${y+44}" font-size="11" font-weight="800" fill="${col}">${r.agent} · ${sl}</text></g></g>`}).join('');
-  document.querySelectorAll('.room').forEach(g=>{const open=()=>openRoom(+g.dataset.i);g.addEventListener('click',open);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}})})};
-let roomNotes={},roomStatus={};
-const openRoom=i=>{const r=ROOMS[i],st=roomStatus[r.key]||'none';$('counter').hidden=false;$('cN').textContent=`COUNTER ${r.n} · ${(ST[st]||ST.none)[0]}`;
-  $('cT').textContent=`${r.name} — ${r.agent}`;$('cR').textContent=r.role;$('cTags').innerHTML=roomNotes[r.key]?`<span>${esc(roomNotes[r.key])}</span>`:'';$('counter').scrollIntoView({behavior:'smooth',block:'nearest'})};
-$('cx').onclick=()=>{$('counter').hidden=true};
-
-/* paper parallax */
-const stage=$('stage'),scene=$('scene'),layers=[...document.querySelectorAll('.L')];
-if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
-  const tilt=(nx,ny)=>{layers.forEach(l=>{const d=+l.dataset.d;l.setAttribute('transform',`translate(${(-nx*d*16).toFixed(1)} ${(-ny*d*10).toFixed(1)})`)});scene.style.transform=`rotateY(${(nx*4).toFixed(2)}deg) rotateX(${(-ny*3).toFixed(2)}deg)`};
-  stage.addEventListener('pointermove',e=>{const r=stage.getBoundingClientRect();tilt((e.clientX-r.left)/r.width*2-1,(e.clientY-r.top)/r.height*2-1)});stage.addEventListener('pointerleave',()=>tilt(0,0))}
-
-/* data */
-let projects=[],current=null,detail=null,gateShown=null,seenGates=new Set(),notifyOn=false;
-const pickFromHash=()=>{const m=location.hash.match(/^#p-([0-9a-f]{10})$/);return m&&m[1]};
-const phaseIndex=(state,total)=>{const s=state.step||{},p=state.phase;
-  return {context:0,interrogation:1,plan:2,step:3+Math.max(0,(s.current||1)-1),judging:3+total,handover:4+total,final:5+total,done:6+total}[p]??-1};
-
-const drawTabs=()=>{$('tabs').innerHTML=projects.map(p=>`<button class="chip${p.id===current?' on':''}" data-id="${p.id}"><span class="dot${p.gate_open?' wait':''}"></span>${esc(p.name)}${p.task?' · '+esc(p.task):''}${p.step&&p.step.total?` · ${p.step.current||0}/${p.step.total}`:''}</button>`).join('')+
-  '<button class="chip" id="newPo">+ New post office</button>';
-  $('tabs').querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{location.hash='p-'+b.dataset.id});
-  $('newPo').onclick=()=>toast('Open a repo in Claude Code and run /village:init');
-  const open=projects.filter(p=>p.gate_open).length;$('appr').textContent=`Letters for you · ${open}`;$('appr').classList.toggle('on',open>0);
-  document.title=(open?`(${open}) `:'')+'Code Village Post'};
-
-const drawEmpty=()=>{let e=document.querySelector('.empty');
-  if(projects.length){if(e)e.remove();return}
-  if(!e){e=document.createElement('div');e.className='empty';stage.appendChild(e)}
-  e.innerHTML='<div><h2 style="font:800 22px Baloo 2;margin:0 0 6px">No post offices yet</h2><p>In Claude Code, open a repo and run <code>/village:init</code>, then <code>/village:start &lt;task&gt;</code>. The project appears here by itself.</p></div>'};
-
-const drawPipe=state=>{const total=(state.step&&state.step.total)||0;const names=['Context','Interrogation','Plan',...(total?Array.from({length:total},(_,i)=>`Letter ${i+1}`):['Letters']),'Judging','Handover','Merge'];
-  const cur=phaseIndex(state,total||1);
-  $('pipe').innerHTML='<b>Route</b>'+names.map((s,i)=>`<span class="stp ${i<cur?'d':i===cur?'c':'f'}">${esc(s)}</span>`).join('')};
-
-const drawLetter=(g,state)=>{const acts=$('lActions'),note=$('lNote');
-  if(!g){gateShown=null;$('lKind').textContent='LETTER';$('lNo').textContent=state.step&&state.step.total?`${state.step.current||0}/${state.step.total}`:'–';
-    $('lFrom').textContent='FROM: the team';$('lT').textContent=state.active?'No letters waiting':'The post office is quiet';
-    const log=(state.log||[]).slice(-4).reverse();
-    $('lBody').innerHTML=log.length?'<p class="quiet">Latest from the counters:</p><ul>'+log.map(l=>`<li><b>${esc(l.agent)}</b>: ${esc(l.msg)}</li>`).join('')+'</ul>':'<p class="quiet">When the team needs your stamp, the letter lands here.</p>';
-    acts.innerHTML='';note.hidden=true;return}
-  if(gateShown===g.id)return;gateShown=g.id;
-  const kinds={questions:'QUESTIONS',understanding:'UNDERSTANDING',plan:'PLAN',step:'STEP',split:'SPLIT',final:'FINAL'};
-  $('lKind').textContent=kinds[g.kind]||'LETTER';$('lNo').textContent=g.kind==='step'&&state.step&&state.step.total?`${g.step}/${state.step.total}`:(g.step??'★');
-  $('lFrom').textContent=`FROM: ${g.kind==='step'?'Coder → Tester → Reviewer':g.kind==='final'?'Evaluator & Explainer':'Planner'}`;
-  $('lT').textContent=g.title;note.hidden=true;note.value='';
-  if(g.kind==='questions'){$('lNo').textContent=g.questions.length+' Q';$('lFrom').textContent='FROM: Planner (interrogation)';
-    $('lBody').innerHTML=(g.summary?md(g.summary):'')+'<p class="quiet">Answer each one. Leave a box empty to accept the suggested default.</p>'+
-      g.questions.map((q,i)=>`<div class="qa"><label for="qa${i}"><b>${esc(q.id)}</b> ${inline(q.text)}</label>${q.why?`<div class="quiet">Why it matters: ${inline(q.why)}</div>`:''}
-      <textarea class="note qa-in" id="qa${i}" data-id="${esc(q.id)}" placeholder="${esc(q.default?'Default: '+q.default:'Your answer')}"></textarea>
-      ${q.default?`<button type="button" class="usedef" data-i="${i}">Use default</button>`:''}</div>`).join('');
-    $('lBody').querySelectorAll('.usedef').forEach(b=>b.onclick=()=>{const q=g.questions[+b.dataset.i];$('qa'+b.dataset.i).value=q.default});
-    acts.innerHTML='<button class="sb ok" id="sendAns">SEND ANSWERS</button>';
-    $('sendAns').onclick=async()=>{const answers={};document.querySelectorAll('.qa-in').forEach(t=>{answers[t.dataset.id]=t.value.trim()});
-      try{await api(`/api/gates/${g.id}/decision`,{method:'POST',body:JSON.stringify({decision:'answer',answers})});
-        const ink=$('ink');ink.textContent='ANSWERED';ink.style.color=ink.style.borderColor='#c8402f';ink.classList.remove('hit');void ink.offsetWidth;ink.classList.add('hit');
-        $('sendAns').disabled=true;toast('Answers posted to the Planner');setTimeout(()=>{ink.classList.remove('hit');refresh()},1800)}catch(e){toast(e.message)}};
-    return}
-  $('lBody').innerHTML=md(g.summary);
-  const label={approve:g.kind==='final'?'MERGE':'APPROVED',changes:'RETURN TO SENDER',revert:'REVERT',stop:'STOP'};
-  const cls={approve:'ok',changes:'ch',revert:'rv',stop:'rv'};
-  acts.innerHTML=g.choices.map(c=>`<button class="sb ${cls[c]}" data-c="${c}">${label[c]}</button>`).join('');
-  acts.querySelectorAll('button').forEach(b=>b.onclick=()=>stampIt(g,b.dataset.c,b))};
-
-let armed=null;
-const stampIt=async(g,choice,btn)=>{const note=$('lNote');
-  if(choice==='changes'&&note.hidden){note.hidden=false;note.focus();btn.textContent='SEND BACK';return}
-  if(choice==='changes'&&!note.value.trim()){note.focus();toast('Tell the team what to change');return}
-  if((choice==='revert'||choice==='stop')&&armed!==choice){armed=choice;btn.textContent='CLICK AGAIN TO CONFIRM';setTimeout(()=>{if(armed===choice){armed=null;btn.textContent=choice.toUpperCase()}},4000);return}
-  armed=null;
-  try{await api(`/api/gates/${g.id}/decision`,{method:'POST',body:JSON.stringify({decision:choice,text:note.value.trim()})});
-    const ink=$('ink'),word={approve:g.kind==='final'?'MERGED':'APPROVED',changes:'RETURN TO SENDER',revert:'REVERTED',stop:'STOPPED'}[choice];
-    ink.textContent=word;ink.style.color=ink.style.borderColor=choice==='changes'?'#3a6cc0':'#c8402f';ink.classList.remove('hit');void ink.offsetWidth;ink.classList.add('hit');
-    $('lActions').querySelectorAll('button').forEach(b=>b.disabled=true);note.hidden=true;toast('Stamped. The Postmaster has your letter.');
-    setTimeout(()=>{ink.classList.remove('hit');refresh()},1800)}
-  catch(e){toast(e.message)}};
-
-const drawChat=(g,qa)=>{const c=$('chat');const msgs=g?g.chat:[];
-  c.innerHTML=msgs.length?msgs.map(m=>`<div class="msg ${m.role==='me'?'me':'bot'}">${m.role==='me'?esc(m.text):md(m.text)}</div>`).join(''):`<p class="quiet">${g?'Ask anything about this letter. The explainer answers in Vietnamese.':'No open letter.'}</p>`;
-  const can=!!g;$('askI').disabled=$('askB').disabled=!can;$('askHint').hidden=can;
-  $('older').hidden=!qa.length;$('olderList').innerHTML=qa.slice().reverse().map(e=>`<div class="msg me">${esc(e.q)}</div><div class="msg bot">${md(e.a)}</div>`).join('')};
-$('askF').onsubmit=async e=>{e.preventDefault();const v=$('askI').value.trim();const g=detail&&detail.gate;if(!v||!g)return;
-  try{await api(`/api/gates/${g.id}/question`,{method:'POST',body:JSON.stringify({text:v})});$('askI').value='';toast('Sent to the help desk');refresh()}catch(err){toast(err.message)}};
-
-const drawSide=d=>{const s=d.state||{},sc=s.scores;
-  $('scoreCard').hidden=!sc;
-  if(sc){const names={fit:'Fit to brief',security:'Security',readability:'Readability',reuse:'Reusability & extensibility',flow:'Clear, simple flow',practicality:'Practicality'};
-    $('scores').innerHTML=Object.keys(names).map(k=>`<span>${names[k]}</span><b class="${(sc[k]||0)>=9?'ok':'lo'}">${sc[k]??'–'}</b>`).join('');
-    $('reportLink').innerHTML=d.report?'<button class="sb ch" data-r="report.md">Read the report</button>':''}
-  const steps=s.steps||[];$('stepsCard').hidden=!steps.length;
-  $('steps').innerHTML=steps.map(t=>`<li><b>${t.n}</b><span>${esc(t.title)}</span><span>${esc(t.status)}${t.commits?' · '+Object.values(t.commits).map(esc).join(', '):''}</span></li>`).join('');
-  const recs=[['understanding.md','Understanding'],['plan.md','Plan & tests'],...d.step_cards.map(f=>['steps/'+f,'Card '+f.replace(/\D/g,'')]),...(d.handover_ready?[['HANDOVER.md','Handover']]:[]),['lessons.md','Lessons'],['rules.md','Rules']];
-  $('links').innerHTML=recs.map(([f,l])=>`<button data-r="${esc(f)}">${esc(l)}</button>`).join('');
-  $('where').textContent=`${d.summary.root} · ${(d.repos||[]).map(r=>`${r.name} (${r.access})`).join(', ')}`;
-  document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>openRecord(b.dataset.r))};
-const openRecord=async name=>{try{const r=await api(`/api/projects/${current}/records/${name}`);$('mBody').innerHTML=md(r.text);$('modal').classList.add('open');$('mx').focus()}catch(e){toast('Not written yet')}};
-$('mx').onclick=()=>$('modal').classList.remove('open');$('modal').onclick=e=>{if(e.target.id==='modal')$('modal').classList.remove('open')};
-document.addEventListener('keydown',e=>{if(e.key==='Escape')$('modal').classList.remove('open')});
-
-const notify=(p,g)=>{if(!notifyOn||seenGates.has(g.id))return;seenGates.add(g.id);try{new Notification('A letter for you',{body:`${p}: ${g.title}`})}catch(e){}};
-$('notify').onclick=async e=>{const b=e.currentTarget;try{const r=await Notification.requestPermission();notifyOn=r==='granted';b.classList.toggle('on',notifyOn);b.setAttribute('aria-pressed',notifyOn);toast(notifyOn?'You will be notified of new letters':'Notifications are blocked in this browser')}catch(err){toast('Notifications are not available here')}};
-let night=false;$('night').onclick=e=>{night=!night;scene.classList.toggle('night',night);e.currentTarget.classList.toggle('on',night);e.currentTarget.setAttribute('aria-pressed',night)};
-$('appr').onclick=()=>{const p=projects.find(x=>x.gate_open);if(p)location.hash='p-'+p.id;$('letter').scrollIntoView({behavior:'smooth'})};
-
-const banner=t=>{$('banner').hidden=!t;$('banner').textContent=t||''};
-const refreshList=async()=>{try{projects=(await api('/api/projects')).projects;banner('')}
-  catch(e){banner(e.status===401?'This page needs its token. Open the link Claude Code gave you (/village:dashboard).':'The hub is not answering. Run /village:dashboard in Claude Code to start it.');return}
-  const want=pickFromHash();current=projects.some(p=>p.id===want)?want:(projects[0]&&projects[0].id)||null;drawTabs();drawEmpty()};
-const refresh=async()=>{if(!current)return;try{detail=await api(`/api/projects/${current}`)}catch(e){return}
-  const s=detail.state||{},g=detail.gate,agents=s.agents||{};
-  roomStatus={};roomNotes={};ROOMS.forEach(r=>{if(r.key==='you'){roomStatus.you=g?'gate':'none';roomNotes.you=g?g.title:''}else{roomStatus[r.key]=(agents[r.key]||{}).status||'idle';roomNotes[r.key]=(agents[r.key]||{}).note||''}});
-  const ev=ROOMS.find(r=>r.key==='evaluator');ev.boardText=s.scores?Math.min(...['fit','security','readability','reuse','flow','practicality'].map(k=>s.scores[k]||0))+'/10':'—/10';
-  drawRooms(roomStatus,[roomNotes,ev.boardText]);drawPipe(s);drawLetter(g,s);drawChat(g,detail.qa||[]);drawSide(detail);
-  if(g)notify(detail.summary.name,g)};
-window.addEventListener('hashchange',async()=>{await refreshList();gateShown=null;roomSig='';refresh()});
-(async()=>{await refreshList();await refresh();setInterval(refreshList,5000);setInterval(refresh,2000)})();
-}
-</script>
+<script src="vendor/three.min.js"></script>
+<script src="globe.js"></script>
+<script src="app.js"></script>
 </body>
 </html>

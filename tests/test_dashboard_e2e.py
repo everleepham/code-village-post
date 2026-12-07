@@ -55,7 +55,7 @@ class DashboardE2E(unittest.TestCase):
         cls.hub.register(cls.root)
         try:
             cls.pw = sync_playwright().start()
-            cls.browser = cls.pw.chromium.launch()
+            cls.browser = cls.pw.chromium.launch(args=["--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist"])
         except Exception as exc:  # pragma: no cover - no browser build available
             cls.server.shutdown()
             raise unittest.SkipTest(f"no Chromium for Playwright: {exc}")
@@ -67,12 +67,12 @@ class DashboardE2E(unittest.TestCase):
         cls.server.shutdown()
         shutil.rmtree(cls.home, True)
 
-    def open_page(self):
+    def open_page(self, path="paper.html", ready="#rooms .room"):
         page = self.browser.new_page(viewport={"width": 1440, "height": 900})
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.goto(f"http://127.0.0.1:{self.port}/?t={self.token}#p-{self.common.project_id(self.root)}")
-        page.wait_for_selector("#rooms .room")
+        page.goto(f"http://127.0.0.1:{self.port}/{path}?t={self.token}#p-{self.common.project_id(self.root)}")
+        page.wait_for_selector(ready, timeout=15000)
         self.addCleanup(page.close)
         return page, errors
 
@@ -112,6 +112,29 @@ class DashboardE2E(unittest.TestCase):
         page.click("text=SEND ANSWERS")
         result = self.hub.wait(g["gate_id"], 3)[1]
         self.assertEqual(result["answers"], {"Q1": "Return 422 with a clear message", "Q2": "default"})
+        self.assertEqual(errors, [])
+
+    def test_snow_globe_view_loads_and_stamps(self):
+        _, g = self.hub.create_gate({"project_root": self.root, "kind": "step", "step": 3, "title": "Globe letter",
+                                     "summary": "**What:** x", "choices": ["approve", "changes", "revert"]})
+        page, errors = self.open_page(path="", ready="#side #lT")
+        if page.url.split("#")[0].endswith("paper.html"):
+            self.skipTest("no WebGL in this browser: the page fell back to the paper view")
+        page.wait_for_selector(".plq >> text=payment-refund", state="attached", timeout=15000)
+        page.wait_for_selector("#lT >> text=Globe letter", timeout=15000)
+        page.click("text=APPROVED")
+        self.assertEqual(self.hub.wait(g["gate_id"], 5)[1]["decision"], "approve")
+        self.assertEqual(errors, [])
+
+    def test_view_switch_keeps_the_token(self):
+        page, errors = self.open_page(path="", ready="#side #lT")
+        if not page.url.split("#")[0].endswith("paper.html"):
+            page.click("#viewPaper")
+            page.wait_for_url("**/paper.html*")
+        page.wait_for_selector("#rooms .room")
+        self.assertTrue(page.locator("#banner").is_hidden())
+        page.click("#view3d")
+        page.wait_for_selector("#side #lT")
         self.assertEqual(errors, [])
 
     def test_records_open_in_a_dialog(self):

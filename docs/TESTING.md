@@ -6,7 +6,7 @@ The automated tests cover the guard hook, the hub, the MCP server and the dashbo
 - [ ] `/plugin marketplace add everleepham/code-village-post`, then `/plugin install village@code-village-post`, then `/reload-plugins`.
 - [ ] `/mcp` lists `plugin:village:post` as connected.
 - [ ] `/village:init refund-demo`: answer `.`, write access, test command `python3 -m unittest discover -s tests`. Check `.code-village/project.json` and that `.code-village/` is listed in `.git/info/exclude`. The feature branch exists.
-- [ ] `/village:dashboard` gives a link; the page shows the post office with the project tab.
+- [ ] `/village:dashboard` gives a link; the page shows the shelf with a snow globe for the project. Click it: the camera flies into the origami post office. **Paper view** switches to the flat view and back.
 
 ## The route
 - [ ] `/village:start TASK.md`: the task branch `agent/<slug>` is created; the Sorting counter lights up, then shows DONE.
@@ -36,6 +36,6 @@ During a run, ask Claude directly:
 - [ ] Add a read-only repo to `project.json` and ask the coder to change a file there: refused.
 
 ## Two projects
-- [ ] Copy the demo again to a second folder, init and start it in a second Claude Code window. Both appear as tabs; "Letters for you" counts both gates.
+- [ ] Copy the demo again to a second folder, init and start it in a second Claude Code window. Both appear as globes on the shelf (snow falls in the one waiting for you); "Letters for you" counts both gates.
 
 Report anything that differs, with the step and the relevant `.code-village/` files.
