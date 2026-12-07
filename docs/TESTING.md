@@ -21,6 +21,7 @@ The automated tests cover the guard hook, the hub, the MCP server and the dashbo
 - [ ] Before step 1, `.code-village/baseline.md` lists every repo's test results before any change.
 - [ ] Judging: the score table appears with seven rows, including **No collateral damage** (0–10) and its evidence table (changed symbol, users found, status). To see it bite, ask for changes that rename a public function without updating one caller: the reviewer flags a BLOCKER, and if it slipped through the score is at most 3; if any score is under 9, up to two patch rounds run without asking, then `report.md` with severities.
 - [ ] Handover: `HANDOVER.md` (Vietnamese) opens from Records and includes the quiz.
+- [ ] `git log --oneline` shows step commits like `feat(refunds): …` with a `Village-Step:` footer. Ask Claude to commit with the message "wip": the guard refuses and it rewrites the subject.
 - [ ] Final gate: MERGE → `git log` on the feature branch shows a `--no-ff` merge of `agent/<slug>`. Nothing was pushed (`git status -sb` shows no upstream change).
 
 ## Rules, lessons, quality, context
