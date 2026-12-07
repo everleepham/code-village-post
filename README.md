@@ -4,6 +4,10 @@ A Claude Code plugin that runs a small **post office of agents** on your coding 
 
 > Status: **0.5.0**, feature complete: agents, skills, guard hooks, and the paper post-office dashboard where you answer the interrogation and stamp each gate. Everything falls back to the chat when the dashboard is not running. See [docs/TESTING.md](docs/TESTING.md) for the acceptance test and [examples/refund-demo](examples/refund-demo) for a project to try it on.
 
+## Website
+
+[`site/index.html`](site/index.html) is the project's one-page site (a live origami snow globe, the route, the counters, install steps and FAQ). It is a single static file, ready for GitHub Pages.
+
 ## Install
 
 ```text

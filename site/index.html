@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Code Village Post</title>
+<meta name="description" content="A Claude Code plugin: a post office of agents that plans, codes, tests and reviews one small step at a time, and waits for your stamp at every gate.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@500;700;800&family=Courier+Prime:wght@700&display=swap">
+<style>
+/* VOICE: cosy and handmade on the surface, exact underneath
+   IDEA: the plugin is a post office in a snow globe; every step is a letter you stamp
+   PICTURE: a live origami snow globe in the hero, paper cranes carrying letters
+   COLOUR and TYPE: cream paper, postal red, navy ink, mustard; Baloo 2 headings, Nunito body, Courier for stamps
+   LAYOUT: hero with the globe, then the route, the counters, your desk, rails, install, FAQ */
+:root{color-scheme:light dark;--bg:light-dark(#f6ecdc,#1b2034);--paper:light-dark(#fffaf1,#262d4a);--soft:light-dark(#efe1c9,#30385a);--ink:light-dark(#2f3b5c,#f3ecdf);--mute:light-dark(#62667d,#c4c3d4);--red:#e8604f;--redInk:light-dark(#c8402f,#ff8a7a);--blue:#5b8bd9;--mustard:#f2c14e;--line:light-dark(#2f3b5c33,#f3ecdf33)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Baloo 2',system-ui,sans-serif;line-height:1.05;text-wrap:balance;margin:0}
+a{color:inherit}
+.band{padding:clamp(40px,6vw,88px) max(5vw,18px)}
+.wrap{max-width:1180px;margin:0 auto}
+code{font-family:'Courier Prime',ui-monospace,monospace;overflow-wrap:anywhere}
+button{font:inherit;cursor:pointer;color:inherit}
+:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+html{scroll-padding-top:72px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(6px);border-bottom:2px dashed var(--line)}
+.nav .wrap{display:flex;align-items:center;gap:18px;padding:12px max(5vw,18px);flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font:800 21px 'Baloo 2';text-decoration:none}.brand b{color:var(--red)}
+.env{width:30px;height:21px;background:#fff;border:2px solid var(--ink);border-radius:3px;position:relative;overflow:hidden;flex:none}.env::after{content:'';position:absolute;left:3px;top:-11px;width:20px;height:20px;border:2px solid var(--ink);transform:rotate(45deg);background:#ffe1dc}
+.nav nav{display:flex;gap:16px;flex-wrap:wrap;margin-left:auto;font-weight:700;font-size:15px}.nav nav a{text-decoration:none}.nav nav a:hover{color:var(--redInk)}
+.gh{border:2px solid var(--ink);border-radius:999px;padding:4px 14px;text-decoration:none;font-weight:800}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(20px,4vw,56px);align-items:center}
+.hero h1{font-size:clamp(40px,6vw,64px);font-weight:800}
+.hero h1 em{font-style:normal;color:var(--redInk)}
+.lede{font-size:clamp(17px,1.6vw,20px);max-width:56ch;margin:18px 0 26px}
+.install{display:flex;align-items:center;gap:10px;background:var(--paper);border:2px solid var(--ink);border-radius:14px;padding:10px 10px 10px 16px;box-shadow:0 5px 0 var(--line);max-width:560px}
+.install code{flex:1;font-size:15px}
+.copy{border:2px solid var(--ink);border-radius:10px;background:var(--mustard);color:#2f3b5c;font-weight:800;min-height:40px;padding:0 14px;flex:none}
+.ctas{display:flex;gap:12px;flex-wrap:wrap;margin-top:16px}
+.btn{display:inline-flex;align-items:center;min-height:46px;padding:0 18px;border-radius:999px;border:2px solid var(--ink);font-weight:800;text-decoration:none}
+.btn.red{background:var(--red);border-color:var(--red);color:#fff}
+.cred{margin-top:18px;font-size:14px;color:var(--mute)}
+.globe{position:relative;aspect-ratio:1/1;max-height:640px;width:100%;border-radius:28px;overflow:hidden;background:radial-gradient(circle at 50% 38%,#fff4e2,#ead7be 70%)}
+.globe canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y}
+.globe .cap{position:absolute;left:14px;bottom:12px;font-size:13px;background:rgba(255,250,241,.85);color:#5b4a3a;border-radius:999px;padding:2px 12px}
+.globe .noscene{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:30px;color:#5b4a3a}
+@media(max-width:860px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.globe{max-height:420px}}
+@media(max-width:640px){.nav nav{display:none}.gh{margin-left:auto}}
+</style>
+<header class="nav"><div class="wrap">
+<a class="brand" href="#top"><span class="env" aria-hidden="true"></span>Code <b>Village</b> Post</a>
+<nav aria-label="Sections"><a href="#route">Route</a><a href="#counters">Counters</a><a href="#desk">Your desk</a><a href="#rails">Rails</a><a href="#start">Get started</a><a href="#faq">FAQ</a></nav>
+<a class="gh" href="https://github.com/everleepham/code-village-post">GitHub</a>
+</div></header>
+
+<section class="band hero" id="top"><div class="wrap">
+<div>
+<h1>Code with a <em>stamp</em> on every step.</h1>
+<p class="lede">A Claude Code plugin that runs a small post office of agents on your existing codebase. They question you until the task is clear, plan tiny steps, then code, test and review one step at a time. Each step is a letter that waits on your desk until you stamp it.</p>
+<div class="install"><code id="cmd1">/plugin marketplace add everleepham/code-village-post</code><button class="copy" data-copy="cmd1">Copy</button></div>
+<div class="ctas"><a class="btn red" href="#start">Get started</a><a class="btn" href="https://github.com/everleepham/code-village-post">Read the source</a></div>
+<p class="cred">Open source, MIT. Python standard library only. Runs inside your own Claude Code; nothing is pushed without you.</p>
+</div>
+<div class="globe" id="globe" role="img" aria-label="A snow globe with an origami post office inside; paper cranes carry letters between seven counters.">
+<div class="cap">Drag to turn the globe</div>
+</div>
+</div></section>
+
+<style>
+.sec-h{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px;margin-bottom:28px}
+.sec-h h2{font-size:clamp(32px,4vw,46px);font-weight:800}
+.sec-h p{max-width:52ch;margin:0;color:var(--mute)}
+.route{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;counter-reset:r}
+.route li{counter-increment:r;background:var(--paper);border-radius:16px;padding:18px;position:relative;box-shadow:0 5px 0 var(--line)}
+.route li::before{content:counter(r);font:800 34px/1 'Baloo 2';color:var(--redInk);display:block;margin-bottom:6px}
+.route h3{font-size:21px;margin-bottom:6px}.route p{margin:0;font-size:15px}
+.gate{display:inline-block;margin-top:10px;font:700 13px 'Courier Prime',monospace;color:var(--redInk);border:2px solid currentColor;border-radius:6px;padding:0 8px;transform:rotate(-2deg)}
+</style>
+<section class="band" id="route" style="background:var(--soft)"><div class="wrap">
+<div class="sec-h"><h2>The route</h2><p>Six phases, four kinds of gate. A gate is a hard stop: the team waits until you decide.</p></div>
+<ol class="route">
+<li><h3>Context</h3><p>Maps every repo you list: structure, conventions, tests, touch points. Records a test baseline so later failures can be told from old ones.</p></li>
+<li><h3>Interrogation</h3><p>A fixed checklist of nine edge-case groups, at most six questions a round, each with a suggested default. It keeps asking until nothing is vague.</p><span class="gate">GATE: UNDERSTOOD?</span></li>
+<li><h3>Plan</h3><p>Steps of at most 100 changed lines, and a test plan where every agreed rule has a test. Add or remove tests before anything is written.</p><span class="gate">GATE: PLAN</span></li>
+<li><h3>Steps</h3><p>Code one step, write the approved tests, run every touched suite, review the step and its effect on all earlier steps, commit.</p><span class="gate">GATE: EVERY STEP</span></li>
+<li><h3>Judging</h3><p>Seven criteria with a rubric. Anything under 9 starts an automatic patch round, at most two, then a short report with severities.</p></li>
+<li><h3>Handover &amp; merge</h3><p>A handover booklet with a flow diagram, every decision and a self-check quiz. Your final stamp merges into the feature branch, locally.</p><span class="gate">GATE: MERGE</span></li>
+</ol>
+</div></section>
+
+<style>
+.counters{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.ctr{display:flex;gap:14px;align-items:flex-start;background:var(--paper);border-radius:16px;padding:16px}
+.roof{flex:none;width:44px;height:44px;position:relative}
+.roof::before{content:'';position:absolute;left:0;right:0;top:0;height:22px;background:var(--c);clip-path:polygon(50% 0,100% 100%,0 100%)}
+.roof::after{content:'';position:absolute;left:6px;right:6px;bottom:0;height:22px;background:#fff6ea;border:2px solid var(--ink);border-top:0}
+.ctr h3{font-size:19px}.ctr p{margin:2px 0 0;font-size:15px}
+.ctr small{font-weight:800;font-size:12px;color:var(--mute)}
+</style>
+<section class="band" id="counters"><div class="wrap">
+<div class="sec-h"><h2>Seven counters</h2><p>Each agent has one job and only the tools it needs. The main session is the Postmaster: it delegates and keeps the records, and never edits code during a run.</p></div>
+<div class="counters" id="ctrs"></div>
+</div></section>
+
+<style>
+.desk .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center}
+.letter{position:relative;background:var(--paper);border:10px solid;border-image:repeating-linear-gradient(-45deg,#e8604f 0 12px,#fffaf1 12px 22px,#5b8bd9 22px 34px,#fffaf1 34px 44px) 10;padding:18px 20px;box-shadow:0 10px 24px rgba(47,59,92,.18)}
+.meta{font:700 13px 'Courier Prime',monospace;color:var(--mute)}
+.post{position:absolute;right:14px;top:12px;width:60px;height:68px;background:#ffe1dc;outline:5px dotted var(--paper);outline-offset:-3px;display:grid;place-items:center;font:800 15px 'Baloo 2';color:#2f3b5c;transform:rotate(4deg);text-align:center}
+.post small{display:block;font-size:10px;line-height:1}
+.letter h3{font-size:24px;margin:10px 76px 8px 0}
+.letter p{margin:0 0 8px;font-size:15px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}.tags span{border-radius:999px;padding:0 9px;font-size:13px;font-weight:700;background:var(--soft)}
+.stamps{display:flex;flex-wrap:wrap;gap:10px}
+.sb{min-height:48px;padding:0 14px;border-radius:10px;background:var(--paper);border:3px double;font:800 15px 'Courier Prime',monospace}
+.sb.ok{color:var(--redInk);border-color:var(--redInk);transform:rotate(-2deg)}.sb.ch{color:#3a6cc0;border-color:#3a6cc0}.sb.rv{color:var(--mute);border-color:var(--mute)}
+.ink{position:absolute;left:50%;top:46%;font:700 34px 'Courier Prime',monospace;padding:4px 14px;border:5px double;border-radius:10px;transform:translate(-50%,-50%) rotate(-14deg) scale(2.2);opacity:0;pointer-events:none;white-space:nowrap}
+.ink.hit{animation:slam .35s cubic-bezier(.2,1.6,.4,1) forwards}
+@keyframes slam{to{transform:translate(-50%,-50%) rotate(-14deg) scale(1);opacity:.85}}
+.points{margin:0;padding:0;list-style:none;display:grid;gap:14px}
+.points li{padding-left:34px;position:relative}.points li::before{content:'';position:absolute;left:0;top:6px;width:20px;height:14px;border:2px solid var(--ink);border-radius:2px;background:linear-gradient(155deg,transparent 48%,var(--ink) 49% 51%,transparent 52%),linear-gradient(25deg,transparent 48%,var(--ink) 49% 51%,transparent 52%)}
+.points b{font-family:'Baloo 2';font-size:19px}
+@media(max-width:860px){.desk .wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band desk" id="desk" style="background:var(--soft)"><div class="wrap">
+<div>
+<div class="sec-h" style="margin-bottom:18px"><h2>Your desk</h2></div>
+<ul class="points">
+<li><b>Every step arrives as a letter.</b> What changed and why, the repos and line counts, tests, review findings, the commit. Open the full card or diff any time.</li>
+<li><b>Stamp it.</b> APPROVED moves on. RETURN TO SENDER needs a note and comes back fixed. REVERT undoes the commit with <code>git revert</code>.</li>
+<li><b>Ask the help desk.</b> The explainer answers in Vietnamese, grounded in the actual diff, and every question goes into a Q&amp;A log you can reread.</li>
+<li><b>Watch it happen.</b> The dashboard is a shelf of snow globes, one per project; fly into one to see the counters at work. A flat paper view is one click away.</li>
+</ul>
+</div>
+<article class="letter" aria-label="Example letter">
+<div class="meta">FROM: Coder → Tester → Reviewer</div><div class="meta">TO: You · your desk</div>
+<div class="post" aria-hidden="true"><div><small>LETTER</small>3/6</div></div>
+<h3>Add an idempotency key to POST /refunds</h3>
+<p><b>What:</b> reject duplicate refunds using an Idempotency-Key header kept for 24 hours.<br><b>Why:</b> covers "client retries after a timeout", agreed in question 7.</p>
+<div class="tags"><span>payment-service</span><span>+48 −6</span><span>tests 12/12</span><span>review: 1 minor</span></div>
+<div class="stamps"><button class="sb ok" data-s="APPROVED">APPROVED</button><button class="sb ch" data-s="RETURN TO SENDER">RETURN TO SENDER</button><button class="sb rv" data-s="REVERTED">REVERT</button></div>
+<div class="ink" id="ink" aria-hidden="true"></div>
+<p class="meta" style="margin:12px 0 0">Example letter. Try the stamps.</p>
+</article>
+</div></section>
+
+<style>
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(18px,3vw,40px)}
+.card{background:var(--paper);border-radius:16px;padding:20px 22px}
+.card h3{font-size:22px;margin-bottom:10px}
+.card ul{margin:0;padding-left:20px}.card li{margin-bottom:6px;font-size:15.5px}
+.scores{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;font-size:15.5px}
+.scores span:nth-child(even){font:800 15px 'Courier Prime',monospace;color:var(--redInk);text-align:right;white-space:nowrap}
+@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="rails"><div class="wrap">
+<div class="sec-h"><h2>Rails, not promises</h2><p>The important limits are enforced by a hook before every command and file write, so they hold even when an agent forgets.</p></div>
+<div class="grid2">
+<div class="card"><h3>Enforced</h3><ul>
+<li>Creating or merging pull and merge requests is always blocked.</li>
+<li>Push, rebase, amend, resets, deleting branches or tags, and merging into protected branches need your explicit OK, or are blocked outright.</li>
+<li>Agents write only into repos you mark <code>write</code>; repos marked <code>read</code> can be read, never changed.</li>
+<li>The tester writes only test files, the coder never writes tests, reviewers write only their reports.</li>
+<li>During a run the Postmaster cannot edit code; it has to delegate.</li>
+<li>Merge conflicts stop the run and come to you.</li>
+</ul></div>
+<div class="card"><h3>Seven criteria, threshold 9</h3><div class="scores">
+<span>Fit to the brief</span><span>1–10</span><span>Security</span><span>1–10</span><span>Readability</span><span>1–10</span><span>Reusability and extensibility</span><span>1–10</span>
+<span>Clear, simple flow</span><span>1–10</span><span>Practicality</span><span>1–10</span><span>No collateral damage, against a test baseline</span><span>0–10</span></div>
+<p style="font-size:15px;margin:14px 0 0">Under 9 anywhere starts an automatic patch round. Lessons from your change requests and the reviewers' findings are kept, so the same mistake is not repeated next step or next task.</p></div>
+</div>
+</div></section>
+
+<style>
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.cmd{background:var(--paper);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.cmd .row{display:flex;gap:10px;align-items:center}.cmd code{flex:1;font-size:15px}
+.cmd p{margin:0;font-size:14.5px;color:var(--mute)}
+.need{margin-top:18px;font-size:15px}
+</style>
+<section class="band" id="start" style="background:var(--soft)"><div class="wrap">
+<div class="sec-h"><h2>Get started</h2><p>Needs Claude Code and Python 3.10+. Type these in Claude Code, one at a time.</p></div>
+<div class="steps" id="cmds"></div>
+<p class="need">Want to try it first on something small? <a href="https://github.com/everleepham/code-village-post/tree/main/examples/refund-demo">examples/refund-demo</a> is a tiny Python service with a ready task, and <a href="https://github.com/everleepham/code-village-post/blob/main/docs/TESTING.md">docs/TESTING.md</a> walks through every gate.</p>
+</div></section>
+
+<style>
+.agents{display:flex;flex-wrap:wrap;gap:10px}
+.agents a{border:2px solid var(--ink);border-radius:999px;padding:4px 14px;text-decoration:none;font-weight:700;font-size:15px;background:var(--paper)}
+</style>
+<section class="band" id="for-agents"><div class="wrap">
+<div class="sec-h"><h2>For agents</h2><p>Plain files an assistant can read to understand or extend the plugin.</p></div>
+<div class="agents">
+<a href="https://github.com/everleepham/code-village-post/blob/main/README.md">README.md</a>
+<a href="https://github.com/everleepham/code-village-post/blob/main/skills/start/SKILL.md">The Postmaster's route</a>
+<a href="https://github.com/everleepham/code-village-post/tree/main/agents">Agent definitions</a>
+<a href="https://github.com/everleepham/code-village-post/blob/main/templates/rubric.md">Scoring rubric</a>
+<a href="https://github.com/everleepham/code-village-post/blob/main/templates/edge-case-checklist.md">Edge-case checklist</a>
+<a href="https://github.com/everleepham/code-village-post/blob/main/templates/state-schema.md">state.json schema</a>
+<a href="https://github.com/everleepham/code-village-post/blob/main/ui/README.md">Dashboard API</a>
+</div>
+</div></section>
+
+<style>
+.faq{max-width:860px}
+.faq details{background:var(--paper);border-radius:14px;padding:4px 20px;margin-bottom:10px}
+.faq summary{cursor:pointer;font:800 19px 'Baloo 2';padding:12px 0;list-style:none}.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:'+';float:right;color:var(--redInk)}.faq details[open] summary::after{content:'–'}
+.faq p{margin:0 0 14px;font-size:15.5px}
+footer{padding:28px max(5vw,18px);border-top:2px dashed var(--line);font-size:14px;color:var(--mute)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
+</style>
+<section class="band" id="faq" style="background:var(--soft)"><div class="wrap">
+<div class="sec-h"><h2>Questions</h2></div>
+<div class="faq">
+<details><summary>Does it push code or open pull requests?</summary><p>No. Pull and merge requests are blocked outright. Push and history rewrites need your explicit OK each time, or can be blocked completely in the project config. The final merge happens on your machine, into the feature branch you chose.</p></details>
+<details><summary>Is it made for new projects or existing ones?</summary><p>Existing codebases first. The context agent learns your conventions, the planner asks how your code should behave at the edges, and the "no collateral damage" score checks every user of what changed against a baseline taken before the first step.</p></details>
+<details><summary>Can one task span several repositories?</summary><p>Yes. List the repos in <code>.code-village/project.json</code> and mark each one write or read. Agents read all of them, change only the write ones, and use the same branch names across them.</p></details>
+<details><summary>Which languages does it know?</summary><p>Any language works. Go and Python have extra checklists for the coder, tester and reviewer, and the quality tool runs <code>gofmt</code>, <code>go vet</code>, <code>staticcheck</code>, <code>gosec</code>, <code>ruff</code>, <code>bandit</code> or <code>mypy</code> when they are installed.</p></details>
+<details><summary>What does it cost?</summary><p>The plugin is free and open source. It runs on your own Claude Code subscription or API usage. A gated run uses several agents per step, so on plans with usage limits keep tasks small; agents write their full reports to files and return short summaries to save context.</p></details>
+<details><summary>Does any data leave my machine?</summary><p>The plugin adds no service of its own. Records stay in <code>.code-village/</code> in your repo, excluded from git. The dashboard hub listens on 127.0.0.1 only and requires a private token. Code reaches Claude the same way it does in any Claude Code session.</p></details>
+<details><summary>Do I have to use the dashboard?</summary><p>No. Every gate also works in the chat, and the dashboard can be closed at any time. When it is open you can stamp letters, answer interrogation rounds and ask questions there.</p></details>
+</div>
+</div></section>
+
+<footer><div class="wrap"><span>Code Village Post · MIT licensed</span><a href="https://github.com/everleepham/code-village-post">github.com/everleepham/code-village-post</a></div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const AG=[['Sorting','Context','#8fb8e8','Reads the task and maps every listed repo, its conventions and its tests.','reads'],
+['Drafting','Planner','#b9a2f0','Asks "what happens when…?" from a fixed checklist, then plans small steps and their tests.','reads'],
+['Writing','Coder','#ff8f8f','Writes one step under 100 lines. Never writes tests, never commits.','writes code'],
+['Weighing','Tester','#7fd9bf','Writes the tests you approved and runs every touched suite.','writes tests'],
+['Proofreading','Reviewer','#ffb38a','Reviews the step, then all steps together, with a secret scan and linters.','reads'],
+['Judging','Evaluator','#f2c14e','Scores seven criteria and writes the report when a score stays under 9.','reads'],
+['Help desk','Explainer','#f79cc0','Answers you in Vietnamese and writes the handover booklet.','reads']];
+$('ctrs').innerHTML=AG.map(([n,a,c,r,w],i)=>`<div class="ctr"><span class="roof" style="--c:${c}" aria-hidden="true"></span><div><small>0${i+1} · ${w}</small><h3>${a} <span style="font-weight:600;color:var(--mute);font-size:15px">· ${n}</span></h3><p>${r}</p></div></div>`).join('');
+const CMDS=[['/plugin marketplace add everleepham/code-village-post','Add the marketplace.'],['/plugin install village@code-village-post','Install the plugin, then run /reload-plugins.'],
+['/village:init','Once per project: repos, read or write access, test commands, branches.'],['/village:dashboard','Open the shelf of snow globes in your browser.'],
+['/village:start TASK.md','Send the first letter. Answer the questions, stamp each step.'],['/village:ask why SetNX and not Postgres?','Ask the help desk anything, any time.']];
+$('cmds').innerHTML=CMDS.map(([c,p],i)=>`<div class="cmd"><div class="row"><code id="c${i}">${c.replace(/</g,'&lt;')}</code><button class="copy" data-copy="c${i}">Copy</button></div><p>${p}</p></div>`).join('');
+document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',async()=>{const t=$(b.dataset.copy).textContent;
+  try{await navigator.clipboard.writeText(t);b.textContent='Copied'}catch(e){const r=document.createRange();r.selectNodeContents($(b.dataset.copy));const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Selected'}
+  setTimeout(()=>b.textContent='Copy',1600)}));
+document.querySelectorAll('.sb').forEach(b=>b.addEventListener('click',()=>{const e=$('ink');e.textContent=b.dataset.s;e.style.color=e.style.borderColor=b.classList.contains('ch')?'#3a6cc0':'#c8402f';e.classList.remove('hit');void e.offsetWidth;e.classList.add('hit')}));
+
+/* the hero snow globe */
+const host=$('globe');
+const gl=(()=>{try{return !!document.createElement('canvas').getContext('webgl')}catch(e){return false}})();
+if(!window.THREE||!gl){host.insertAdjacentHTML('beforeend','<div class="noscene">A snow globe with an origami post office lives here. Your browser could not draw it in 3D.</div>')}
+else{
+const T=THREE,motion=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+const renderer=new T.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;host.prepend(renderer.domElement);
+const scene=new T.Scene(),camera=new T.PerspectiveCamera(34,1,.05,100);
+scene.add(new T.HemisphereLight(0xfff6e8,0xb08a6a,.8));const sun=new T.DirectionalLight(0xfff1dc,.8);sun.position.set(-4,9,6);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+const mats={},pm=(c,o={})=>{const k=c+JSON.stringify(o);return mats[k]||(mats[k]=new T.MeshStandardMaterial({color:c,flatShading:true,roughness:.85,...o}))};
+const crease=new T.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.55});
+const paper=(geo,c,p,x=0,y=0,z=0,o)=>{const m=new T.Mesh(geo,pm(c,o));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;m.add(new T.LineSegments(new T.EdgesGeometry(geo,25),crease));p.add(m);return m};
+const prism=(w,h,d)=>{const s=new T.Shape();s.moveTo(-w/2,0);s.lineTo(w/2,0);s.lineTo(0,h);s.lineTo(-w/2,0);const g=new T.ExtrudeGeometry(s,{depth:d,bevelEnabled:false});g.translate(0,0,-d/2);return g};
+const root=new T.Group();scene.add(root);
+const R=2.6,BH=.9,CY=BH+2.2,DY=CY-1.25,DR=Math.sqrt(R*R-1.25*1.25)-.08;
+const base=new T.Mesh(new T.CylinderGeometry(2.05,2.35,BH,10),pm('#6f4a30'));base.position.y=BH/2;base.castShadow=true;root.add(base);
+const ring=new T.Mesh(new T.TorusGeometry(2.06,.08,6,40),new T.MeshStandardMaterial({color:'#c9a24a',metalness:.7,roughness:.35}));ring.rotation.x=Math.PI/2;ring.position.y=BH;root.add(ring);
+const glass=new T.Mesh(new T.SphereGeometry(R,48,32),new T.MeshPhongMaterial({color:0xdff3ff,transparent:true,opacity:.12,shininess:150,specular:0xffffff,depthWrite:false}));glass.position.y=CY;root.add(glass);
+const v=new T.Group();v.position.y=DY;root.add(v);
+paper(new T.CylinderGeometry(DR,DR,.12,11),'#bfe0b0',v,0,-.06,0);
+const po=new T.Group();v.add(po);paper(new T.BoxGeometry(.9,.62,.7),'#fff3e2',po,0,.31,-.1);paper(prism(1.06,.42,.84),'#e8604f',po,0,.62,-.1);paper(new T.BoxGeometry(.2,.32,.02),'#7a4f3a',po,0,.16,.26);
+const c=document.createElement('canvas');c.width=256;c.height=96;const x=c.getContext('2d');x.fillStyle='#fffaf1';x.fillRect(0,0,256,96);x.fillStyle='#e8604f';x.font='800 76px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('POST',128,52);
+const sign=new T.Mesh(new T.PlaneGeometry(.7,.26),new T.MeshBasicMaterial({map:new T.CanvasTexture(c)}));sign.position.set(0,.5,.26);po.add(sign);
+paper(new T.CylinderGeometry(.012,.012,.36,4),'#2f3b5c',po,.42,1.0,-.1);paper(new T.BoxGeometry(.18,.1,.01),'#f2c14e',po,.52,1.12,-.1);
+const desk=new T.Group();desk.position.set(0,0,.62);v.add(desk);paper(new T.BoxGeometry(.6,.2,.3),'#c98f62',desk,0,.1,0);paper(new T.BoxGeometry(.24,.016,.16),'#ffffff',desk,-.1,.215,0);
+const kiosks=AG.map(([n,a,col],i)=>{const ang=-Math.PI/2-1.05+i*(Math.PI*2-2.1)/6+Math.PI,k=new T.Group();k.position.set(Math.cos(ang)*1.55,0,Math.sin(ang)*1.55);k.rotation.y=-ang-Math.PI/2;v.add(k);
+  paper(new T.BoxGeometry(.4,.32,.34),'#fff6ea',k,0,.16,0);paper(prism(.5,.24,.42),col,k,0,.32,0);const w=new T.Mesh(new T.PlaneGeometry(.1,.09),new T.MeshStandardMaterial({color:'#cfe8ff',emissive:i===2||i===3?'#ffb84d':'#000'}));w.position.set(.1,.2,.171);k.add(w);paper(new T.BoxGeometry(.11,.18,.01),'#7a4f3a',k,-.06,.09,.172);return k});
+[[0,-1.0,'#f4a9bf'],[-.75,-.75,'#8cc48a'],[.8,-.7,'#c7b3f5'],[-1.25,.7,'#ffe07a'],[1.25,.75,'#8fc4f5']].forEach(([tx,tz,col])=>{const t=new T.Group();t.position.set(tx,0,tz);v.add(t);paper(new T.CylinderGeometry(.03,.03,.16,5),'#a0745a',t,0,.08,0);paper(new T.ConeGeometry(.15,.33,5),col,t,0,.3,0);paper(new T.ConeGeometry(.11,.24,5),col,t,0,.45,0)});
+const cat=new T.Group();cat.position.set(.05,.79,-.1);cat.rotation.y=.3;v.add(cat);paper(new T.BoxGeometry(.32,.12,.16),'#f4a259',cat,0,.06,0);paper(new T.ConeGeometry(.1,.14,4),'#f4a259',cat,.18,.13,0).rotation.z=-1.2;const tail=paper(new T.BoxGeometry(.22,.03,.03),'#f4a259',cat,-.24,.05,0);
+const crane=col=>{const g=new T.Group(),m=pm(col,{side:T.DoubleSide});const tri=p=>{const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(p,3));geo.computeVertexNormals();const me=new T.Mesh(geo,m);me.castShadow=true;return me};
+  g.add(tri([-.15,0,0,.15,0,0,0,.09,.02,-.15,0,0,0,.09,-.02,.15,0,0]));g.add(tri([.1,.02,0,.32,.26,0,.15,.06,0,.32,.26,0,.38,.21,0,.3,.23,.01]));g.add(tri([-.1,.02,0,-.34,.22,0,-.15,.06,0]));
+  const wl=tri([-.09,.06,0,.11,.06,0,0,.07,.38]),wr=tri([-.09,.06,0,0,.07,-.38,.11,.06,0]);g.add(wl,wr);g.userData.w=[wl,wr];g.scale.setScalar(.5);v.add(g);return g};
+const legs=[[2,3,'#ffd1dc'],[3,4,'#d6ecff'],[4,-1,'#ffffff']].map(([a,b,col],i)=>({a,b,c:crane(col),t:i*.33}));
+const N=240,pos=new Float32Array(N*3);for(let i=0;i<N;i++){const r=Math.random()*(R-.2),a=Math.random()*6.28;pos[i*3]=Math.cos(a)*r*.9;pos[i*3+1]=Math.random()*R*1.6-R*.4;pos[i*3+2]=Math.sin(a)*r*.9}
+const sg=new T.BufferGeometry();sg.setAttribute('position',new T.BufferAttribute(pos,3));const snow=new T.Points(sg,new T.PointsMaterial({color:0xffffff,size:.05,transparent:true,opacity:.9,depthWrite:false}));snow.position.y=CY-R*.2;root.add(snow);
+const shadow=new T.Mesh(new T.CircleGeometry(3,32),new T.ShadowMaterial({opacity:.18}));shadow.rotation.x=-Math.PI/2;shadow.receiveShadow=true;root.add(shadow);
+let th=.5,drag=null;const ph=1.08,rr=11.6,tgt=new T.Vector3(0,2.45,0);
+const cv=renderer.domElement;cv.addEventListener('pointerdown',e=>{drag=e.clientX;cv.setPointerCapture(e.pointerId)});cv.addEventListener('pointermove',e=>{if(drag===null)return;th-=(e.clientX-drag)*.008;drag=e.clientX});cv.addEventListener('pointerup',()=>drag=null);
+const size=()=>{const w=host.clientWidth,h=host.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()};new ResizeObserver(size).observe(host);size();
+const spot=i=>i<0?new T.Vector3(-.1,.3,.62):kiosks[i].position.clone().setY(.42);const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+const clock=new T.Clock(),p=new T.Vector3(),d=new T.Vector3();let visible=true;new IntersectionObserver(es=>visible=es[0].isIntersecting).observe(host);
+const loop=()=>{requestAnimationFrame(loop);if(!visible)return;const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
+  if(motion&&drag===null)th+=dt*.12;camera.position.set(tgt.x+rr*Math.sin(ph)*Math.sin(th),tgt.y+rr*Math.cos(ph),tgt.z+rr*Math.sin(ph)*Math.cos(th));camera.lookAt(tgt);
+  if(motion){const a=snow.geometry.attributes.position;for(let i=0;i<a.count;i++){let y=a.getY(i)-.3*dt*(.6+(i%7)/7);if(y<-R*.35)y+=R*1.6;a.setY(i,y)}a.needsUpdate=true;
+    legs.forEach((L,i)=>{L.t=(L.t+dt*.16)%1;const A=spot(L.a),B=spot(L.b),k=ease(L.t);p.lerpVectors(A,B,k);p.y+=Math.sin(k*Math.PI)*.7+.1;L.c.position.copy(p);d.subVectors(B,A);L.c.rotation.y=Math.atan2(-d.z,d.x);const f=Math.sin(t*10+i)*.6;L.c.userData.w[0].rotation.x=f;L.c.userData.w[1].rotation.x=-f});
+    tail.rotation.y=Math.sin(t*2)*.5;kiosks.forEach((k,i)=>k.position.y=(i===2||i===3)?Math.abs(Math.sin(t*4+i))*.03:0)}
+  renderer.render(scene,camera)};
+loop();
+}
+}
+</script>
+</body>
+</html>
