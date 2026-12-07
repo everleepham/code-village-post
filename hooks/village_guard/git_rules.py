@@ -27,6 +27,7 @@ RESTRICTED = "restricted"
 class Finding:
     kind: str
     reason: str
+    fixable: bool = False  # the agent may retry after fixing its own input (e.g. a commit message)
 
 
 _REF = re.compile(r"^(HEAD|ORIG_HEAD|FETCH_HEAD|@)([~^]\d*)*$|^[0-9a-f]{7,40}$|^[\w.-]+/[\w./-]+$|.*[~^]\d*$")
@@ -154,6 +155,44 @@ def check_code_host(argv: List[str]) -> List[Finding]:
         if targets_pr and (writes or tool in ("http", "https", "xh")):
             return deny("calling a pull/merge request API is never allowed")
     return []
+
+
+CONVENTIONAL = re.compile(
+    r"^(feat|fix|chore|docs|refactor|test|perf|build|ci|style|revert)\([a-z0-9][a-z0-9._/-]*\)!?: \S.*$")
+
+
+def commit_message(args: List[str]) -> Optional[str]:
+    """The first -m/--message value of a git commit or merge, if one is given."""
+    for i, a in enumerate(args):
+        if a in ("-m", "--message") and i + 1 < len(args):
+            return args[i + 1]
+        if a.startswith("--message="):
+            return a.split("=", 1)[1]
+        if a.startswith("-") and not a.startswith("--") and "m" in a[1:]:
+            rest = a[a.index("m", 1) + 1:]
+            if rest:
+                return rest  # -m"subject" arrives as -msubject
+            if i + 1 < len(args):
+                return args[i + 1]  # -am "subject"
+    return None
+
+
+def check_commit_message(sub: str, args: List[str], convention: str) -> List[Finding]:
+    """Commit and merge subjects must follow Conventional Commits: type(scope): summary."""
+    if convention != "conventional" or sub not in ("commit", "merge"):
+        return []
+    if sub == "merge" and _has(args, "--abort", "--continue", "--quit"):
+        return []
+    message = commit_message(args)
+    if message is None:
+        return []
+    subject = message.strip().splitlines()[0] if message.strip() else ""
+    if CONVENTIONAL.match(subject) and len(subject) <= 100:
+        return []
+    return [Finding(DENY, f"commit subject '{subject[:80]}' does not follow the convention "
+                          "'<type>(<scope>): <summary>' with type feat, fix, chore, docs, refactor, test, perf, "
+                          "build, ci, style or revert, e.g. 'feat(refunds): reject duplicate refunds'. "
+                          "Rewrite the message and commit again", fixable=True)]
 
 
 _FALLBACK = [

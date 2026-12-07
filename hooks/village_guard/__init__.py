@@ -36,6 +36,7 @@ def evaluate(event: dict, project_dir: Optional[str] = None, branch_of=git_rules
                 parsed = git_rules.parse_git(cmd.argv, cmd.cwd)
                 if parsed:
                     findings += scope_rules.check_bash_scope(village, cmd, parsed[0], parsed[2])
+                    findings += git_rules.check_commit_message(parsed[0], parsed[1], village.commit_convention)
     return decide(findings, village.restricted_mode)
 
 
@@ -47,8 +48,10 @@ def decide(findings: List[Finding], restricted_mode: str) -> Optional[dict]:
     if denied or restricted_mode == "deny":
         reasons = denied + restricted
         decision = "deny"
-        text = ("Code Village guard blocked this: " + "; ".join(dict.fromkeys(reasons)) +
-                ". Do not retry another way. If the human explicitly wants it, tell them what to run themselves.")
+        hard = [f for f in findings if not f.fixable]
+        text = "Code Village guard blocked this: " + "; ".join(dict.fromkeys(reasons)) + "."
+        if hard:
+            text += " Do not retry another way. If the human explicitly wants it, tell them what to run themselves." 
     else:
         decision = "ask"
         text = ("Code Village guard: " + "; ".join(dict.fromkeys(restricted)) +

@@ -85,11 +85,11 @@ class GitRules(Base):
             self.assertAllowed(c)
 
     def test_normal_work_is_allowed(self):
-        for c in ['git add -A', 'git commit -m "village(step 1): add parser"', "git revert --no-edit abc1234",
+        for c in ['git add -A', 'git commit -m "feat(parser): add the key parser"', "git revert --no-edit abc1234",
                   "git switch -c agent/demo", "git checkout -b agent/x", "git checkout feature/x",
                   "git stash", "git restore --staged src/a.go", "git reset src/a.go", "git reset -- src/a.go",
                   "git clean -n", "git rebase --abort", "git merge --abort", "git branch feature/new",
-                  'git commit -m "do not push or rebase"']:
+                  'git commit -m "docs(readme): do not push or rebase"']:
             self.assertAllowed(c)
 
     def test_push_needs_ok(self):
@@ -134,7 +134,7 @@ class GitRules(Base):
         self.project["git"]["restricted_mode"] = "deny"
         self.write_config()
         self.assertDenied("git push")
-        self.assertAllowed("git commit -m x")
+        self.assertAllowed('git commit -m "fix(api): handle x"')
 
     def test_unparsable_command_falls_back(self):
         self.assertAsk('git push "unterminated')
@@ -143,6 +143,26 @@ class GitRules(Base):
     def test_outside_village_projects_guard_is_silent(self):
         event = {"tool_name": "Bash", "tool_input": {"command": "git push"}, "cwd": self.outside}
         self.assertIsNone(evaluate(event, project_dir=None))
+
+
+class CommitConvention(Base):
+    def test_conventional_subjects_pass(self):
+        for c in ['git commit -m "feat(refunds): reject duplicates"', 'git commit -am "fix(api): return 422 on empty key"',
+                  'git commit -m"docs(readme): explain gates"', 'git commit --message="chore(deps): bump x"',
+                  'git commit -m "refactor(store)!: rename Put to Save" -m "body"', 'git commit --amend --no-edit' and 'git status',
+                  'git merge --abort', 'git commit']:
+            self.assertIsNone(self.bash(c), c)
+
+    def test_other_subjects_are_denied(self):
+        for c in ['git commit -m "add parser"', 'git commit -m "feat: no scope"', 'git commit -m "Feat(api): capital type"',
+                  'git commit -m "feature(api): wrong type"', 'git commit -m "village(step 1): old style"',
+                  'git merge --no-ff agent/x -m "merge it"']:
+            self.assertEqual(self.decision(self.bash(c)), "deny", c)
+
+    def test_convention_can_be_turned_off(self):
+        self.project["git"]["commit_convention"] = "none"
+        self.write_config()
+        self.assertIsNone(self.bash('git commit -m "whatever the team uses"'))
 
 
 class PostmasterWorkflow(Base):
@@ -158,10 +178,10 @@ class PostmasterWorkflow(Base):
             "git -C ../order-service switch feature/demo",
             "git -C ../order-service switch -c agent/idempotent-refunds",
             "git -C . add -A",
-            'git -C . commit -m "village(step 1): parse key" -m "Rules: R1, E2" -m "Tests: T1 (4/4)" -m "Reviewed-by: village:reviewer (APPROVE)"',
+            'git -C . commit -m "feat(refunds): parse the idempotency key" -m "Rules: R1, E2" -m "Tests: T1 (4/4)" -m "Reviewed-by: village:reviewer (APPROVE)" -m "Village-Step: 1"',
             "git -C ../order-service revert --no-edit 1a2b3c4",
             "git -C . switch feature/demo",
-            'git -C . merge --no-ff agent/idempotent-refunds -m "village: merge idempotent-refunds"',
+            'git -C . merge --no-ff agent/idempotent-refunds -m "chore(merge): merge agent/idempotent-refunds into feature/demo"',
             "git -C . merge --abort",
             "git diff feature/demo...HEAD",
             "git show 1a2b3c4 --stat",
@@ -222,7 +242,7 @@ class ScopeRules(Base):
         self.assertEqual(self.decision(self.bash("cd ../shared-proto && git add .")), "deny")
         self.assertEqual(self.decision(self.bash("git -C ../not-listed commit -m x")), "deny")
         self.assertIsNone(self.bash("git -C ../shared-proto log --oneline"))
-        self.assertIsNone(self.bash("git -C ../order-service commit -m x"))
+        self.assertIsNone(self.bash('git -C ../order-service commit -m "fix(orders): x"'))
 
 
 class HookProcess(Base):

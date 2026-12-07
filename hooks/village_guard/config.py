@@ -32,6 +32,7 @@ class Village:
     protected_branches: List[str]
     restricted_mode: str  # "ask" or "deny"
     block_outside: bool
+    commit_convention: str  # "conventional" or "none"
     active: bool  # a /village:start run is in progress
 
     @property
@@ -104,6 +105,7 @@ def load(cwd: str, project_dir: Optional[str]) -> Optional[Village]:
         protected_branches=list(project.get("protected_branches") or DEFAULT_PROTECTED),
         restricted_mode=mode if mode in ("ask", "deny") else "ask",
         block_outside=bool(scope_cfg.get("block_outside_repos", True)),
+        commit_convention="none" if git_cfg.get("commit_convention") == "none" else "conventional",
         active=bool(state.get("active", False)),
     )
 
