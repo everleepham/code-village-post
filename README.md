@@ -2,7 +2,7 @@
 
 A Claude Code plugin that runs a small **post office of agents** on your coding tasks. It reads the task, grills you about edge cases until it truly understands, plans tiny steps with a test plan, and then codes, tests, reviews and commits **one step at a time**. After every step it stops at a gate and waits for your stamp, and you can ask *how* and *why* at any point. At the end a separate judge scores the work, a handover booklet explains it, and approving it merges the work into your feature branch, locally, with no push.
 
-> Status: **0.3.0**, feature complete: agents, skills, guard hooks, and the paper post-office dashboard where you answer the interrogation and stamp each gate. Everything falls back to the chat when the dashboard is not running. See [docs/TESTING.md](docs/TESTING.md) for the acceptance test and [examples/refund-demo](examples/refund-demo) for a project to try it on.
+> Status: **0.4.0**, feature complete: agents, skills, guard hooks, and the paper post-office dashboard where you answer the interrogation and stamp each gate. Everything falls back to the chat when the dashboard is not running. See [docs/TESTING.md](docs/TESTING.md) for the acceptance test and [examples/refund-demo](examples/refund-demo) for a project to try it on.
 
 ## Install
 
@@ -29,6 +29,7 @@ Needs Python 3.10+ (`python3`, or `python` for the guard hook on Windows) for th
 /village:ask <question>       # ask the explainer (answers in Vietnamese)
 /village:dashboard            # open the post office in your browser
 /village:stop [reason]        # pause the run; resume with /village:start --resume
+/village:lessons [list|remove|edit|promote]   # curate what the team has learned
 ```
 
 ## The dashboard
@@ -67,6 +68,17 @@ Scoring criteria: fit to the brief, security, readability, reusability and exten
 
 The main session acts as the **Postmaster**: it delegates, keeps the records in `.code-village/`, commits approved steps and runs the gates. It never edits code itself during a run.
 
+## The team gets better over time
+
+- **Project rules.** `.code-village/rules.md` (plus any team conventions file you list in `rules_files`) holds the rules your reviewers actually enforce. Every agent reads it before it starts.
+- **Lessons learned.** Each time you press RETURN TO SENDER or REVERT, each BLOCKER/MAJOR the reviewer catches, and each score under the threshold becomes one general sentence in `.code-village/lessons.md` (`L12 · seen ×2 — Validate the Idempotency-Key length before using it as a cache key`). Every agent reads it, so the same mistake is not made in the next step or the next task. The gate card announces new lessons so you can veto them; `/village:lessons promote L12` turns one into a permanent rule.
+- **Go and Python packs.** [`templates/lang/`](templates/lang) gives the coder, tester and reviewer language-specific checklists (error wrapping, contexts and goroutine leaks, `-race`; mutable defaults, timeouts, unsafe deserialization…).
+- **Quality tool.** [`tools/quality.py`](tools/quality.py) scans the task diff for secrets and runs whichever of `gofmt`, `go vet`, `staticcheck`, `gosec`, `ruff`, `bandit`, `mypy` are installed, printing a short table. The reviewer runs it on every step (a secret is a BLOCKER) and the evaluator uses it for scoring. Nothing is auto-fixed; missing tools are skipped.
+
+## Light on context
+
+Agents write their full reports to `.code-village/reports/…` and hand the Postmaster only a status line and a ten-line summary. The Postmaster passes file paths instead of file contents, and after every approved step writes a short `progress` note to `state.json`, so `/compact` or `/village:start --resume` never loses the thread. This matters on plans with usage limits.
+
 ## Several repos, several projects
 
 `/village:init` records the repos a project touches in `.code-village/project.json` (see the [example](templates/project.example.json)). Each repo is `write` or `read`; agents may read every listed repo but change only `write` repos, and anything not listed is off limits. Each write repo gets the same feature branch and task branch names.
@@ -79,7 +91,7 @@ The [guard hook](hooks/guard.py) runs before every Bash and file-writing tool ca
 
 - **Always blocked:** creating or merging pull/merge requests (`gh pr create`, `glab mr create`, the PR APIs).
 - **Needs your OK** (or blocked, with `"git": {"restricted_mode": "deny"}`): `git push`, rebase, amend, `reset` to a commit, deleting or force-moving branches and tags, `clean -f`, discarding changes, dropping stashes, and merging into a protected branch.
-- **Write scope:** only `write` repos and `.code-village/`; the tester writes only files matching `test_globs`; the coder does not write tests; read-only agents never write; the Postmaster writes only records while a run is active.
+- **Write scope:** only `write` repos and `.code-village/`; the tester writes only files matching `test_globs`; the coder does not write tests; read-only agents write only their reports under `.code-village/`; the Postmaster writes only records while a run is active.
 - Merge conflicts stop the run and are reported to you, never resolved silently.
 
 Outside Code Village projects the hook stays silent.

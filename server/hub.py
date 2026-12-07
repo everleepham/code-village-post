@@ -23,7 +23,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import common  # noqa: E402
 
-VERSION = "0.3.0"
+VERSION = "0.4.0"
 DECISIONS = ("approve", "changes", "revert", "stop", "answer")
 MAX_BODY = 1_000_000
 MAX_WAIT = 600
@@ -142,7 +142,7 @@ class Hub:
 
     def record(self, pid: str, name: str) -> Tuple[int, dict]:
         root = self.projects.get(pid)
-        allowed = re.fullmatch(r"(steps/step-\d{2,3}\.md|HANDOVER\.md|plan\.md|understanding\.md|report\.md|context\.md|evaluation-\d+\.md)", name or "")
+        allowed = re.fullmatch(r"(steps/step-\d{2,3}\.md|HANDOVER\.md|plan\.md|understanding\.md|report\.md|context\.md|evaluation-\d+\.md|lessons\.md|rules\.md)", name or "")
         if not root or not allowed:
             return 404, {"error": "not found"}
         text = _read_text(os.path.join(root, ".code-village", name))
