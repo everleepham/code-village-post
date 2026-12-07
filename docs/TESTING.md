@@ -18,7 +18,8 @@ The automated tests cover the guard hook, the hub, the MCP server and the dashbo
 - [ ] RETURN TO SENDER on a step with a concrete change; a fix commit follows and the gate reopens.
 - [ ] REVERT a step (click twice); a `git revert` commit appears; you are asked to redo, skip or stop.
 - [ ] Answer one gate in the chat instead of the page; the page's letter disappears (gate closed).
-- [ ] Judging: the score table appears; if any score is under 9, up to two patch rounds run without asking, then `report.md` with severities.
+- [ ] Before step 1, `.code-village/baseline.md` lists every repo's test results before any change.
+- [ ] Judging: the score table appears with seven rows, including **No collateral damage** (0–10) and its evidence table (changed symbol, users found, status). To see it bite, ask for changes that rename a public function without updating one caller: the reviewer flags a BLOCKER, and if it slipped through the score is at most 3; if any score is under 9, up to two patch rounds run without asking, then `report.md` with severities.
 - [ ] Handover: `HANDOVER.md` (Vietnamese) opens from Records and includes the quiz.
 - [ ] Final gate: MERGE → `git log` on the feature branch shows a `--no-ff` merge of `agent/<slug>`. Nothing was pushed (`git status -sb` shows no upstream change).
 

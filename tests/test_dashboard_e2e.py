@@ -137,6 +137,20 @@ class DashboardE2E(unittest.TestCase):
         page.wait_for_selector("#side #lT")
         self.assertEqual(errors, [])
 
+    def test_scores_include_no_collateral_damage(self):
+        state_path = os.path.join(self.root, ".code-village", "state.json")
+        with open(state_path) as f:
+            original = f.read()
+        state = json.loads(original)
+        state["scores"] = {"round": 1, "fit": 9, "security": 9, "readability": 10, "reuse": 9, "flow": 9, "practicality": 9, "impact": 3, "all_pass": False}
+        with open(state_path, "w") as f:
+            json.dump(state, f)
+        self.addCleanup(lambda: open(state_path, "w").write(original))
+        page, errors = self.open_page()
+        page.wait_for_selector("#scores >> text=No collateral damage")
+        self.assertEqual(page.locator("#scores b.lo").all_inner_texts(), ["3"])
+        self.assertEqual(errors, [])
+
     def test_records_open_in_a_dialog(self):
         page, errors = self.open_page()
         page.click("#links >> text=Plan & tests")
