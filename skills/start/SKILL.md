@@ -76,19 +76,20 @@ Before each step, check every write repo is on `agent/<task-slug>` and clean apa
 - `CHANGES_REQUIRED` → `village:coder` `TASK: fix` with the BLOCKER/MAJOR findings → tester → reviewer. At most 2 review rounds; then open the gate with the open findings shown.
 
 **4d. Commit.** In each repo the step touched:
-`git -C <path> add -A` then `git -C <path> commit -m "village(step N): <title>" -m "Rules: <R/E ids>" -m "Tests: <T ids> (<passed>/<total>)" -m "Reviewed-by: village:reviewer (<verdict>)"`.
+`git -C <path> add -A` then `git -C <path> commit -m "<type>(<scope>): <summary>" -m "Rules: <R/E ids>" -m "Tests: <T ids> (<passed>/<total>)" -m "Reviewed-by: village:reviewer (<verdict>)" -m "Village-Step: <N>"`.
+Commit subjects follow **Conventional Commits** (the guard rejects anything else unless `git.commit_convention` is `"none"`): `<type>(<scope>): <summary>` where type is `feat` (new behaviour), `fix` (bug fix), `refactor`, `test`, `docs`, `chore`, `perf`, `build`, `ci` or `style`; scope is the package, module or area the step touches (for example `refunds`); the summary is lower-case, imperative, under 72 characters, no trailing period. Example: `feat(refunds): reject duplicate refunds by idempotency key`. If `rules.md` defines a different commit convention, follow it and tell the human it differs.
 Record the short sha per repo in state and in the step card. Never include `.code-village/` (it is git-excluded by init; check `git status` shows it untracked-ignored).
 
 **4e. Step card.** Write `.code-village/steps/step-NN.md` from `${CLAUDE_PLUGIN_ROOT}/templates/step-card.md`: what changed and why, files and diff stat per repo, lines (non-test), tests and results, review verdict and findings, rules covered, commit shas, open concerns.
 
 **4f. Gate G3 — Step N.** Show the step card in short form plus the key diff hunks (≤ 40 lines; offer the full diff on request).
 - **Approve** → mark the step approved, go to the next step.
-- **Request changes** → `village:coder` `TASK: patch` with the human's words → tester → reviewer → commit `village(step N): apply review from human` → update the card → show G3 again.
+- **Request changes** → `village:coder` `TASK: patch` with the human's words → tester → reviewer → commit `fix(<scope>): <what the human asked for>` (footer `Village-Step: <N>`) → update the card → show G3 again.
 - **Revert** → `git -C <path> revert --no-edit <sha>` for the step's commits (newest first). Then ask: redo this step with new instructions (→ planner `replan` for step N, then 4a), skip it, or stop the task.
 
 ## Phase 5 — Judging
 1. Delegate to `village:evaluator` with `MODE: score`, the threshold, record paths and `REPORT_PATH: .code-village/evaluation-<round>.md`.
-2. If `ALL_PASS: no` and `patch_round < max_patch_rounds`: increment `patch_round`, then **without asking the human** run a patch round: `village:coder` `TASK: patch` with the evaluator's fix list → tester → reviewer → commit `village(patch <round>): <short summary>` → back to step 1.
+2. If `ALL_PASS: no` and `patch_round < max_patch_rounds`: increment `patch_round`, then **without asking the human** run a patch round: `village:coder` `TASK: patch` with the evaluator's fix list → tester → reviewer → commit `fix(<scope>): <short summary>` or `refactor(<scope>): …` (footer `Village-Patch: <round>`) → back to step 1.
 3. If still `ALL_PASS: no` after the last patch round: delegate to `village:evaluator` `MODE: report` with `REPORT_PATH: .code-village/report.md`.
 
 ## Phase 6 — Handover
@@ -96,7 +97,7 @@ Delegate to `village:explainer` `MODE: handover`; it writes `.code-village/HANDO
 
 ## Phase 7 — Final gate (G4) and merge
 Show: the score table, the report (if any) with severities, the list of step commits, and the path to `HANDOVER.md`. Remind the human that approving **merges** `agent/<task-slug>` into `<feature_branch>` locally (no push).
-- **Merge** (= approve) → for each write repo: `git -C <path> switch <feature_branch>` then `git -C <path> merge --no-ff agent/<task-slug> -m "village: merge <task-slug>"`. On a conflict: `git -C <path> merge --abort`, stop and report which files conflict. Do not delete the task branch.
+- **Merge** (= approve) → for each write repo: `git -C <path> switch <feature_branch>` then `git -C <path> merge --no-ff agent/<task-slug> -m "chore(merge): merge agent/<task-slug> into <feature_branch>"`. On a conflict: `git -C <path> merge --abort`, stop and report which files conflict. Do not delete the task branch.
 - **Request changes** → treat as a human patch: coder `TASK: patch` → tester → reviewer → commit → evaluator `score` again → show G4 again.
 - **Stop** → leave branches as they are and say how to resume.
 

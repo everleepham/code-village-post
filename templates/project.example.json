@@ -50,7 +50,8 @@
     "score_threshold": 9
   },
   "git": {
-    "restricted_mode": "ask"
+    "restricted_mode": "ask",
+    "commit_convention": "conventional"
   },
   "scope": {
     "block_outside_repos": true
