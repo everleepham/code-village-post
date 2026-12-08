@@ -12,7 +12,9 @@ from __future__ import annotations
 import json
 import os
 import re
+import subprocess
 import sys
+import urllib.parse
 import threading
 import time
 import uuid
@@ -28,6 +30,9 @@ DECISIONS = ("approve", "changes", "revert", "stop", "answer")
 MAX_BODY = 1_000_000
 MAX_WAIT = 600
 IDLE_EXIT_SECONDS = 8 * 3600
+MAX_CODE = 400_000
+SECRET_FILE = re.compile(r"^(\.env(\..*)?|.*\.(pem|key|p12|pfx|jks|keystore|kdbx)|id_(rsa|dsa|ecdsa|ed25519)(\.pub)?|"
+                         r".*credential.*|.*secret.*|\.netrc|\.npmrc|\.pypirc)$", re.I)
 DASHBOARD_DIR = os.path.join(common.PLUGIN_ROOT, "ui", "dashboard")
 STATIC = {  # the only files the hub serves; nothing is looked up from the request path
     "/": ("index.html", "text/html; charset=utf-8"),
@@ -157,6 +162,72 @@ class Hub:
             return 404, {"error": "not found"}
         text = _read_text(os.path.join(root, ".code-village", name))
         return (200, {"name": name, "text": text}) if text is not None else (404, {"error": "not found"})
+
+    # code map and code ----------------------------------------------------
+    def code_map(self, pid: str) -> Tuple[int, dict]:
+        root = self.projects.get(pid)
+        if not root:
+            return 404, {"error": "unknown project"}
+        data = _read_json(os.path.join(root, ".code-village", "map.json"))
+        return 200, data or {"version": 1, "tasks": [], "current_task": None, "nodes": [], "edges": []}
+
+    def code(self, pid: str, query: str) -> Tuple[int, dict]:
+        """One file of a listed repo, or its diff against the feature branch. Read-only, guarded."""
+        root = self.projects.get(pid)
+        if not root:
+            return 404, {"error": "unknown project"}
+        q = urllib.parse.parse_qs(query)
+        repo_name, rel, mode = (q.get("repo") or [""])[0], (q.get("path") or [""])[0], (q.get("mode") or ["file"])[0]
+        project = _read_json(os.path.join(root, ".code-village", "project.json")) or {}
+        repos = [r for r in project.get("repos", []) if isinstance(r, dict)]
+        repo = next((r for r in repos if r.get("name") == repo_name), None)
+        if repo is None and len(repos) == 1 and not repo_name:
+            repo = repos[0]
+        if repo is None:
+            return 404, {"error": f"repo '{repo_name}' is not listed in project.json"}
+        repo_path = os.path.realpath(os.path.join(root, os.path.expanduser(repo.get("path", "."))))
+        target = os.path.realpath(os.path.join(repo_path, rel))
+        parts = rel.replace("\\", "/").split("/")
+        if not rel or os.path.isabs(rel) or ".." in parts or ".git" in parts or not target.startswith(repo_path + os.sep):
+            return 400, {"error": "path must be a file inside the repo"}
+        if SECRET_FILE.match(os.path.basename(target)):
+            return 403, {"error": "this file may hold secrets and is not shown"}
+        if mode == "diff":
+            return 200, {"mode": "diff", "path": rel, "text": self._diff(root, repo_path, rel, target)}
+        try:
+            if os.path.getsize(target) > MAX_CODE:
+                return 413, {"error": "file too large to show"}
+            with open(target, "rb") as handle:
+                raw = handle.read()
+        except OSError:
+            return 404, {"error": "file not found (it may be planned for a later step)"}
+        if b"\0" in raw[:8000]:
+            return 415, {"error": "binary file"}
+        return 200, {"mode": "file", "path": rel, "text": raw.decode("utf-8", "replace")}
+
+    @staticmethod
+    def _git(repo_path: str, *args: str) -> Tuple[int, str]:
+        try:
+            out = subprocess.run(["git", "-C", repo_path, *args], capture_output=True, text=True, timeout=8)
+            return out.returncode, out.stdout
+        except (OSError, subprocess.SubprocessError):
+            return 1, ""
+
+    def _diff(self, root: str, repo_path: str, rel: str, target: str) -> str:
+        state = _read_json(os.path.join(root, ".code-village", "state.json")) or {}
+        project = _read_json(os.path.join(root, ".code-village", "project.json")) or {}
+        base = state.get("feature_branch") or project.get("feature_branch") or "HEAD"
+        if self._git(repo_path, "rev-parse", "--verify", "--quiet", base + "^{commit}")[0] != 0:
+            base = "HEAD"
+        code, text = self._git(repo_path, "diff", "--no-color", "--no-ext-diff", base, "--", rel)
+        if text.strip():
+            return text[:MAX_CODE]
+        tracked = self._git(repo_path, "ls-files", "--error-unmatch", "--", rel)[0] == 0
+        if not tracked and os.path.isfile(target) and os.path.getsize(target) <= MAX_CODE:
+            with open(target, encoding="utf-8", errors="replace") as handle:
+                lines = handle.read().splitlines()
+            return f"@@ new file: {rel} @@\n" + "\n".join("+" + line for line in lines)
+        return ""
 
     # gates ----------------------------------------------------------------
     @staticmethod
@@ -350,6 +421,12 @@ def make_handler(hub: Hub, token: str, port: int):
             m = re.fullmatch(r"/api/projects/([0-9a-f]{10})", path)
             if m:
                 return self._send(*hub.detail(m.group(1)))
+            m = re.fullmatch(r"/api/projects/([0-9a-f]{10})/map", path)
+            if m:
+                return self._send(*hub.code_map(m.group(1)))
+            m = re.fullmatch(r"/api/projects/([0-9a-f]{10})/code", path)
+            if m:
+                return self._send(*hub.code(m.group(1), query))
             m = re.fullmatch(r"/api/projects/([0-9a-f]{10})/records/(.+)", path)
             if m:
                 return self._send(*hub.record(m.group(1), m.group(2)))

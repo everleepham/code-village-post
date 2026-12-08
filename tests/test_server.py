@@ -142,6 +142,51 @@ class HubTests(HubTestCase):
         self.assertEqual(self.raw("GET", f"/api/projects/{pid}")[1]["gate"]["id"], g2)
 
 
+class CodeEndpointTests(HubTestCase):
+    def setUp(self):
+        self.repo = tempfile.mkdtemp(prefix="cvp-code-")
+        self.addCleanup(shutil.rmtree, self.repo, True)
+        git = lambda *a: subprocess.run(["git", "-C", self.repo, "-c", "user.email=a@b", "-c", "user.name=a", *a], check=True, capture_output=True)
+        git("init", "-q", "-b", "main")
+        os.makedirs(os.path.join(self.repo, "internal"))
+        with open(os.path.join(self.repo, "internal", "handler.go"), "w") as f:
+            f.write("package refund\n\nfunc Create() {}\n")
+        git("add", "-A"); git("commit", "-qm", "base"); git("switch", "-qc", "feature/demo")
+        with open(os.path.join(self.repo, "internal", "handler.go"), "a") as f:
+            f.write("\nfunc check() {}\n")
+        with open(os.path.join(self.repo, "internal", "idem.go"), "w") as f:
+            f.write("package refund\n")
+        with open(os.path.join(self.repo, ".env"), "w") as f:
+            f.write("TOKEN=x\n")
+        os.makedirs(os.path.join(self.repo, ".code-village"))
+        self.write(self.repo, "project.json", {"project": "code", "feature_branch": "main", "repos": [{"name": "svc", "path": ".", "access": "write"}]})
+        self.write(self.repo, "map.json", {"version": 1, "tasks": [{"id": "t1"}], "current_task": "t1", "nodes": [], "edges": []})
+        self.pid = self.raw("POST", "/api/projects/register", {"root": self.repo})[1]["id"]
+
+    def code(self, query):
+        return self.raw("GET", f"/api/projects/{self.pid}/code?{query}")
+
+    def test_map_is_served(self):
+        self.assertEqual(self.raw("GET", f"/api/projects/{self.pid}/map")[1]["current_task"], "t1")
+
+    def test_file_and_diff(self):
+        status, body = self.code("repo=svc&path=internal/handler.go&mode=file")
+        self.assertEqual(status, 200)
+        self.assertIn("func check()", body["text"])
+        status, body = self.code("repo=svc&path=internal/handler.go&mode=diff")
+        self.assertIn("+func check() {}", body["text"])
+        status, body = self.code("repo=svc&path=internal/idem.go&mode=diff")
+        self.assertTrue(body["text"].startswith("@@ new file"))
+
+    def test_unsafe_requests_are_refused(self):
+        self.assertEqual(self.code("repo=svc&path=../../etc/passwd")[0], 400)
+        self.assertEqual(self.code("repo=svc&path=/etc/passwd")[0], 400)
+        self.assertEqual(self.code("repo=svc&path=.git/config")[0], 400)
+        self.assertEqual(self.code("repo=svc&path=.env")[0], 403)
+        self.assertEqual(self.code("repo=other&path=internal/handler.go")[0], 404)
+        self.assertEqual(self.code("repo=svc&path=internal/missing.go")[0], 404)
+
+
 class McpTests(HubTestCase):
     def rpc(self, proc, message):
         proc.stdin.write(json.dumps(message) + "\n")
