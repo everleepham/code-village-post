@@ -22,6 +22,8 @@ How it works: the plugin ships a small MCP server (`server/mcp_server.py`). On f
 
 ### The code map
 
+![The code map](code-map.png)
+
 Press **Code map** in either view for a split screen: the code on the left, a small network of the parts of your codebase that this task touches on the right. The context agent draws the existing parts it found (labels of three words at most, one short line each), the planner adds the parts the plan will create as dashed outlines, and the coder fills them in as each step lands. Parts that were already there never move; new ones attach next to what they connect to.
 
 - **Red**: new in this task. **Red outline**: changed by this task. **Other colours**: added by earlier tasks, one colour per task. **Dashed**: planned, or outside the project.
