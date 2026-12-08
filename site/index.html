@@ -155,6 +155,34 @@ html{scroll-padding-top:72px}
 footer{padding:32px max(3vw,20px) 48px;font-size:14px;color:var(--mute)}
 footer .wrap{max-width:1180px;margin:0 auto;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
 
+/* the code map demo: code on one side, the diagram on graph paper on the other */
+.mapdemo{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);overflow:hidden;border:1px solid var(--line);border-radius:16px;background:var(--paper);box-shadow:0 8px 24px rgba(47,59,92,.08)}
+.md-code{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line);background:var(--paper)}
+.md-head{padding:16px 20px 12px;border-bottom:1px dashed var(--line)}
+.md-head h3{font-size:20px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.md-head p{margin:4px 0 0;font-size:14px;color:var(--mute)}
+.md-badge{font:600 12px/20px Nunito,sans-serif;border-radius:6px;padding:0 8px;background:var(--soft)}
+.md-badge.new{background:#e8604f;color:#fff}.md-badge.chg{border:2px solid #e8604f;color:var(--redInk);background:transparent;line-height:16px}.md-badge.plan{border:2px dashed var(--mute);background:transparent;line-height:16px}
+.md-file{padding:8px 20px;font:400 13px 'Courier Prime',ui-monospace,monospace;color:var(--mute);border-bottom:1px solid var(--hair)}
+pre.md-src{margin:0;flex:1;overflow:auto;padding:8px 0 12px;font:13.5px/1.65 'Courier Prime',ui-monospace,monospace;min-height:230px}
+pre.md-src div{display:flex;padding-right:16px}pre.md-src div>span{white-space:pre;flex:1}
+pre.md-src div::before{content:attr(data-n);width:40px;flex:none;text-align:right;padding-right:12px;color:var(--mute);opacity:.7}
+pre.md-src .add{background:color-mix(in srgb,#6fc79b 24%,transparent)}
+pre.md-src .del{background:color-mix(in srgb,#e8604f 16%,transparent)}pre.md-src .del>span{text-decoration:line-through;text-decoration-color:#e8604f88}
+.md-empty{padding:20px;color:var(--mute);font:15px/1.6 Nunito,sans-serif;white-space:normal}
+.md-map{position:relative;min-height:460px;background-color:light-dark(#fdfaf3,#262e4c);
+  background-image:linear-gradient(light-dark(#5b8bd914,#f3ecdf0d) 1px,transparent 1px),linear-gradient(90deg,light-dark(#5b8bd914,#f3ecdf0d) 1px,transparent 1px);background-size:24px 24px}
+.md-map svg{position:absolute;inset:0;width:100%;height:100%;color:var(--ink)}
+.md-node{cursor:pointer}.md-node text{font:600 15px Nunito,sans-serif;pointer-events:none}
+.md-node:focus{outline:none}.md-node:focus-visible .shape,.md-node.sel .shape{stroke:var(--blue);stroke-width:4.5}
+.md-edge path{fill:none;stroke-width:2}.md-edge text{font:600 13px Nunito,sans-serif;fill:var(--mute);paint-order:stroke;stroke:light-dark(#fdfaf3,#262e4c);stroke-width:4px}
+.md-pop{animation:mdpop .5s var(--ease) both}@keyframes mdpop{from{opacity:0;transform:scale(.5)}}
+.md-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:16px;font-size:14px;color:var(--mute)}
+.md-bar .btn{min-height:40px;padding:0 16px;font-size:15px;color:var(--ink)}
+.md-lg{display:inline-flex;align-items:center;gap:6px}.md-sw{width:16px;height:10px;border-radius:3px;border:1.5px solid #2f3b5c;flex:none}
+.md-points{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px;margin-top:32px}
+.md-points p{margin:0;font-size:15px}.md-points b{display:block;font:600 18px 'Baloo 2',system-ui,sans-serif;margin-bottom:4px}
+@media(max-width:860px){.mapdemo{grid-template-columns:minmax(0,1fr)}.md-map{order:-1;min-height:0;overflow-x:auto}.md-map svg{position:static;display:block;width:580px;max-width:none;height:auto;margin:0 auto}.md-code{border-right:0;border-top:1px solid var(--line)}}
 @media(max-width:960px){.head{grid-template-columns:minmax(0,1fr)}.stampbox{max-width:340px;margin:16px auto 0}.desk{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:760px){
   .post{padding:72px 8px 40px}.envelope{left:8px;right:8px;top:72px;height:200px}.envelope::before{height:56px}
@@ -169,7 +197,7 @@ footer .wrap{max-width:1180px;margin:0 auto;display:flex;flex-wrap:wrap;gap:12px
 <header class="nav"><div class="wrap">
 <a class="brand" href="#top"><span class="env" aria-hidden="true"></span><b>Village</b></a>
 <button class="menu" id="menu" aria-expanded="false" aria-controls="secnav">Menu</button>
-<nav aria-label="Sections" id="secnav"><a href="#learn">Who it's for</a><a href="#route">Route</a><a href="#counters">Counters</a><a href="#desk">Your desk</a><a href="#rails">Rails</a><a href="#start">Get started</a><a href="#faq">FAQ</a></nav>
+<nav aria-label="Sections" id="secnav"><a href="#learn">Who it's for</a><a href="#map">Code map</a><a href="#route">Route</a><a href="#counters">Counters</a><a href="#desk">Your desk</a><a href="#rails">Rails</a><a href="#start">Get started</a><a href="#faq">FAQ</a></nav>
 <a class="gh" href="https://github.com/everleepham/code-village-post">GitHub</a>
 </div></header>
 
@@ -214,6 +242,35 @@ footer .wrap{max-width:1180px;margin:0 auto;display:flex;flex-wrap:wrap;gap:12px
 <div class="fit">
 <div><h3>A good fit if you</h3><ul><li>are a student, a beginner or a junior developer;</li><li>work on an existing codebase and are afraid to break it;</li><li>want to review and understand code, not just accept it;</li><li>like being asked questions before anything is built.</li></ul></div>
 <div><h3>Probably not for you if you</h3><ul><li>want an agent that finishes a big task on its own in one go;</li><li>already review AI changes fluently and find gates slow;</li><li>need the fastest path, not the most explained one. Plain Claude Code is better there.</li></ul></div>
+</div>
+</section>
+
+<section class="sec" id="map">
+<div class="sec-h"><h2>See where every change lands</h2><p>Reading a diff tells you which lines changed. The code map shows you where they sit: a small diagram of only the parts of your codebase the task touches, which grows as the task does.</p></div>
+<div class="mapdemo">
+<div class="md-code" aria-live="polite">
+<div class="md-head"><h3 id="mdName">Refund service</h3><p id="mdWhy"></p></div>
+<div class="md-file" id="mdFile"></div>
+<pre class="md-src" id="mdSrc"></pre>
+</div>
+<div class="md-map"><svg id="mdSvg" viewBox="15 60 700 465" role="group" aria-label="Code map of a refund service">
+<defs><marker id="mdAh" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker>
+<filter id="mdSh" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="3" stdDeviation="2.5" flood-color="#2f3b5c" flood-opacity=".2"/></filter></defs>
+<g id="mdEdges"></g><g id="mdNodes"></g></svg></div>
+</div>
+<div class="md-bar">
+<button class="btn" id="mdReplay">▶ Replay how it grew</button>
+<span class="md-lg"><span class="md-sw" style="background:#fffaf1"></span>existing</span>
+<span class="md-lg"><span class="md-sw" style="background:#c9b6f2"></span>earlier task</span>
+<span class="md-lg"><span class="md-sw" style="background:#e8604f"></span>new in this task</span>
+<span class="md-lg"><span class="md-sw" style="background:#fffaf1;border:2.5px solid #e8604f"></span>changed</span>
+<span class="md-lg"><span class="md-sw" style="background:transparent;border-style:dashed;border-color:currentColor"></span>planned or outside</span>
+</div>
+<div class="md-points">
+<p><b>Drawn by the agents</b>The context agent maps the parts it found, the planner pencils in what the plan will add, and the coder inks each part in as its step lands.</p>
+<p><b>Short labels only</b>Three words per part and a one-line reason. A tool rejects anything longer, so the map stays readable.</p>
+<p><b>Old parts never move</b>New parts attach next to what they connect to, so you can follow the map from one task to the next.</p>
+<p><b>Click to read the code</b>Parts this task changed open on their diff, the rest on the whole file. Secret files are never shown.</p>
 </div>
 </section>
 
@@ -393,6 +450,47 @@ const loop=()=>{requestAnimationFrame(loop);if(!visible)return;const dt=Math.min
 loop();
 }
 }
+</script>
+<script>
+/* code map demo: the same diagram the dashboard draws, with sample data */
+(()=>{
+const NOW='idempotent-refunds', EARLIER='refund-emails';
+const N=[
+ {id:'refund-api',label:'Refund API',kind:'api',x:100,y:100,why:'HTTP entry for refunds',file:'src/api/refunds.py',code:[['',1,'def handle(req):'],['',2,'    order = load(req.order_id)'],['',3,'    return refund(order, req.headers["Idempotency-Key"])']]},
+ {id:'mailer',label:'Refund emails',kind:'module',x:320,y:100,by:EARLIER,why:'Emails the customer',file:'src/mail/emails.py',code:[['',1,'def send(order):'],['',2,'    template = "refund_done"'],['',3,'    mailer.send(order.email, template, order)']]},
+ {id:'refund-svc',label:'Refund service',kind:'module',x:320,y:240,chg:1,why:'Runs a refund',file:'src/refunds/service.py',code:[['hunk','','···'],['del',1,'def refund(order):'],['add',1,'def refund(order, key):'],['add',2,'    if seen(key):'],['add',3,'        return cached(key)'],['',4,'    gateway.charge_back(order)'],['',5,'    save(order)'],['add',6,'    remember(key, order)'],['',7,'    return order']]},
+ {id:'gateway',label:'Payment gateway',kind:'external',x:620,y:190,why:'The card network, outside this project'},
+ {id:'refunds-db',label:'Refunds table',kind:'db',x:240,y:440,why:'Stores every refund',file:'src/db/refunds.py',code:[['',1,'TABLE = "refunds"'],['',2,'COLUMNS = ("id", "order_id", "amount", "status")']]},
+ {id:'idem',label:'Idempotency keys',kind:'module',x:420,y:360,by:NOW,why:'Remembers keys so a retry refunds once',file:'src/refunds/idempotency.py',code:[['hunk','','@@ new file @@'],['add',1,'def seen(key):'],['add',2,'    return key in STORE'],['add',3,''],['add',4,'def remember(key, order):'],['add',5,'    STORE[key] = order']]},
+ {id:'key-store',label:'Key store',kind:'db',x:530,y:480,by:NOW,plan:1,why:'Keeps keys for 24 hours'}];
+const E=[['refund-api','refund-svc','calls'],['refund-svc','refunds-db','writes'],['refund-svc','gateway','charge back'],['refund-svc','mailer','notifies',EARLIER],['refund-svc','idem','checks',NOW],['idem','key-store','reads',NOW,1]];
+const SIZE={api:[150,46],module:[172,52],db:[140,64],external:[150,48]};
+const stage=by=>by===NOW?2:by===EARLIER?1:0;
+const fill=n=>n.plan?'transparent':n.by===NOW?'#e8604f':n.by===EARLIER?'#c9b6f2':n.kind==='external'?'#f3e6d0':'#fffaf1';
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const byId=Object.fromEntries(N.map(n=>[n.id,n])), $=id=>document.getElementById(id);
+let sel='refund-svc', limit=2, grow=-1;
+const shape=n=>{const [w,h]=SIZE[n.kind],x=-w/2,y=-h/2,st=n.chg&&limit>=2?'#e8604f':n.plan?'currentColor':'#2f3b5c',sw=n.chg&&limit>=2?4:2,d=n.plan||n.kind==='external'?' stroke-dasharray="6 5"':'',f=fill(n);
+ if(n.kind==='api')return `<rect class="shape" x="${x}" y="${y}" width="${w}" height="${h}" rx="${h/2}" fill="${f}" stroke="${st}" stroke-width="${sw}"${d} filter="url(#mdSh)"/>`;
+ if(n.kind==='db')return `<g class="shape" stroke="${st}" stroke-width="${sw}"${d} filter="url(#mdSh)"><path d="M${x} ${y+9}v${h-18}a${w/2} 9 0 0 0 ${w} 0v${-(h-18)}" fill="${f}"/><ellipse cx="0" cy="${y+9}" rx="${w/2}" ry="9" fill="${f}"/></g>`;
+ return `<rect class="shape" x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="${f}" stroke="${st}" stroke-width="${sw}"${d} filter="url(#mdSh)"/>`};
+const edge=(a,b)=>{const dx=b.x-a.x,dy=b.y-a.y,l=Math.hypot(dx,dy),[aw,ah]=SIZE[a.kind],[bw,bh]=SIZE[b.kind],cut=(w,h)=>Math.min(Math.abs(w/2/(dx/l||1e-6)),Math.abs(h/2/(dy/l||1e-6)))+4,s=cut(aw,ah),e=cut(bw,bh),
+ x1=a.x+dx/l*s,y1=a.y+dy/l*s,x2=b.x-dx/l*e,y2=b.y-dy/l*e,mx=(x1+x2)/2-dy/l*18,my=(y1+y2)/2+dx/l*18;return {d:`M${x1} ${y1}Q${mx} ${my} ${x2} ${y2}`,lx:(x1+2*mx+x2)/4,ly:(y1+2*my+y2)/4}};
+const draw=()=>{
+ $('mdEdges').innerHTML=E.filter(e=>stage(e[3])<=limit).map(([f,t,lb,by,pl])=>{const p=edge(byId[f],byId[t]),c=by===NOW?'#e8604f':by===EARLIER?'#8f78d6':'currentColor';
+  return `<g class="md-edge${grow>=0&&stage(by)>grow?' md-pop':''}"><path d="${p.d}" stroke="${c}"${pl?' stroke-dasharray="6 5"':''} marker-end="url(#mdAh)" opacity="${by?1:.6}"/><text x="${p.lx}" y="${p.ly-4}" text-anchor="middle">${esc(lb)}</text></g>`}).join('');
+ $('mdNodes').innerHTML=N.filter(n=>stage(n.by)<=limit).map(n=>`<g class="md-node${n.id===sel?' sel':''}" data-id="${n.id}" tabindex="0" role="button" aria-label="${esc(n.label)}" transform="translate(${n.x} ${n.y})"><g class="${grow>=0&&stage(n.by)>grow?'md-pop':''}" style="transform-box:fill-box;transform-origin:center">${shape(n)}<text text-anchor="middle" dy="5" fill="${n.by===NOW&&!n.plan?'#fff':n.plan?'currentColor':'#2f3b5c'}">${esc(n.label)}</text></g></g>`).join('');
+ $('mdNodes').querySelectorAll('.md-node').forEach(g=>{g.onclick=()=>pick(g.dataset.id);g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(g.dataset.id)}}})};
+const pick=id=>{sel=id;const n=byId[id];draw();
+ const badge=n.plan?'<span class="md-badge plan">planned</span>':n.by===NOW?'<span class="md-badge new">new in this task</span>':n.chg?'<span class="md-badge chg">changed in this task</span>':n.by?'<span class="md-badge" style="background:#c9b6f2;color:#2f3b5c">added by an earlier task</span>':'<span class="md-badge">existing</span>';
+ $('mdName').innerHTML=esc(n.label)+' '+badge;$('mdWhy').textContent=n.why;
+ $('mdFile').textContent=n.file?(n.file+(n.chg||n.by===NOW?' · diff':'')):(n.plan?'not written yet':'no code in this project');
+ $('mdSrc').innerHTML=n.code?n.code.map(([k,ln,t])=>`<div class="${k}" data-n="${ln}"><span>${esc(t)||' '}</span></div>`).join(''):`<div class="md-empty">${n.plan?'Planned for a later step: the coder will ink it in when that step lands.':'Outside this project: the map shows it so you know the change reaches it.'}</div>`};
+$('mdReplay').onclick=()=>{[0,1,2].forEach(s=>setTimeout(()=>{limit=s;grow=s-1;if(stage(byId[sel].by)>s)sel='refund-svc';draw();if(s===2)setTimeout(()=>{grow=-1},700)},s*1000))};
+pick('refund-svc');
+const centre=()=>{const m=document.querySelector('.md-map');if(m.scrollWidth>m.clientWidth)m.scrollLeft=(m.scrollWidth-m.clientWidth)/2};
+centre();addEventListener('resize',centre);
+})();
 </script>
 </body>
 </html>
