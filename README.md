@@ -1,6 +1,6 @@
 # Village
 
-*Your code, raised by a village.*
+*Your code, raised by a village.* · [Website](https://everleepham.github.io/code-village-post/)
 
 A Claude Code plugin for **beginners and junior developers** who want Claude's help on real code *and* want to understand what it is doing.
 
@@ -59,7 +59,7 @@ A hook enforces these rules, so they hold even if an agent forgets them:
 
 - [Guide](docs/GUIDE.md): the route, agents, lessons, code map, several repos, safety, records
 - [Acceptance test](docs/TESTING.md) and a [demo project](examples/refund-demo)
-- [Dashboard and hub API](ui/README.md) · [Website](site/index.html)
+- [Dashboard and hub API](ui/README.md)
 
 ## Develop
 
