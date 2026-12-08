@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Code Village Post</title>
-<meta name="description" content="A Claude Code plugin: a post office of agents that plans, codes, tests and reviews one small step at a time, and waits for your stamp at every gate.">
+<meta name="description" content="A Claude Code plugin for beginners and junior developers who want Claude's help and want to understand every change it makes: small steps, plain explanations, and your stamp on each one.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@500;700;800&family=Courier+Prime:wght@700&display=swap">
 <style>
@@ -57,14 +57,14 @@ html{scroll-padding-top:72px}
 </style>
 <header class="nav"><div class="wrap">
 <a class="brand" href="#top"><span class="env" aria-hidden="true"></span>Code <b>Village</b> Post</a>
-<nav aria-label="Sections"><a href="#route">Route</a><a href="#counters">Counters</a><a href="#desk">Your desk</a><a href="#rails">Rails</a><a href="#start">Get started</a><a href="#faq">FAQ</a></nav>
+<nav aria-label="Sections"><a href="#learn">Who it's for</a><a href="#route">Route</a><a href="#counters">Counters</a><a href="#desk">Your desk</a><a href="#rails">Rails</a><a href="#start">Get started</a><a href="#faq">FAQ</a></nav>
 <a class="gh" href="https://github.com/everleepham/code-village-post">GitHub</a>
 </div></header>
 
 <section class="band hero" id="top"><div class="wrap">
 <div>
 <h1>Code with a <em>stamp</em> on every step.</h1>
-<p class="lede">A Claude Code plugin that runs a small post office of agents on your existing codebase. They question you until the task is clear, plan tiny steps, then code, test and review one step at a time. Each step is a letter that waits on your desk until you stamp it.</p>
+<p class="lede">For beginners and junior developers who want Claude to help with real code, and want to understand what it is doing while it does. A small post office of agents works on your codebase one tiny step at a time. Each step arrives as a letter that explains what changed and why, and waits on your desk until you have understood it and stamped it.</p>
 <div class="install"><code id="cmd1">/plugin marketplace add everleepham/code-village-post</code><button class="copy" data-copy="cmd1">Copy</button></div>
 <div class="ctas"><a class="btn red" href="#start">Get started</a><a class="btn" href="https://github.com/everleepham/code-village-post">Read the source</a></div>
 <p class="cred">Open source, MIT. Python standard library only. Runs inside your own Claude Code; nothing is pushed without you.</p>
@@ -84,6 +84,29 @@ html{scroll-padding-top:72px}
 .route h3{font-size:21px;margin-bottom:6px}.route p{margin:0;font-size:15px}
 .gate{display:inline-block;margin-top:10px;font:700 13px 'Courier Prime',monospace;color:var(--redInk);border:2px solid currentColor;border-radius:6px;padding:0 8px;transform:rotate(-2deg)}
 </style>
+<style>
+.learn .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
+.learn .item{background:var(--paper);border-radius:16px;padding:18px;box-shadow:0 5px 0 var(--line)}
+.learn .item h3{font-size:21px;margin-bottom:6px}.learn .item p{margin:0;font-size:15.5px}
+.learn .fit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:22px}
+.learn .fit div{border:2px dashed var(--line);border-radius:16px;padding:16px 18px}
+.learn .fit h3{font-size:19px;margin-bottom:6px}.learn .fit ul{margin:0;padding-left:20px;font-size:15.5px}
+@media(max-width:760px){.learn .fit{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band learn" id="learn"><div class="wrap">
+<div class="sec-h"><h2>Use Claude, and learn while it works</h2><p>Most coding agents hand you a finished diff. Code Village Post is built for people who are still learning and want to come out of each task knowing more than they went in.</p></div>
+<div class="grid">
+<div class="item"><h3>Steps small enough to read</h3><p>Each step changes at most 100 lines of code, so you can read every line before you approve it, not skim a wall of changes.</p></div>
+<div class="item"><h3>Ask "why?" in your own language</h3><p>The explainer answers in Vietnamese, from the actual diff: what changed, why this way, what was rejected and what could go wrong. Every question is saved so you can reread it later.</p></div>
+<div class="item"><h3>The habits seniors use</h3><p>You see the edge-case questions before any code, a test plan you approve, reviews of every step, a score against a rubric, and clean commit messages. That is the job, shown one step at a time.</p></div>
+<div class="item"><h3>A booklet to keep</h3><p>At the end you get a handover booklet with the architecture, a flow diagram, every decision and a short quiz, so you can explain the feature to someone else.</p></div>
+</div>
+<div class="fit">
+<div><h3>A good fit if you</h3><ul><li>are a student, a beginner or a junior developer;</li><li>work on an existing codebase and are afraid to break it;</li><li>want to review and understand code, not just accept it;</li><li>like being asked questions before anything is built.</li></ul></div>
+<div><h3>Probably not for you if you</h3><ul><li>want an agent that finishes a big task on its own in one go;</li><li>already review AI changes fluently and find gates slow;</li><li>need the fastest path, not the most explained one. Plain Claude Code is better there.</li></ul></div>
+</div>
+</div></section>
+
 <section class="band" id="route" style="background:var(--soft)"><div class="wrap">
 <div class="sec-h"><h2>The route</h2><p>Six phases, four kinds of gate. A gate is a hard stop: the team waits until you decide.</p></div>
 <ol class="route">
@@ -221,6 +244,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
 <section class="band" id="faq" style="background:var(--soft)"><div class="wrap">
 <div class="sec-h"><h2>Questions</h2></div>
 <div class="faq">
+<details><summary>I am new to programming. Is this too advanced for me?</summary><p>It is made for you. You do need to know how to open a terminal, use git at a basic level and run Claude Code. Everything else is explained as it happens: the questions show you what to think about before coding, each letter explains its change, and the help desk answers any question about it. Start with the small demo project in <code>examples/refund-demo</code>.</p></details>
 <details><summary>Does it push code or open pull requests?</summary><p>No. Pull and merge requests are blocked outright. Push and history rewrites need your explicit OK each time, or can be blocked completely in the project config. The final merge happens on your machine, into the feature branch you chose.</p></details>
 <details><summary>Is it made for new projects or existing ones?</summary><p>Existing codebases first. The context agent learns your conventions, the planner asks how your code should behave at the edges, and the "no collateral damage" score checks every user of what changed against a baseline taken before the first step.</p></details>
 <details><summary>Can one task span several repositories?</summary><p>Yes. List the repos in <code>.code-village/project.json</code> and mark each one write or read. Agents read all of them, change only the write ones, and use the same branch names across them.</p></details>
