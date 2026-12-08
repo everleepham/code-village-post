@@ -43,6 +43,7 @@ Gates run on the **dashboard** when the `village` MCP tools are available (`dash
 - Otherwise: save the brief to `.code-village/brief.md` (read the file if a path was given). Pick a task slug (kebab-case, ≤ 5 words) and confirm it with the human only if unclear.
 - In every `write` repo: check the tree is clean (ignoring `.code-village/`), switch to the feature branch, then create the task branch `agent/<task-slug>` from it (`git -C <path> switch -c agent/<task-slug>`). Dirty tree or missing feature branch → stop and report.
 - Initialise `state.json` (`active: true`, `phase: "context"`, task, branches, all agents `idle`).
+- Start the task on the code map: `python3 "${CLAUDE_PLUGIN_ROOT}/tools/map.py" begin-task <task-slug>`. Agents keep the map up to date themselves; you run `python3 "${CLAUDE_PLUGIN_ROOT}/tools/map.py" layout` after each step commit and add the output of `python3 "${CLAUDE_PLUGIN_ROOT}/tools/map.py" summary` as one line on every gate card.
 - If the `dashboard_url` tool is available, call it and give the human the URL once: "Watch the post office here: <url>".
 
 ## Phase 1 — Context

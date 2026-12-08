@@ -85,7 +85,11 @@ STATUS: PLAN
 <per repo: the test_cmd>
 ## Risks and how the plan reduces them
 ```
-Every rule R and edge case E must be covered by at least one test. Prefer tests that a human can read in 10 seconds.
+Every rule R and edge case E must be covered by at least one test.
+
+**Map the plan.** For every component the plan creates, add a planned node and its planned links, so the human sees on the dashboard where the new parts will attach:
+`python3 "${CLAUDE_PLUGIN_ROOT}/tools/map.py" node <id> --label "<2-3 words>" --kind <kind> --repo <repo> --why "<under 12 words>" --planned` and `python3 "${CLAUDE_PLUGIN_ROOT}/tools/map.py" edge <from> <to> [--label <one word>] --planned`.
+Do not mark existing nodes as changed; the coder does that when it really changes them. In each step of the plan, add a line `- Map: +<new ids>; changes <existing ids>`. In MODE: replan, drop planned nodes that are no longer needed with `python3 "${CLAUDE_PLUGIN_ROOT}/tools/map.py" drop <id>`. Prefer tests that a human can read in 10 seconds.
 
 ## MODE: replan
 

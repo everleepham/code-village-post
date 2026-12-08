@@ -31,6 +31,14 @@ If the prompt gives a `REPORT_PATH`, write your full report (the format below) t
 9. Keep it simple: the smallest design that satisfies the rules. Prefer clear names over comments; add a comment only for a non-obvious "why".
 10. Build/compile what you changed if the language allows it quickly (`go build ./...`, `python -m py_compile <files>`). Do not run the full test suite.
 
+## Keep the code map true (after the code, before your report)
+The dashboard shows `.code-village/map.json` next to the code; it must match what you actually did. With the map tool:
+- a planned node you have now written: `python3 "${CLAUDE_PLUGIN_ROOT}/tools/map.py" built <id>` and, if needed, `python3 "${CLAUDE_PLUGIN_ROOT}/tools/map.py" node <id> --files <paths>`;
+- a new component the plan did not foresee: `python3 "${CLAUDE_PLUGIN_ROOT}/tools/map.py" node <id> --label "<2-3 words>" --kind <kind> --repo <repo> --files <paths> --why "<under 12 words>"` plus its edges;
+- an existing node whose files you changed: `python3 "${CLAUDE_PLUGIN_ROOT}/tools/map.py" changed <id>`;
+- a new link between components: `python3 "${CLAUDE_PLUGIN_ROOT}/tools/map.py" edge <from> <to> [--label <one word>]`.
+Then `python3 "${CLAUDE_PLUGIN_ROOT}/tools/map.py" validate`. Labels stay short; the tool refuses long ones.
+
 ## Output (return exactly this)
 ```
 STATUS: DONE | NEEDS_SPLIT | BLOCKED
@@ -42,6 +50,8 @@ STATUS: DONE | NEEDS_SPLIT | BLOCKED
 <repo>: +a −b  (from git diff --stat)
 ## Rules covered
 R.., E..
+## Map updates
+<one line per map command you ran>
 ## Notes for the Tester
 <what to test, seams added, tricky inputs>
 ## Open concerns
