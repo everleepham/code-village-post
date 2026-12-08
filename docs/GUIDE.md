@@ -12,6 +12,12 @@ On Claude Code 2.1.275 or later you can also install in one step: `/plugin insta
 
 Everything you read follows one [plain-language guide](../templates/plain-language.md): the point first, short sentences, real names and values, a **New words** box for each technical term, and an everyday comparison for each new idea. You learn the codebase as you go: the tour before you approve the understanding, a **Where this fits** line on every step card, and the handover at the end.
 
+## Your own idea at the plan gate
+
+At the plan gate you can press **My idea** and describe how you would build it. The planner reviews it like a senior colleague: how it understood your idea, its strengths, its weaknesses with concrete cases, whether it is feasible here (or what would have to change), and how it compares with the recommended approach. You can then choose your idea, and the plan is rebuilt around it.
+
+When a weakness comes from a coding rule you may not know yet (for example "check the key before any money moves"), the planner explains it and saves it in `.code-village/learning.jsonl` through `tools/learning.py`. `/village:lessons` lists them under **Rules you picked up**. They are kept for quizzes later.
+
 ## The dashboard
 
 ![The shelf of snow globes](shelf.png)
@@ -44,7 +50,7 @@ The map lives in `.code-village/map.json` and is edited only through `tools/map.
 |---|---|---|---|
 | Context | `context`, `explainer` | Maps every listed repo: structure, conventions, tests, touch points, risks. The explainer turns it into a **codebase tour** in your language: what the parts do and how a request flows through them today | |
 | Interrogation | `planner` | Walks a fixed [edge-case checklist](../templates/edge-case-checklist.md), at most 6 questions a round, each with a suggested default, until nothing is vague | **G1** "Is this exactly what you want?" |
-| Plan | `planner` | Two real approaches compared side by side (how each works, what it is good at, what it costs) and a recommendation; then steps of at most 100 changed lines each, plus a test plan that covers every rule and edge case | **G2** approve, pick the other approach, or add/remove tests and reshape steps |
+| Plan | `planner` | Two real approaches compared side by side (how each works, what it is good at, what it costs) and a recommendation; then steps of at most 100 changed lines each, plus a test plan that covers every rule and edge case | **G2** approve, pick the other approach, add/remove tests and reshape steps, or press **My idea** to propose your own approach |
 | Steps 1..N | `coder` → `tester` → `reviewer` | Code one step; write the approved tests and run every touched repo's suite; review step N and its interaction with steps 1..N-1; fix loops; commit | **G3** after every step: approve, request changes, revert, or ask |
 | Judging | `evaluator` | A **report card**: 7 criteria scored 0 to 10 with a [rubric](../templates/rubric.md), built on the evidence the step reviews and tests already produced, each with a plain sentence on what it means for you. Any score under 9 starts an automatic patch round (code → test → review), at most 2, and every patch comes to you as a **PATCH** letter before it can reach the merge; then a short report with severities | **G3-P** after every patch |
 | Handover | `explainer` | `HANDOVER.md` in your explanation language: architecture, flow diagram, each step and why, decisions, how to run, risks, a self-check quiz | |

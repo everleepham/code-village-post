@@ -5,6 +5,7 @@ Village follows [Semantic Versioning](https://semver.org/). Before 1.0, a minor 
 ## 0.7.0 — 2026-12-08
 
 ### Added
+- **My idea** at the plan gate: describe your own approach; the planner reviews its strengths, weaknesses and feasibility, compares it with the recommended one, and saves the coding rules it shows you did not know yet in `.code-village/learning.jsonl` (`tools/learning.py`) for quizzes later.
 - **Patch letters**: every automatic patch round after Judging now comes to you as a PATCH letter (gate G3-P) before it can reach the merge.
 - **Two approaches at the plan gate**: the planner compares two real approaches with their trade-offs and recommends one; you can pick the other.
 - **Light mode** for plans with usage limits: `"mode": "light"` in `project.json`, or `/village:start <task> --light`. Every question and gate stays; tests, reviews, patch rounds and the handover cost less.

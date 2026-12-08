@@ -35,7 +35,7 @@ Explanations (answers to your questions and the handover) are in English by defa
 
 1. **Context**: reads every listed repo, draws a map of the parts the task touches, and gives you a plain-language tour of how they work today.
 2. **Questions**: the planner asks about edge cases until nothing is vague. *You approve.*
-3. **Plan**: two approaches compared, then steps of at most 100 lines and a test plan. *You approve, pick the other approach, add or remove tests.*
+3. **Plan**: two approaches compared, then steps of at most 100 lines and a test plan. *You approve, pick the other approach, add or remove tests, or propose your own idea: the planner tells you its strengths, weaknesses and whether it works here.*
 4. **Steps**: code → tests → review → commit, one step at a time. *You approve, return, revert or ask.*
 5. **Judging**: a report card on 7 criteria, each must reach 9/10, including **no collateral damage**. Up to 2 automatic patch rounds, each one shown to you as a letter. *You approve each patch.*
 6. **Handover**: `HANDOVER.md` in your language, with a diagram and a quiz.
