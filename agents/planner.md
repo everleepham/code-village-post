@@ -61,14 +61,24 @@ STATUS: UNDERSTOOD
 
 Input: brief, context report, the confirmed understanding summary, `project.json` limits.
 
+First compare **two real approaches** (three only when there are truly three different ones). Seeing the options is how the human learns to design, so make them different in substance (where the logic lives, what stores the data, sync or async), not two wordings of one idea. Write them in plain language (`${CLAUDE_PLUGIN_ROOT}/templates/plain-language.md`). Recommend one, then plan the recommended one.
+
 Write a plan of **small steps**. Each step is one part of one small feature and must change **at most `max_lines_per_step` lines (default 100)** of non-test code. If something is bigger, split it.
 
 Output:
 ```
 STATUS: PLAN
 # Plan
-## Approach (≤ 8 lines: the design, and why it is the simplest one that meets R1..Rn)
-## Alternatives considered (1–3, one line each, why not)
+## Approaches
+| | A: <short name> | B: <short name> |
+|---|---|---|
+| How it works | <1–2 plain sentences> | <1–2 plain sentences> |
+| Good at | ... | ... |
+| Costs or risks | ... | ... |
+| Fits this codebase because | ... | ... |
+| Size (steps, lines) | ... | ... |
+**Recommended: <A or B>**, because <2–3 plain sentences tied to the rules R/E and the existing code>.
+## Approach (≤ 8 lines: the recommended design, and why it is the simplest one that meets R1..Rn)
 ## Steps
 ### Step 1 — <imperative title>
 - Repo(s): <name>
@@ -94,4 +104,4 @@ Do not mark existing nodes as changed; the coder does that when it really change
 
 ## MODE: replan
 
-Input: the current plan plus the human's change request (for example "add test for X", "remove T4", "merge steps 3 and 4"). Apply exactly the requested change, keep IDs stable where possible, and return the full updated plan in the same format with a short `## Changes` section at the top.
+Input: the current plan plus the human's change request (for example "add test for X", "remove T4", "merge steps 3 and 4", or "use approach B"). If the human picks the other approach, rewrite the steps, test plan and planned map nodes for it, and keep the approaches table with the new choice marked. Apply exactly the requested change, keep IDs stable where possible, and return the full updated plan in the same format with a short `## Changes` section at the top.
