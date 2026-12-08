@@ -78,7 +78,7 @@ Delegate to `village:context` with the brief, the path to `project.json`, and `R
 ## Phase 3 — Plan and test plan
 1. Delegate to `village:planner` with `MODE: plan` (paths of brief, context, understanding; the limits) and `REPORT_PATH: .code-village/plan.md`.
 2. Check the plan yourself: every step ≤ the line limit by estimate, every rule R/E covered by a test row. If not, send it back to the planner with the gap.
-3. **Gate G2 — Plan & tests**: show the steps (title, repo, lines) and the full test plan table. Say explicitly that the human may add or remove tests or reshape steps. Request changes → `village:planner` `MODE: replan` with the request → show G2 again.
+3. **Gate G2 — Plan & tests**: start with the approaches table and the recommendation, and say the human can pick the other approach ("use approach B") as a change request; then show the steps (title, repo, lines) and the full test plan table. Say explicitly that the human may add or remove tests or reshape steps. Request changes → `village:planner` `MODE: replan` with the request → show G2 again.
 4. Set `step.total` in state.
 
 ## Phase 4 — Steps (repeat for N = 1..total)
@@ -108,16 +108,19 @@ Record the short sha per repo in state and in the step card. Never include `.cod
 
 ## Phase 5 — Judging
 1. Delegate to `village:evaluator` with `MODE: score`, the threshold, record paths and `REPORT_PATH: .code-village/evaluation-<round>.md`.
-2. If `ALL_PASS: no` and `patch_round < max_patch_rounds`: increment `patch_round`, then **without asking the human** run a patch round: `village:coder` `TASK: patch` with the evaluator's fix list → tester → reviewer → commit `fix(<scope>): <short summary>` or `refactor(<scope>): …` (footer `Village-Patch: <round>`) → back to step 1.
+2. If `ALL_PASS: no` and `patch_round < max_patch_rounds`: increment `patch_round` and start a patch round without asking (the human asked for automatic patch rounds), but **never let a patch reach the merge unseen**:
+   - `village:coder` `TASK: patch` with the evaluator's fix list → `village:tester` → `village:reviewer` → commit `fix(<scope>): <short summary>` or `refactor(<scope>): …` (footer `Village-Patch: <round>`), with the normal fix loop.
+   - Write the patch card `.code-village/steps/patch-<NN>.md` from the step-card template. **In short** says which scores were under the threshold and what this patch changes to raise them, in plain language.
+   - **Gate G3-P — Patch <round>**: `kind: "patch"`, `step: <round>`, choices `["approve","changes","revert"]`, handled exactly like a step gate (key diff hunks, help desk questions, logging, lessons). Approve → back to step 1 to score again. Request changes → fix loop, then the gate again. Revert → `git revert` the patch commit, then ask whether to try another patch round or stop patching and go to step 3.
 3. If still `ALL_PASS: no` after the last patch round: delegate to `village:evaluator` `MODE: report` with `REPORT_PATH: .code-village/report.md`.
 
 ## Phase 6 — Handover
 Delegate to `village:explainer` `MODE: handover`; it writes `.code-village/HANDOVER.md` itself.
 
 ## Phase 7 — Final gate (G4) and merge
-Show: the score table, the report (if any) with severities, the list of step commits, and the path to `HANDOVER.md`. Remind the human that approving **merges** `agent/<task-slug>` into `<feature_branch>` locally (no push).
+Show: the evaluator's **report card** (scores with what each one means for the human), the report (if any) with severities, the list of step commits, and the path to `HANDOVER.md`. Remind the human that approving **merges** `agent/<task-slug>` into `<feature_branch>` locally (no push).
 - **Merge** (= approve) → for each write repo: `git -C <path> switch <feature_branch>` then `git -C <path> merge --no-ff agent/<task-slug> -m "chore(merge): merge agent/<task-slug> into <feature_branch>"`. On a conflict: `git -C <path> merge --abort`, stop and report which files conflict. Do not delete the task branch.
-- **Request changes** → treat as a human patch: coder `TASK: patch` → tester → reviewer → commit → evaluator `score` again → show G4 again.
+- **Request changes** → treat as a human patch: the same patch round as in Phase 5, with its card and its Gate G3-P, then evaluator `score` again → show G4 again.
 - **Stop** → leave branches as they are and say how to resume.
 
 ## Lessons (after every gate decision and every fix loop)

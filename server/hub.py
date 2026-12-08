@@ -169,7 +169,7 @@ class Hub:
 
     def record(self, pid: str, name: str) -> Tuple[int, dict]:
         root = self.projects.get(pid)
-        allowed = re.fullmatch(r"(steps/step-\d{2,3}\.md|HANDOVER\.md|tour\.md|plan\.md|understanding\.md|report\.md|context\.md|evaluation-\d+\.md|lessons\.md|rules\.md)", name or "")
+        allowed = re.fullmatch(r"(steps/(?:step|patch)-\d{2,3}\.md|HANDOVER\.md|tour\.md|plan\.md|understanding\.md|report\.md|context\.md|evaluation-\d+\.md|lessons\.md|rules\.md)", name or "")
         if not root or not allowed:
             return 404, {"error": "not found"}
         text = _read_text(os.path.join(root, ".code-village", name))

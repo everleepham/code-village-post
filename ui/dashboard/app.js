@@ -160,10 +160,10 @@ const drawLetter = (g, state) => {
   }
   if (gateShown === g.id) return;
   gateShown = g.id;
-  const kinds = {questions:'QUESTIONS', understanding:'UNDERSTANDING', plan:'PLAN', step:'STEP', split:'SPLIT', final:'FINAL'};
+  const kinds = {questions:'QUESTIONS', understanding:'UNDERSTANDING', plan:'PLAN', step:'STEP', patch:'PATCH', split:'SPLIT', final:'FINAL'};
   $('lKind').textContent = kinds[g.kind] || 'LETTER';
-  $('lNo').textContent = g.kind === 'step' && state.step && state.step.total ? `${g.step}/${state.step.total}` : (g.step ?? '★');
-  $('lFrom').textContent = `FROM: ${g.kind === 'step' ? 'Coder → Tester → Reviewer' : g.kind === 'final' ? 'Evaluator & Explainer' : 'Planner'}`;
+  $('lNo').textContent = g.kind === 'step' && state.step && state.step.total ? `${g.step}/${state.step.total}` : g.kind === 'patch' ? `P${g.step ?? ''}` : (g.step ?? '★');
+  $('lFrom').textContent = `FROM: ${g.kind === 'step' ? 'Coder → Tester → Reviewer' : g.kind === 'patch' ? 'Evaluator → Coder → Reviewer' : g.kind === 'final' ? 'Evaluator & Explainer' : 'Planner'}`;
   $('lT').textContent = g.title; note.hidden = true; note.value = '';
   if (g.kind === 'questions') {
     $('lNo').textContent = g.questions.length + ' Q'; $('lFrom').textContent = 'FROM: Planner (interrogation)';
@@ -246,7 +246,7 @@ const drawSide = d => {
   }
   const steps = s.steps || []; $('stepsCard').hidden = !steps.length;
   $('steps').innerHTML = steps.map(t => `<li><b>${t.n}</b><span>${esc(t.title)}</span><span>${esc(t.status)}${t.commits ? ' · ' + Object.values(t.commits).map(esc).join(', ') : ''}</span></li>`).join('');
-  const recs = [...(d.tour_ready ? [['tour.md','Codebase tour']] : []), ['understanding.md','Understanding'], ['plan.md','Plan & tests'], ...d.step_cards.map(f => ['steps/' + f, 'Card ' + f.replace(/\D/g, '')]),
+  const recs = [...(d.tour_ready ? [['tour.md','Codebase tour']] : []), ['understanding.md','Understanding'], ['plan.md','Plan & tests'], ...d.step_cards.map(f => ['steps/' + f, (f.startsWith('patch') ? 'Patch ' : 'Card ') + f.replace(/\D/g, '').replace(/^0+(?=\d)/, '')]),
                 ...(d.handover_ready ? [['HANDOVER.md','Handover']] : []), ['lessons.md','Lessons'], ['rules.md','Rules']];
   $('links').innerHTML = recs.map(([f, l]) => `<button data-r="${esc(f)}">${esc(l)}</button>`).join('');
   $('where').textContent = `${d.summary.root} · ${(d.repos || []).map(r => `${r.name} (${r.access})`).join(', ')}`;

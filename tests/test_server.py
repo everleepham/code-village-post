@@ -109,6 +109,15 @@ class HubTests(HubTestCase):
         self.assertEqual(status, 200)
         self.assertIn("Refund service", body["text"] if isinstance(body, dict) else body)
 
+    def test_patch_cards_are_served_like_step_cards(self):
+        pid = self.raw("POST", "/api/projects/register", {"root": self.project})[1]["id"]
+        os.makedirs(os.path.join(self.project, ".code-village", "steps"), exist_ok=True)
+        with open(os.path.join(self.project, ".code-village", "steps", "patch-01.md"), "w", encoding="utf-8") as f:
+            f.write("# Patch 1\n")
+        self.assertIn("patch-01.md", self.raw("GET", f"/api/projects/{pid}")[1]["step_cards"])
+        self.assertEqual(self.raw("GET", f"/api/projects/{pid}/records/steps/patch-01.md")[0], 200)
+        self.assertEqual(self.raw("GET", f"/api/projects/{pid}/records/steps/other-01.md")[0], 404)
+
     def test_gate_flow_question_answer_decision(self):
         status, opened = self.raw("POST", "/api/gates", {"project_root": self.project, "kind": "step", "step": 2,
                                                           "title": "Step 2", "summary": "**hi**", "choices": ["approve", "changes", "revert"]})

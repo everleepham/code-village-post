@@ -156,7 +156,7 @@ const plaqueText = s => {
   return s.phase === 'step' && st.total ? `letter ${st.current || 0}/${st.total} in progress` : `${s.phase}`;
 };
 const legsFor = (statuses, gate) => {
-  if (gate) { const from = gate.kind === 'step' ? 'reviewer' : gate.kind === 'final' ? 'evaluator' : 'planner'; return [[from, 'desk']]; }
+  if (gate) { const from = gate.kind === 'step' || gate.kind === 'patch' ? 'reviewer' : gate.kind === 'final' ? 'evaluator' : 'planner'; return [[from, 'desk']]; }
   const working = ROUTE.filter(k => statuses[k] === 'working');
   return working.slice(0, 2).map(k => k === 'explainer' ? ['desk', 'explainer'] : [ROUTE[Math.max(0, ROUTE.indexOf(k) - 1)], k]);
 };
@@ -290,7 +290,7 @@ window.VillageScene = {
   detail(d, statuses) { const G = globes.get(d.summary.id); if (G) applyStatuses(G, statuses, d.gate); },
   stamped(gate, decision) {
     const G = globes.get(current); if (!G || !motion) return;
-    const planner = !['step', 'final'].includes(gate.kind);
+    const planner = !['step', 'patch', 'final'].includes(gate.kind);
     const to = decision === 'approve' ? (gate.kind === 'final' ? 'sky' : planner ? 'planner' : 'coder')
              : decision === 'answer' ? 'planner'
              : decision === 'changes' ? (planner ? 'planner' : 'coder') : 'bin';

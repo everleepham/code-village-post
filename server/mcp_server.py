@@ -46,7 +46,7 @@ TOOLS = [
         "inputSchema": {
             "type": "object",
             "properties": {
-                "kind": {"type": "string", "enum": ["questions", "understanding", "plan", "step", "split", "final"]},
+                "kind": {"type": "string", "enum": ["questions", "understanding", "plan", "step", "patch", "split", "final"]},
                 "step": {"type": "integer", "description": "Step number for step gates"},
                 "title": {"type": "string", "description": "One line: what is being approved"},
                 "summary": {"type": "string", "description": "The gate card in Markdown (about 25 lines; tables and code blocks allowed)"},

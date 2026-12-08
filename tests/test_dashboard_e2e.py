@@ -134,6 +134,18 @@ class DashboardE2E(unittest.TestCase):
         self.assertEqual((result["decision"], result["text"]), ("changes", "Use a 48h TTL"))
         self.assertEqual(errors, [])
 
+    def test_patch_gate_is_a_patch_letter(self):
+        _, g = self.hub.create_gate({"project_root": self.root, "kind": "patch", "step": 1, "title": "Patch 1: raise Readability",
+                                     "summary": "**In short:** two long functions are split.", "choices": ["approve", "changes", "revert"]})
+        page, errors = self.open_page()
+        page.wait_for_selector("text=Patch 1: raise Readability")
+        self.assertEqual(page.text_content("#lKind").strip(), "PATCH")
+        self.assertEqual(page.text_content("#lNo").strip(), "P1")
+        self.assertIn("Evaluator", page.text_content("#lFrom"))
+        page.click("text=APPROVED")
+        self.assertEqual(self.hub.wait(g["gate_id"], 3)[1]["decision"], "approve")
+        self.assertEqual(errors, [])
+
     def test_questions_gate_form(self):
         _, g = self.hub.create_gate({"project_root": self.root, "kind": "questions", "title": "Questions round 1", "summary": "GROUP: Inputs",
                                      "questions": [{"id": "Q1", "text": "Empty key?", "why": "handler.go:40", "default": "400"},
