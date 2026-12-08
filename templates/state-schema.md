@@ -59,7 +59,7 @@ The single source of truth for where a run stands. The Postmaster (the `/village
 | `gate.kind` | `understanding` (G1), `plan` (G2), `step` (G3), `split`, `final` (G4) |
 | `agents.*.status` | `idle`, `working`, `done`, `waiting`, `blocked` |
 | `steps[].status` | `in_progress`, `waiting`, `approved`, `reverted`, `failing`, `skipped` |
-| `scores` | `null`, or `{ "round": n, "fit": n, "security": n, "readability": n, "reuse": n, "flow": n, "practicality": n, "impact": n (0–10, no collateral damage), "all_pass": bool }` |
+| `scores` | `null`, or `{ "round": n, "fit": n, "security": n, "readability": n, "reuse": n, "flow": n, "practicality": n, "impact": n (no collateral damage), "all_pass": bool }`, every score 0–10 |
 | `progress` | 3–5 lines written after each approved step, so a resume or `/compact` loses nothing |
 | `log` | the last 50 entries, newest last |
 

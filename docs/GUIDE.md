@@ -40,11 +40,11 @@ The map lives in `.code-village/map.json` and is edited only through `tools/map.
 | Interrogation | `planner` | Walks a fixed [edge-case checklist](../templates/edge-case-checklist.md), at most 6 questions a round, each with a suggested default, until nothing is vague | **G1** "Is this exactly what you want?" |
 | Plan | `planner` | Steps of at most 100 changed lines each, plus a test plan that covers every rule and edge case | **G2** approve, or add/remove tests and reshape steps |
 | Steps 1..N | `coder` → `tester` → `reviewer` | Code one step; write the approved tests and run every touched repo's suite; review step N and its interaction with steps 1..N-1; fix loops; commit | **G3** after every step: approve, request changes, revert, or ask |
-| Judging | `evaluator` | Scores 7 criteria with a [rubric](../templates/rubric.md), the last one from 0 to 10. Any score under 9 triggers an automatic patch round (code → test → review), at most 2; then a short report with severities | |
+| Judging | `evaluator` | Scores 7 criteria from 0 to 10 with a [rubric](../templates/rubric.md). Any score under 9 triggers an automatic patch round (code → test → review), at most 2; then a short report with severities | |
 | Handover | `explainer` | `HANDOVER.md` in your explanation language: architecture, flow diagram, each step and why, decisions, how to run, risks, a self-check quiz | |
 | Merge | Postmaster | Approving merges `agent/<task>` into your feature branch with `--no-ff` | **G4** Merge = approve |
 
-Scoring criteria: fit to the brief, security, readability, reusability and extensibility, clear and simple flow, practicality, and **no collateral damage** (0–10): every suite that was green before the task (the tester records a baseline first) must still be green, and every user of a changed function, endpoint, config key or schema, in every listed repo, must be updated or still compatible.
+Scoring criteria: fit to the brief, security, readability, reusability and extensibility, clear and simple flow, practicality, and **no collateral damage**, each from 0 to 10. No collateral damage means every suite that was green before the task (the tester records a baseline first) must still be green, and every user of a changed function, endpoint, config key or schema, in every listed repo, must be updated or still compatible.
 
 ## Agents
 
