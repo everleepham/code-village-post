@@ -14,7 +14,7 @@ A shelf of **snow globes** in your browser, one per project. Snow falls harder i
 
 ![Inside a globe](dashboard.png)
 
-The letter itself lands in the panel on the right. Stamp it **APPROVED**, **RETURN TO SENDER** (with a note), **REVERT**, or at the end **MERGE**. Ask the help desk anything about the letter and the explainer answers right there, in Vietnamese. The route of postage stamps along the bottom shows where the task is; the side shows scores, delivered letters and every record. Every project is its own globe, so two teams can run side by side. When you stamp, the rubber stamp comes down on the envelope inside the globe and the envelope flies off to the next counter.
+The letter itself lands in the panel on the right. Stamp it **APPROVED**, **RETURN TO SENDER** (with a note), **REVERT**, or at the end **MERGE**. Ask the help desk anything about the letter and the explainer answers right there, in your explanation language. The route of postage stamps along the bottom shows where the task is; the side shows scores, delivered letters and every record. Every project is its own globe, so two teams can run side by side. When you stamp, the rubber stamp comes down on the envelope inside the globe and the envelope flies off to the next counter.
 
 No WebGL, reduced motion turned on, or a preference for flat pages? The **paper view** (a cut-paper diorama of the same post office) opens instead, and the two views switch with one button. Three.js is bundled with the plugin (`ui/dashboard/vendor/`, MIT), so the dashboard works offline.
 
@@ -39,7 +39,7 @@ The map lives in `.code-village/map.json` and is edited only through `tools/map.
 | Plan | `planner` | Steps of at most 100 changed lines each, plus a test plan that covers every rule and edge case | **G2** approve, or add/remove tests and reshape steps |
 | Steps 1..N | `coder` → `tester` → `reviewer` | Code one step; write the approved tests and run every touched repo's suite; review step N and its interaction with steps 1..N-1; fix loops; commit | **G3** after every step: approve, request changes, revert, or ask |
 | Judging | `evaluator` | Scores 7 criteria with a [rubric](../templates/rubric.md), the last one from 0 to 10. Any score under 9 triggers an automatic patch round (code → test → review), at most 2; then a short report with severities | |
-| Handover | `explainer` | `HANDOVER.md` in Vietnamese: architecture, flow diagram, each step and why, decisions, how to run, risks, a self-check quiz | |
+| Handover | `explainer` | `HANDOVER.md` in your explanation language: architecture, flow diagram, each step and why, decisions, how to run, risks, a self-check quiz | |
 | Merge | Postmaster | Approving merges `agent/<task>` into your feature branch with `--no-ff` | **G4** Merge = approve |
 
 Scoring criteria: fit to the brief, security, readability, reusability and extensibility, clear and simple flow, practicality, and **no collateral damage** (0–10): every suite that was green before the task (the tester records a baseline first) must still be green, and every user of a changed function, endpoint, config key or schema, in every listed repo, must be updated or still compatible.
@@ -54,7 +54,7 @@ Scoring criteria: fit to the brief, security, readability, reusability and exten
 | `tester` | tests only | Implements the approved test rows and runs the regression suites |
 | `reviewer` | no | Reviews step N, then steps 1..N together, for bugs, security holes and drift |
 | `evaluator` | no | Scores against the rubric; writes the problem report when needed |
-| `explainer` | no | Answers your questions in Vietnamese, grounded in the diff; writes the handover |
+| `explainer` | no | Answers your questions in your language, grounded in the diff; writes the handover |
 
 The main session acts as the **Postmaster**: it delegates, keeps the records in `.code-village/`, commits approved steps and runs the gates. It never edits code itself during a run.
 

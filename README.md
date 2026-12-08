@@ -15,13 +15,15 @@ A small post office of agents takes your task, asks about edge cases until it un
 
 Needs Python 3.10+. No other dependencies.
 
+Explanations (answers to your questions and the handover) are in English by default. `/village:init` asks which language you want, and any language works: set `"language": {"explain": "Tiếng Việt"}` in `.code-village/project.json` to change it later. The agents always work in English among themselves.
+
 ## Use
 
 ```text
 /village:init                 # once per project: repos, access, test commands, branches
 /village:start <task>         # run the whole route (--resume to continue)
 /village:status               # where is everyone?
-/village:ask <question>       # ask the explainer (answers in Vietnamese)
+/village:ask <question>       # ask the explainer, in your language
 /village:dashboard            # open the post office in your browser
 /village:stop                 # pause the run
 /village:lessons              # what the team has learned
@@ -34,7 +36,7 @@ Needs Python 3.10+. No other dependencies.
 3. **Plan**: steps of at most 100 lines, plus a test plan. *You approve, add or remove tests.*
 4. **Steps**: code → tests → review → commit, one step at a time. *You approve, return, revert or ask.*
 5. **Judging**: 7 criteria, each must reach 9/10, including **no collateral damage**. Up to 2 automatic fix rounds.
-6. **Handover**: `HANDOVER.md` in Vietnamese, with a diagram and a quiz.
+6. **Handover**: `HANDOVER.md` in your language, with a diagram and a quiz.
 7. **Merge**: *your approval* merges the task branch into your feature branch.
 
 ## Dashboard
