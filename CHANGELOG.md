@@ -15,6 +15,7 @@ Village follows [Semantic Versioning](https://semver.org/). Before 1.0, a minor 
 - A start-up warning when Python 3.10+ is missing, and a Python check in `/village:init` and `/village:status`.
 
 ### Changed
+- Waiting at a gate costs less: Claude checks every 5 minutes instead of 2, at most 3 times (once in light mode), then ends its turn; after you stamp, any message resumes the run.
 - The evaluator writes a **report card** from the evidence the step reviews and tests already produced (no second quality-tool run), with a plain sentence per score.
 - Every scoring criterion uses a 0–10 scale; the threshold stays 9.
 - The Q&A log uses `**Q:**` / `**A:**` markers in every language (old logs still load).

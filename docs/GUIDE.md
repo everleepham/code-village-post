@@ -90,6 +90,10 @@ For plans with usage limits (for example Pro), set `"mode": "light"` in `project
 - a shorter codebase tour and handover;
 - planner, reviewer and evaluator run on Sonnet instead of your session's model, where Claude Code allows it.
 
+## What costs usage
+
+The dashboard costs **no tokens**. The 3D globes, the paper view and the code map run in your browser, served by a small local Python server; Claude never sees them. What costs usage is the agents' work, and waiting: while a letter is on your desk, Claude checks the gate every 5 minutes, and each check re-reads the conversation. So Claude waits at most about 15 minutes (5 in light mode), then stops and tells you. Stamp the letter whenever you are ready, then send any message (for example `go`) and the run picks up your stamp.
+
 ## Light on context
 
 Agents write their full reports to `.code-village/reports/…` and hand the Postmaster only a status line and a ten-line summary. The Postmaster passes file paths instead of file contents, and after every approved step writes a short `progress` note to `state.json`, so `/compact` or `/village:start --resume` never loses the thread. This matters on plans with usage limits.
