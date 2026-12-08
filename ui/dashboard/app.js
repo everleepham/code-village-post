@@ -284,6 +284,7 @@ const refresh = async () => {
 };
 
 if (scene.init) scene.init({select, showCounter, toast, esc, AGENTS, ST});
+window.Village = {api, esc, md, toast, currentId: () => current};  /* used by map.js */
 window.addEventListener('hashchange', async () => { await refreshList(); gateShown = null; refresh(); });
 (async () => { await refreshList(); await refresh(); setInterval(refreshList, 5000); setInterval(refresh, 2000); })();
 })();

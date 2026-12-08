@@ -22,6 +22,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@500;700;800&family=Courier+Prime:wght@700&display=swap">
 <link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="map.css">
 <style>
 /* Snow-globe view: a shelf of snow globes, one per project; inside each, an origami post office. */
 .crumb{display:flex;align-items:center;gap:6px;font-weight:700}
@@ -46,6 +47,7 @@
 <nav class="crumb" aria-label="Location"><button class="chip" id="toShelf">Shelf</button><span id="crumbP"></span></nav>
 <nav id="tabs" class="tabs" aria-label="Projects"></nav>
 <span class="sp"></span>
+<button class="chip" id="mapBtn" title="See the code this task touches, beside a map of it">Code map</button>
 <button class="chip" id="viewPaper" title="Switch to the flat paper view">Paper view</button>
 <button class="chip" id="notify" aria-pressed="false">Notify me</button>
 <button class="chip" id="night" aria-pressed="false">☾ Night</button>
@@ -66,5 +68,6 @@
 <script src="vendor/three.min.js"></script>
 <script src="globe.js"></script>
 <script src="app.js"></script>
+<script src="map.js"></script>
 </body>
 </html>
