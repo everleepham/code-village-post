@@ -8,139 +8,107 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600&family=Nunito:wght@400;600&family=Courier+Prime:wght@400;700&display=swap">
 <style>
-/* VOICE: cosy and handmade on the surface, exact underneath
-   IDEA: the plugin is a post office in a snow globe; every step is a letter you stamp
-   PICTURE: a live origami snow globe in the hero, paper cranes carrying letters
-   COLOUR and TYPE: cream paper, postal red, navy ink, mustard; Baloo 2 headings, Nunito body, Courier for stamps
-   LAYOUT: hero with the globe, then the route, the counters, your desk, rails, install, FAQ */
-:root{color-scheme:light dark;--bg:light-dark(#f6ecdc,#1b2034);--paper:light-dark(#fffaf1,#262d4a);--soft:light-dark(#efe1c9,#30385a);--ink:light-dark(#2f3b5c,#f3ecdf);--mute:light-dark(#62667d,#c4c3d4);--red:#e8604f;--redInk:light-dark(#c8402f,#ff8a7a);--blue:#5b8bd9;--mustard:#f2c14e;--line:light-dark(#2f3b5c33,#f3ecdf33);--hair:light-dark(#2f3b5c1a,#f3ecdf1f);--accent:light-dark(#c8402f,#ff8a7a);--onAccent:light-dark(#fff,#1b2034);--ease:cubic-bezier(.22,1,.36,1)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* The whole site is one big airmail letter lying on its opened envelope.
+   The snow globe is the postage stamp, the sections are the body of the letter,
+   it is signed with a wax seal, and the last sections are its P.S. notes. */
+:root{color-scheme:light dark;
+  --desk:light-dark(#eadcc4,#141a2c);--paper:light-dark(#fffaf1,#232a46);--slip:light-dark(#f7eedd,#2b3355);--soft:light-dark(#efe1c9,#30385a);
+  --ink:light-dark(#2f3b5c,#f3ecdf);--mute:light-dark(#62667d,#c4c3d4);--red:#e8604f;--redInk:light-dark(#c8402f,#ff8a7a);--blue:#5b8bd9;
+  --line:light-dark(#2f3b5c33,#f3ecdf33);--hair:light-dark(#2f3b5c1a,#f3ecdf1f);--accent:light-dark(#c8402f,#ff8a7a);--onAccent:light-dark(#fff,#1b2034);
+  --kraft:light-dark(#d9bb8c,#39416a);--kraftDark:light-dark(#c7a26c,#2f3760);--ease:cubic-bezier(.22,1,.36,1)}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Nunito,system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--desk);color:var(--ink);font:17px/1.6 Nunito,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:'Baloo 2',system-ui,sans-serif;font-weight:600;line-height:1.1;text-wrap:balance;margin:0}
 b,strong{font-weight:600}
 a{color:inherit}
-.band{padding:clamp(48px,7vw,96px) max(5vw,20px)}
-.wrap{max-width:1180px;margin:0 auto}
 code{font-family:'Courier Prime',ui-monospace,monospace;overflow-wrap:anywhere}
 button{font:inherit;cursor:pointer;color:inherit}
 :focus-visible{outline:3px solid var(--red);outline-offset:3px}
 html{scroll-padding-top:72px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
-</head>
-<body>
 
-<style>
-.nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--hair)}
-.nav .wrap{display:flex;align-items:center;gap:16px;padding:12px max(5vw,20px);flex-wrap:wrap}
-.brand{display:flex;align-items:center;gap:8px;font:600 20px 'Baloo 2',system-ui,sans-serif;text-decoration:none}.brand b{font-weight:600;color:var(--redInk)}
+/* nav on the desk */
+.nav{position:sticky;top:0;z-index:5;background:var(--desk);border-bottom:1px solid var(--hair)}
+.nav .wrap{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:16px;padding:12px max(3vw,20px);flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:8px;font:600 20px 'Baloo 2',system-ui,sans-serif;text-decoration:none}.brand b{color:var(--redInk)}
 .env{width:30px;height:21px;background:#fff;border:2px solid var(--ink);border-radius:3px;position:relative;overflow:hidden;flex:none}.env::after{content:'';position:absolute;left:3px;top:-11px;width:20px;height:20px;border:2px solid var(--ink);transform:rotate(45deg);background:#ffe1dc}
 .nav nav{display:flex;gap:20px;flex-wrap:wrap;margin-left:auto;font-weight:600;font-size:15px}.nav nav a{text-decoration:none;transition:color .15s var(--ease)}.nav nav a:hover{color:var(--redInk)}
 .menu{display:none;margin-left:auto;min-height:36px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--paper);font-weight:600}
 .gh{display:inline-flex;align-items:center;min-height:36px;border:1px solid var(--line);border-radius:10px;padding:0 16px;text-decoration:none;font-weight:600;background:var(--paper);transition:background-color .15s var(--ease)}.gh:hover{background:var(--soft)}
-.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(20px,4vw,56px);align-items:center}
-.hero h1{font-size:clamp(40px,6vw,64px);letter-spacing:-.02em;line-height:1.04}
-.hero h1 em{font-style:normal;color:var(--redInk)}
+@media(max-width:640px){.menu{display:inline-flex;align-items:center}.nav nav{display:none;order:9;width:100%;flex-direction:column;gap:4px;margin:0;padding-bottom:8px}.nav.open nav{display:flex}.nav nav a{padding:8px 0}}
+
+/* the envelope and the sheet */
+.post{position:relative;max-width:1180px;margin:0 auto;padding:120px max(3vw,12px) 64px}
+.envelope{position:absolute;left:max(3vw,12px);right:max(3vw,12px);top:120px;height:340px;background:var(--kraft);border-radius:8px}
+.envelope::before{content:'';position:absolute;left:0;right:0;bottom:calc(100% - 1px);height:104px;background:var(--kraftDark);clip-path:polygon(0 100%,50% 0,100% 100%)}
+.sheet{position:relative;margin:40px 20px 0;background:var(--paper);border:14px solid;
+  border-image:repeating-linear-gradient(-45deg,#e8604f 0 14px,var(--paper) 14px 24px,#5b8bd9 24px 38px,var(--paper) 38px 48px) 14;
+  box-shadow:0 24px 48px rgba(47,59,92,.16);animation:out .6s var(--ease) both}
+@keyframes out{from{transform:translateY(12px);opacity:0}}
+.sheet::before,.sheet::after{content:'';position:absolute;left:0;right:0;height:2px;pointer-events:none;background:linear-gradient(#2f3b5c0d,#ffffff66)}
+.sheet::before{top:33.3%}.sheet::after{top:66.6%}
+
+/* letterhead: address, headline and the stamp */
+.head{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,380px);gap:56px;padding:56px 64px 24px;align-items:start}
+.addr{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;font:400 15px/1.5 'Courier Prime',ui-monospace,monospace;color:var(--mute);margin-bottom:40px}
+.addr span:nth-child(odd){font-weight:700;color:var(--ink)}
+.head h1{font-size:clamp(40px,5.6vw,64px);letter-spacing:-.02em;line-height:1.04}
+.head h1 em{font-style:normal;color:var(--redInk)}
 .lede{font-size:clamp(17px,1.6vw,20px);max-width:36rem;margin:20px 0 32px}
 .install{display:flex;align-items:center;gap:8px;background:var(--paper);border:2px solid var(--ink);border-radius:14px;padding:8px 8px 8px 16px;max-width:560px}
 .install code{flex:1;font-size:15px}
-.copy{border:1px solid var(--line);border-radius:8px;background:var(--soft);font-weight:600;min-height:40px;padding:0 16px;flex:none;transition:background-color .15s var(--ease),transform .15s var(--ease)}.copy:hover{background:var(--bg)}
+.copy{border:1px solid var(--line);border-radius:8px;background:var(--soft);font-weight:600;min-height:40px;padding:0 16px;flex:none;transition:background-color .15s var(--ease),transform .15s var(--ease)}.copy:hover{background:var(--slip)}
 .copy.primary{border-color:var(--accent);background:var(--accent);color:var(--onAccent)}.copy.primary:hover{background:color-mix(in srgb,var(--accent) 86%,#000)}
 .copy:active,.btn:active,.sb:active{transform:scale(.98)}
 .ctas{display:flex;gap:12px;flex-wrap:wrap;margin-top:16px}
 .btn{display:inline-flex;align-items:center;min-height:48px;padding:0 20px;border-radius:10px;border:1px solid var(--line);background:var(--paper);font-weight:600;text-decoration:none;transition:background-color .15s var(--ease),transform .15s var(--ease)}.btn:hover{background:var(--soft)}
-.globe{position:relative;aspect-ratio:1/1;max-height:640px;width:100%;border-radius:20px;overflow:hidden;background:radial-gradient(circle at 50% 38%,#fff4e2,#ead7be 70%)}
+.stampbox{position:relative;padding:8px 0 0}
+.stamp{position:relative;padding:14px;transform:rotate(2deg);filter:drop-shadow(0 3px 4px rgba(47,59,92,.28));
+  background:radial-gradient(circle,transparent 5px,#fffdf8 5.5px) -8px -8px/16px 16px}
+.stamp-in{background:#fffdf8;padding:8px 8px 0}
+.globe{position:relative;aspect-ratio:1/1;width:100%;overflow:hidden;background:radial-gradient(circle at 50% 38%,#fff4e2,#ead7be 70%)}
 .globe canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y}
-.globe .cap{position:absolute;left:16px;bottom:12px;font-size:13px;background:rgba(255,250,241,.85);color:#5b4a3a;border-radius:999px;padding:2px 12px}
-.globe .noscene{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:30px;color:#5b4a3a}
-@media(max-width:860px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.globe{max-height:420px}}
-@media(max-width:640px){.menu{display:inline-flex;align-items:center}.nav nav{display:none;order:9;width:100%;flex-direction:column;gap:4px;margin:0;padding-bottom:8px}.nav.open nav{display:flex}.nav nav a{padding:8px 0}}
-</style>
-<header class="nav"><div class="wrap">
-<a class="brand" href="#top"><span class="env" aria-hidden="true"></span><b>Village</b></a>
-<button class="menu" id="menu" aria-expanded="false" aria-controls="secnav">Menu</button>
-<nav aria-label="Sections" id="secnav"><a href="#learn">Who it's for</a><a href="#route">Route</a><a href="#counters">Counters</a><a href="#desk">Your desk</a><a href="#rails">Rails</a><a href="#start">Get started</a><a href="#faq">FAQ</a></nav>
-<a class="gh" href="https://github.com/everleepham/code-village-post">GitHub</a>
-</div></header>
+.globe .noscene{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:#5b4a3a;font-size:15px}
+.denom{display:flex;justify-content:space-between;align-items:baseline;padding:4px 4px 8px;color:#c8402f;font:600 15px 'Baloo 2',system-ui,sans-serif}
+.denom b{font-size:28px;line-height:1}
+.postmark{position:absolute;left:-96px;top:-8px;width:300px;height:140px;color:light-dark(#2f3b5c,#a9aecb);opacity:.55;transform:rotate(-12deg);pointer-events:none}
+.stampcap{margin:12px 0 0;text-align:center;font-size:13px;color:var(--mute)}
 
-<section class="band hero" id="top"><div class="wrap">
-<div>
-<h1>Your code, raised by a <em>village</em></h1>
-<p class="lede">For beginners and junior developers who want Claude's help on real code and want to understand it. A small post office of agents works one tiny step at a time, and each step waits on your desk as a letter until you have read it and stamped it.</p>
-<div class="install"><code id="cmd1">/plugin marketplace add everleepham/code-village-post</code><button class="copy primary" data-copy="cmd1">Copy</button></div>
-<div class="ctas"><a class="btn" href="https://github.com/everleepham/code-village-post">Read the source</a></div>
-</div>
-<div class="globe" id="globe" role="img" aria-label="A snow globe with an origami post office inside; paper cranes carry letters between seven counters.">
-<div class="cap">Drag to turn the globe</div>
-</div>
-</div></section>
+/* body of the letter */
+.sec{padding:72px 64px 0}
+.salute{font:600 24px 'Baloo 2',system-ui,sans-serif;margin:0 0 24px}
+.sec-h{margin-bottom:32px}
+.sec-h h2{font-size:clamp(30px,3.6vw,40px);letter-spacing:-.01em}
+.sec-h p{max-width:60ch;margin:12px 0 0;color:var(--mute)}
+.ps{color:var(--redInk);font-family:'Courier Prime',ui-monospace,monospace;font-weight:700;font-size:.62em;margin-right:12px;vertical-align:.18em}
+.slip{background:var(--slip);border:1px solid var(--hair);border-radius:16px}
 
-<style>
-.sec-h{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 32px;margin-bottom:32px}
-.sec-h h2{font-size:clamp(32px,4vw,44px);letter-spacing:-.01em}
-.sec-h p{max-width:52ch;margin:0;color:var(--mute)}
-.route{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;counter-reset:r}
-.route li{counter-increment:r;background:var(--paper);border:1px solid var(--hair);border-radius:16px;padding:20px;position:relative}
-.route li::before{content:counter(r,decimal-leading-zero);font:400 13px/1 'Courier Prime',ui-monospace,monospace;color:var(--mute);display:block;margin-bottom:12px}
-.route h3{font-size:20px;margin-bottom:8px}.route p{margin:0;font-size:15px}
-.gate{display:inline-block;margin-top:12px;font:700 13px 'Courier Prime',ui-monospace,monospace;color:var(--redInk);border:2px solid currentColor;border-radius:6px;padding:0 8px;transform:rotate(-2deg)}
-</style>
-<style>
-.learn .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
-.learn .item{background:var(--paper);border:1px solid var(--hair);border-radius:16px;padding:20px}
+.learn .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
+.learn .item{padding:20px}
 .learn .item h3{font-size:20px;margin-bottom:8px}.learn .item p{margin:0;font-size:15px}
 .learn .fit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:24px}
 .learn .fit div{border:2px dashed var(--line);border-radius:16px;padding:20px}
 .learn .fit h3{font-size:20px;margin-bottom:8px}.learn .fit ul{margin:0;padding-left:20px;font-size:15px}
-@media(max-width:760px){.learn .fit{grid-template-columns:minmax(0,1fr)}}
-</style>
-<section class="band learn" id="learn"><div class="wrap">
-<div class="sec-h"><h2>Use Claude, and learn while it works</h2><p>Most coding agents hand you a finished diff. Village is built for people who are still learning and want to come out of each task knowing more than they went in.</p></div>
-<div class="grid">
-<div class="item"><h3>Steps small enough to read</h3><p>Each step changes at most 100 lines of code, so you can read every line before you approve it, not skim a wall of changes.</p></div>
-<div class="item"><h3>Ask "why?" in your own language</h3><p>The explainer answers in the language you choose (English by default), from the actual diff: what changed, why this way, what was rejected and what could go wrong. Every question is saved so you can reread it later.</p></div>
-<div class="item"><h3>The habits seniors use</h3><p>You see the edge-case questions before any code, a test plan you approve, reviews of every step, a score against a rubric, and clean commit messages. That is the job, shown one step at a time.</p></div>
-<div class="item"><h3>A booklet to keep</h3><p>At the end you get a handover booklet with the architecture, a flow diagram, every decision and a short quiz, so you can explain the feature to someone else.</p></div>
-</div>
-<div class="fit">
-<div><h3>A good fit if you</h3><ul><li>are a student, a beginner or a junior developer;</li><li>work on an existing codebase and are afraid to break it;</li><li>want to review and understand code, not just accept it;</li><li>like being asked questions before anything is built.</li></ul></div>
-<div><h3>Probably not for you if you</h3><ul><li>want an agent that finishes a big task on its own in one go;</li><li>already review AI changes fluently and find gates slow;</li><li>need the fastest path, not the most explained one. Plain Claude Code is better there.</li></ul></div>
-</div>
-</div></section>
 
-<section class="band" id="route" style="background:var(--soft)"><div class="wrap">
-<div class="sec-h"><h2>The route</h2><p>Six phases, four kinds of gate. A gate is a hard stop: the team waits until you decide.</p></div>
-<ol class="route">
-<li><h3>Context</h3><p>Maps every repo you list: structure, conventions, tests, touch points. Records a test baseline so later failures can be told from old ones.</p></li>
-<li><h3>Interrogation</h3><p>A fixed checklist of nine edge-case groups, at most six questions a round, each with a suggested default. It keeps asking until nothing is vague.</p><span class="gate">GATE: UNDERSTOOD?</span></li>
-<li><h3>Plan</h3><p>Steps of at most 100 changed lines, and a test plan where every agreed rule has a test. Add or remove tests before anything is written.</p><span class="gate">GATE: PLAN</span></li>
-<li><h3>Steps</h3><p>Code one step, write the approved tests, run every touched suite, review the step and its effect on all earlier steps, commit.</p><span class="gate">GATE: EVERY STEP</span></li>
-<li><h3>Judging</h3><p>Seven criteria with a rubric. Anything under 9 starts an automatic patch round, at most two, then a short report with severities.</p></li>
-<li><h3>Handover &amp; merge</h3><p>A handover booklet with a flow diagram, every decision and a self-check quiz. Your final stamp merges into the feature branch, locally.</p><span class="gate">GATE: MERGE</span></li>
-</ol>
-</div></section>
+.route{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;counter-reset:r}
+.route li{counter-increment:r;padding:20px;position:relative}
+.route li::before{content:counter(r,decimal-leading-zero);font:400 13px/1 'Courier Prime',ui-monospace,monospace;color:var(--mute);display:block;margin-bottom:12px}
+.route h3{font-size:20px;margin-bottom:8px}.route p{margin:0;font-size:15px}
+.gate{display:inline-block;margin-top:12px;font:700 13px 'Courier Prime',ui-monospace,monospace;color:var(--redInk);border:2px solid currentColor;border-radius:6px;padding:0 8px;transform:rotate(-2deg)}
 
-<style>
-.counters{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
-.ctr{display:flex;gap:16px;align-items:flex-start;background:var(--paper);border:1px solid var(--hair);border-radius:16px;padding:20px}
+.counters{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
+.ctr{display:flex;flex-direction:column;gap:12px;padding:20px}
 .roof{flex:none;width:44px;height:44px;position:relative}
 .roof::before{content:'';position:absolute;left:0;right:0;top:0;height:22px;background:var(--c);clip-path:polygon(50% 0,100% 100%,0 100%)}
 .roof::after{content:'';position:absolute;left:6px;right:6px;bottom:0;height:22px;background:#fff6ea;border:2px solid var(--ink);border-top:0}
-.ctr h3{font-size:20px}.ctr h3 span{font:400 15px Nunito,sans-serif;color:var(--mute)}.ctr p{margin:4px 0 0;font-size:15px}
+.ctr h3{font-size:20px}.ctr h3 span{display:block;font:400 14px/1.4 Nunito,sans-serif;color:var(--mute)}.ctr p{margin:4px 0 0;font-size:15px}
 .ctr small{font:400 12px 'Courier Prime',ui-monospace,monospace;color:var(--mute)}
-</style>
-<section class="band" id="counters"><div class="wrap">
-<div class="sec-h"><h2>Seven counters</h2><p>Each agent has one job and only the tools it needs. The main session is the Postmaster: it delegates and keeps the records, and never edits code during a run.</p></div>
-<div class="counters" id="ctrs"></div>
-</div></section>
 
-<style>
-.desk .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center}
-.letter{position:relative;background:var(--paper);border:12px solid;border-image:repeating-linear-gradient(-45deg,#e8604f 0 12px,#fffaf1 12px 22px,#5b8bd9 22px 34px,#fffaf1 34px 44px) 12;padding:20px 24px;box-shadow:0 8px 24px rgba(47,59,92,.12)}
+.desk{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;align-items:center}
+.letter{position:relative;background:var(--paper);border:12px solid;border-image:repeating-linear-gradient(-45deg,#e8604f 0 12px,var(--paper) 12px 22px,#5b8bd9 22px 34px,var(--paper) 34px 44px) 12;padding:20px 24px;box-shadow:0 8px 24px rgba(47,59,92,.12);transform:rotate(-1deg)}
 .meta{font:400 13px 'Courier Prime',ui-monospace,monospace;color:var(--mute)}
-.post{position:absolute;right:16px;top:12px;width:60px;height:68px;background:#ffe1dc;outline:5px dotted var(--paper);outline-offset:-3px;display:grid;place-items:center;font:600 15px 'Baloo 2',system-ui,sans-serif;color:#2f3b5c;transform:rotate(4deg);text-align:center}
-.post small{display:block;font-size:10px;line-height:1}
+.mini{position:absolute;right:16px;top:12px;width:60px;height:68px;background:#ffe1dc;outline:5px dotted var(--paper);outline-offset:-3px;display:grid;place-items:center;font:600 15px 'Baloo 2',system-ui,sans-serif;color:#2f3b5c;transform:rotate(4deg);text-align:center}
+.mini small{display:block;font-size:10px;line-height:1}
 .letter h3{font-size:24px;margin:12px 80px 8px 0}
 .letter p{margin:0 0 8px;font-size:15px}
 .tags{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px}.tags span{border-radius:6px;padding:0 8px;font:400 13px/24px 'Courier Prime',ui-monospace,monospace;background:var(--soft)}
@@ -153,9 +121,121 @@ html{scroll-padding-top:72px}
 .points{margin:0;padding:0;list-style:none;display:grid;gap:16px}
 .points li{padding-left:32px;position:relative}.points li::before{content:'';position:absolute;left:0;top:6px;width:20px;height:14px;border:2px solid var(--ink);border-radius:2px;background:linear-gradient(155deg,transparent 48%,var(--ink) 49% 51%,transparent 52%),linear-gradient(25deg,transparent 48%,var(--ink) 49% 51%,transparent 52%)}
 .points b{font:600 20px 'Baloo 2',system-ui,sans-serif}
-@media(max-width:860px){.desk .wrap{grid-template-columns:minmax(0,1fr)}}
+
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+.card{padding:24px}
+.card h3{font-size:20px;margin-bottom:12px}
+.card ul{margin:0;padding-left:20px}.card li{margin-bottom:8px;font-size:15px}
+.scores{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;font-size:15px}
+.scores span:nth-child(even){font:400 15px 'Courier Prime',ui-monospace,monospace;color:var(--mute);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.cmd{padding:16px;display:flex;flex-direction:column;gap:8px}
+.cmd .row{display:flex;gap:8px;align-items:center}.cmd code{flex:1;font-size:15px}
+.cmd p{margin:0;font-size:15px;color:var(--mute)}
+.need{margin:24px 0 0;font-size:15px}
+
+/* the sign-off */
+.signoff{display:flex;align-items:center;gap:24px;padding:72px 64px 0}
+.signoff p{margin:0}
+.yours{font:600 24px 'Baloo 2',system-ui,sans-serif}
+.who{font-size:15px;color:var(--mute);max-width:44ch}
+.seal{flex:none;width:96px;height:96px;display:grid;place-items:center;color:#fbe3dc;font:600 44px/1 'Baloo 2',system-ui,sans-serif;transform:rotate(-8deg);
+  background:radial-gradient(circle at 38% 32%,#e8604f,#b8382a 62%,#9c2c20);
+  clip-path:polygon(50% 0,61% 6%,74% 4%,80% 15%,93% 20%,92% 33%,100% 44%,94% 56%,98% 69%,87% 76%,82% 89%,69% 90%,58% 99%,47% 93%,34% 98%,27% 87%,14% 84%,12% 71%,2% 62%,7% 50%,0 38%,10% 29%,10% 16%,23% 12%,31% 2%,41% 6%)}
+.seal span{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;border:2px solid #f6b7aa66}
+
+.agents{display:flex;flex-wrap:wrap;gap:8px}
+.agents a{display:inline-flex;align-items:center;min-height:36px;border:1px solid var(--line);border-radius:8px;padding:0 12px;text-decoration:none;font-weight:600;font-size:15px;background:var(--slip);transition:background-color .15s var(--ease)}.agents a:hover{background:var(--soft)}
+.faq{max-width:860px;padding-bottom:64px}
+.faq details{margin-bottom:8px;padding:0 20px;border-radius:12px}
+.faq summary{cursor:pointer;font:600 20px 'Baloo 2',system-ui,sans-serif;padding:16px 0;list-style:none}.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:'+';float:right;color:var(--mute)}.faq details[open] summary::after{content:'–'}
+.faq p{margin:0 0 16px;font-size:15px}
+footer{padding:32px max(3vw,20px) 48px;font-size:14px;color:var(--mute)}
+footer .wrap{max-width:1180px;margin:0 auto;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
+
+@media(max-width:960px){.head{grid-template-columns:minmax(0,1fr)}.stampbox{max-width:340px;margin:16px auto 0}.desk{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){
+  .post{padding:72px 8px 40px}.envelope{left:8px;right:8px;top:72px;height:200px}.envelope::before{height:56px}
+  .sheet{margin:24px 8px 0;border-width:10px}
+  .head,.sec,.signoff{padding-left:20px;padding-right:20px}.head{padding-top:32px}.sec{padding-top:56px}
+  .addr{margin-bottom:28px}.postmark{left:-40px;width:240px}
+  .learn .fit,.grid2{grid-template-columns:minmax(0,1fr)}.signoff{flex-wrap:wrap}}
 </style>
-<section class="band desk" id="desk" style="background:var(--soft)"><div class="wrap">
+</head>
+<body>
+
+<header class="nav"><div class="wrap">
+<a class="brand" href="#top"><span class="env" aria-hidden="true"></span><b>Village</b></a>
+<button class="menu" id="menu" aria-expanded="false" aria-controls="secnav">Menu</button>
+<nav aria-label="Sections" id="secnav"><a href="#learn">Who it's for</a><a href="#route">Route</a><a href="#counters">Counters</a><a href="#desk">Your desk</a><a href="#rails">Rails</a><a href="#start">Get started</a><a href="#faq">FAQ</a></nav>
+<a class="gh" href="https://github.com/everleepham/code-village-post">GitHub</a>
+</div></header>
+
+<main class="post" id="top">
+<div class="envelope" aria-hidden="true"></div>
+<article class="sheet">
+
+<header class="head">
+<div>
+<div class="addr"><span>FROM</span><span>The Village post office</span><span>TO</span><span>You, at your desk</span></div>
+<h1>Your code, raised by a <em>village</em></h1>
+<p class="lede">For beginners and junior developers who want Claude's help on real code and want to understand it. A small post office of agents works one tiny step at a time, and each step waits on your desk as a letter until you have read it and stamped it.</p>
+<div class="install"><code id="cmd1">/plugin marketplace add everleepham/code-village-post</code><button class="copy primary" data-copy="cmd1">Copy</button></div>
+<div class="ctas"><a class="btn" href="https://github.com/everleepham/code-village-post">Read the source</a></div>
+</div>
+<div class="stampbox">
+<div class="stamp"><div class="stamp-in">
+<div class="globe" id="globe" role="img" aria-label="A snow globe with an origami post office inside; paper cranes carry letters between seven counters."></div>
+<div class="denom"><span>Village post</span><b>7</b></div>
+</div></div>
+<svg class="postmark" viewBox="0 0 300 140" aria-hidden="true" fill="none" stroke="currentColor">
+<defs><path id="ring" d="M70 70m-48 0a48 48 0 1 1 96 0a48 48 0 1 1 -96 0"/></defs>
+<circle cx="70" cy="70" r="58" stroke-width="3"/><circle cx="70" cy="70" r="38" stroke-width="1.5"/>
+<text fill="currentColor" stroke="none" style="font:700 11.5px 'Courier Prime',monospace;letter-spacing:.06em"><textPath href="#ring">VILLAGE · POST OFFICE · OPEN SOURCE ·</textPath></text>
+<text x="70" y="68" text-anchor="middle" fill="currentColor" stroke="none" style="font:700 16px 'Courier Prime',monospace">MIT</text>
+<text x="70" y="84" text-anchor="middle" fill="currentColor" stroke="none" style="font:400 10px 'Courier Prime',monospace">LOCAL</text>
+<path d="M134 44q11-7 22 0t22 0t22 0t22 0t22 0t22 0t22 0M134 62q11-7 22 0t22 0t22 0t22 0t22 0t22 0t22 0M134 80q11-7 22 0t22 0t22 0t22 0t22 0t22 0t22 0M134 98q11-7 22 0t22 0t22 0t22 0t22 0t22 0t22 0" stroke-width="3" stroke-linecap="round"/>
+</svg>
+<p class="stampcap">Drag the stamp to turn the globe</p>
+</div>
+</header>
+
+<section class="sec learn" id="learn">
+<p class="salute">Dear developer,</p>
+<div class="sec-h"><h2>Use Claude, and learn while it works</h2><p>Most coding agents hand you a finished diff. Village is built for people who are still learning and want to come out of each task knowing more than they went in.</p></div>
+<div class="grid">
+<div class="item slip"><h3>Steps small enough to read</h3><p>Each step changes at most 100 lines of code, so you can read every line before you approve it, not skim a wall of changes.</p></div>
+<div class="item slip"><h3>Ask "why?" in your own language</h3><p>The explainer answers in the language you choose (English by default), from the actual diff: what changed, why this way, what was rejected and what could go wrong. Every question is saved so you can reread it later.</p></div>
+<div class="item slip"><h3>The habits seniors use</h3><p>You see the edge-case questions before any code, a test plan you approve, reviews of every step, a score against a rubric, and clean commit messages. That is the job, shown one step at a time.</p></div>
+<div class="item slip"><h3>A booklet to keep</h3><p>At the end you get a handover booklet with the architecture, a flow diagram, every decision and a short quiz, so you can explain the feature to someone else.</p></div>
+</div>
+<div class="fit">
+<div><h3>A good fit if you</h3><ul><li>are a student, a beginner or a junior developer;</li><li>work on an existing codebase and are afraid to break it;</li><li>want to review and understand code, not just accept it;</li><li>like being asked questions before anything is built.</li></ul></div>
+<div><h3>Probably not for you if you</h3><ul><li>want an agent that finishes a big task on its own in one go;</li><li>already review AI changes fluently and find gates slow;</li><li>need the fastest path, not the most explained one. Plain Claude Code is better there.</li></ul></div>
+</div>
+</section>
+
+<section class="sec" id="route">
+<div class="sec-h"><h2>The route</h2><p>Six phases, four kinds of gate. A gate is a hard stop: the team waits until you decide.</p></div>
+<ol class="route">
+<li class="slip"><h3>Context</h3><p>Maps every repo you list: structure, conventions, tests, touch points. Records a test baseline so later failures can be told from old ones.</p></li>
+<li class="slip"><h3>Interrogation</h3><p>A fixed checklist of nine edge-case groups, at most six questions a round, each with a suggested default. It keeps asking until nothing is vague.</p><span class="gate">GATE: UNDERSTOOD?</span></li>
+<li class="slip"><h3>Plan</h3><p>Steps of at most 100 changed lines, and a test plan where every agreed rule has a test. Add or remove tests before anything is written.</p><span class="gate">GATE: PLAN</span></li>
+<li class="slip"><h3>Steps</h3><p>Code one step, write the approved tests, run every touched suite, review the step and its effect on all earlier steps, commit.</p><span class="gate">GATE: EVERY STEP</span></li>
+<li class="slip"><h3>Judging</h3><p>Seven criteria with a rubric. Anything under 9 starts an automatic patch round, at most two, then a short report with severities.</p></li>
+<li class="slip"><h3>Handover &amp; merge</h3><p>A handover booklet with a flow diagram, every decision and a self-check quiz. Your final stamp merges into the feature branch, locally.</p><span class="gate">GATE: MERGE</span></li>
+</ol>
+</section>
+
+<section class="sec" id="counters">
+<div class="sec-h"><h2>Seven counters</h2><p>Each agent has one job and only the tools it needs. The main session is the Postmaster: it delegates and keeps the records, and never edits code during a run.</p></div>
+<div class="counters" id="ctrs"></div>
+</section>
+
+<section class="sec" id="desk">
+<div class="desk">
 <div>
 <div class="sec-h" style="margin-bottom:24px"><h2>Your desk</h2></div>
 <ul class="points">
@@ -168,7 +248,7 @@ html{scroll-padding-top:72px}
 </div>
 <article class="letter" aria-label="Example letter">
 <div class="meta">FROM: Coder → Tester → Reviewer</div><div class="meta">TO: You · your desk</div>
-<div class="post" aria-hidden="true"><div><small>LETTER</small>3/6</div></div>
+<div class="mini" aria-hidden="true"><div><small>LETTER</small>3/6</div></div>
 <h3>Add an idempotency key to POST /refunds</h3>
 <p><b>What:</b> reject duplicate refunds using an Idempotency-Key header kept for 24 hours.<br><b>Why:</b> covers "client retries after a timeout", agreed in question 7.</p>
 <div class="tags"><span>payment-service</span><span>+48 −6</span><span>tests 12/12</span><span>review: 1 minor</span></div>
@@ -176,21 +256,13 @@ html{scroll-padding-top:72px}
 <div class="ink" id="ink" aria-hidden="true"></div>
 <p class="meta" style="margin:12px 0 0">Example letter · try the stamps</p>
 </article>
-</div></section>
+</div>
+</section>
 
-<style>
-.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px)}
-.card{background:var(--paper);border:1px solid var(--hair);border-radius:16px;padding:24px}
-.card h3{font-size:20px;margin-bottom:12px}
-.card ul{margin:0;padding-left:20px}.card li{margin-bottom:8px;font-size:15px}
-.scores{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;font-size:15px}
-.scores span:nth-child(even){font:400 15px 'Courier Prime',ui-monospace,monospace;color:var(--mute);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
-</style>
-<section class="band" id="rails"><div class="wrap">
+<section class="sec" id="rails">
 <div class="sec-h"><h2>Rails, not promises</h2><p>The important limits are enforced by a hook before every command and file write, so they hold even when an agent forgets.</p></div>
 <div class="grid2">
-<div class="card"><h3>Enforced</h3><ul>
+<div class="card slip"><h3>Enforced</h3><ul>
 <li>Creating or merging pull and merge requests is always blocked.</li>
 <li>Push, rebase, amend, resets, deleting branches or tags, and merging into protected branches need your explicit OK, or are blocked outright.</li>
 <li>Agents write only into repos you mark <code>write</code>; repos marked <code>read</code> can be read, never changed.</li>
@@ -198,32 +270,26 @@ html{scroll-padding-top:72px}
 <li>During a run the Postmaster cannot edit code; it has to delegate.</li>
 <li>Merge conflicts stop the run and come to you.</li>
 </ul></div>
-<div class="card"><h3>Seven criteria, threshold 9</h3><div class="scores">
+<div class="card slip"><h3>Seven criteria, threshold 9</h3><div class="scores">
 <span>Fit to the brief</span><span>1–10</span><span>Security</span><span>1–10</span><span>Readability</span><span>1–10</span><span>Reusability and extensibility</span><span>1–10</span>
 <span>Clear, simple flow</span><span>1–10</span><span>Practicality</span><span>1–10</span><span>No collateral damage, against a test baseline</span><span>0–10</span></div>
 <p style="font-size:15px;margin:16px 0 0">Under 9 anywhere starts an automatic patch round. Lessons from your change requests and the reviewers' findings are kept, so the same mistake is not repeated next step or next task.</p></div>
 </div>
-</div></section>
+</section>
 
-<style>
-.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
-.cmd{background:var(--paper);border:1px solid var(--hair);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:8px}
-.cmd .row{display:flex;gap:8px;align-items:center}.cmd code{flex:1;font-size:15px}
-.cmd p{margin:0;font-size:15px;color:var(--mute)}
-.need{margin-top:24px;font-size:15px}
-</style>
-<section class="band" id="start" style="background:var(--soft)"><div class="wrap">
+<section class="sec" id="start">
 <div class="sec-h"><h2>Get started</h2><p>Needs Claude Code and Python 3.10+. Type these in Claude Code, one at a time.</p></div>
 <div class="steps" id="cmds"></div>
 <p class="need">Want to try it first on something small? <a href="https://github.com/everleepham/code-village-post/tree/main/examples/refund-demo">examples/refund-demo</a> is a tiny Python service with a ready task, and <a href="https://github.com/everleepham/code-village-post/blob/main/docs/TESTING.md">docs/TESTING.md</a> walks through every gate.</p>
-</div></section>
+</section>
 
-<style>
-.agents{display:flex;flex-wrap:wrap;gap:8px}
-.agents a{display:inline-flex;align-items:center;min-height:36px;border:1px solid var(--line);border-radius:8px;padding:0 12px;text-decoration:none;font-weight:600;font-size:15px;background:var(--paper);transition:background-color .15s var(--ease)}.agents a:hover{background:var(--soft)}
-</style>
-<section class="band" id="for-agents"><div class="wrap">
-<div class="sec-h"><h2>For agents</h2><p>Plain files an assistant can read to understand or extend the plugin.</p></div>
+<div class="signoff">
+<div class="seal" aria-hidden="true"><span>V</span></div>
+<div><p class="yours">Yours, the Village</p><p class="who">Context, Planner, Coder, Tester, Reviewer, Evaluator, Explainer, and the cat on the roof</p></div>
+</div>
+
+<section class="sec" id="for-agents">
+<div class="sec-h"><h2><span class="ps">P.S.</span>For agents</h2><p>Plain files an assistant can read to understand or extend the plugin.</p></div>
 <div class="agents">
 <a href="https://github.com/everleepham/code-village-post/blob/main/README.md">README.md</a>
 <a href="https://github.com/everleepham/code-village-post/blob/main/skills/start/SKILL.md">The Postmaster's route</a>
@@ -233,30 +299,24 @@ html{scroll-padding-top:72px}
 <a href="https://github.com/everleepham/code-village-post/blob/main/templates/state-schema.md">state.json schema</a>
 <a href="https://github.com/everleepham/code-village-post/blob/main/ui/README.md">Dashboard API</a>
 </div>
-</div></section>
+</section>
 
-<style>
-.faq{max-width:860px}
-.faq details{background:var(--paper);border:1px solid var(--hair);border-radius:12px;padding:0 20px;margin-bottom:8px}
-.faq summary{cursor:pointer;font:600 20px 'Baloo 2',system-ui,sans-serif;padding:16px 0;list-style:none}.faq summary::-webkit-details-marker{display:none}
-.faq summary::after{content:'+';float:right;color:var(--mute)}.faq details[open] summary::after{content:'–'}
-.faq p{margin:0 0 16px;font-size:15px}
-footer{padding:32px max(5vw,20px);border-top:1px solid var(--hair);font-size:14px;color:var(--mute)}
-footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
-</style>
-<section class="band" id="faq" style="background:var(--soft)"><div class="wrap">
-<div class="sec-h"><h2>Questions</h2></div>
+<section class="sec" id="faq">
+<div class="sec-h"><h2><span class="ps">P.P.S.</span>Questions</h2></div>
 <div class="faq">
-<details><summary>I am new to programming. Is this too advanced for me?</summary><p>It is made for you. You do need to know how to open a terminal, use git at a basic level and run Claude Code. Everything else is explained as it happens: the questions show you what to think about before coding, each letter explains its change, and the help desk answers any question about it. Start with the small demo project in <code>examples/refund-demo</code>.</p></details>
-<details><summary>Does it push code or open pull requests?</summary><p>No. Pull and merge requests are blocked outright. Push and history rewrites need your explicit OK each time, or can be blocked completely in the project config. The final merge happens on your machine, into the feature branch you chose.</p></details>
-<details><summary>Is it made for new projects or existing ones?</summary><p>Existing codebases first. The context agent learns your conventions, the planner asks how your code should behave at the edges, and the "no collateral damage" score checks every user of what changed against a baseline taken before the first step.</p></details>
-<details><summary>Can one task span several repositories?</summary><p>Yes. List the repos in <code>.code-village/project.json</code> and mark each one write or read. Agents read all of them, change only the write ones, and use the same branch names across them.</p></details>
-<details><summary>Which languages does it know?</summary><p>Any language works. Go and Python have extra checklists for the coder, tester and reviewer, and the quality tool runs <code>gofmt</code>, <code>go vet</code>, <code>staticcheck</code>, <code>gosec</code>, <code>ruff</code>, <code>bandit</code> or <code>mypy</code> when they are installed.</p></details>
-<details><summary>What does it cost?</summary><p>The plugin is free and open source. It runs on your own Claude Code subscription or API usage. A gated run uses several agents per step, so on plans with usage limits keep tasks small; agents write their full reports to files and return short summaries to save context.</p></details>
-<details><summary>Does any data leave my machine?</summary><p>The plugin adds no service of its own. Records stay in <code>.code-village/</code> in your repo, excluded from git. The dashboard hub listens on 127.0.0.1 only and requires a private token. Code reaches Claude the same way it does in any Claude Code session.</p></details>
-<details><summary>Do I have to use the dashboard?</summary><p>No. Every gate also works in the chat, and the dashboard can be closed at any time. When it is open you can stamp letters, answer interrogation rounds and ask questions there.</p></details>
+<details class="slip"><summary>I am new to programming. Is this too advanced for me?</summary><p>It is made for you. You do need to know how to open a terminal, use git at a basic level and run Claude Code. Everything else is explained as it happens: the questions show you what to think about before coding, each letter explains its change, and the help desk answers any question about it. Start with the small demo project in <code>examples/refund-demo</code>.</p></details>
+<details class="slip"><summary>Does it push code or open pull requests?</summary><p>No. Pull and merge requests are blocked outright. Push and history rewrites need your explicit OK each time, or can be blocked completely in the project config. The final merge happens on your machine, into the feature branch you chose.</p></details>
+<details class="slip"><summary>Is it made for new projects or existing ones?</summary><p>Existing codebases first. The context agent learns your conventions, the planner asks how your code should behave at the edges, and the "no collateral damage" score checks every user of what changed against a baseline taken before the first step.</p></details>
+<details class="slip"><summary>Can one task span several repositories?</summary><p>Yes. List the repos in <code>.code-village/project.json</code> and mark each one write or read. Agents read all of them, change only the write ones, and use the same branch names across them.</p></details>
+<details class="slip"><summary>Which languages does it know?</summary><p>Any language works. Go and Python have extra checklists for the coder, tester and reviewer, and the quality tool runs <code>gofmt</code>, <code>go vet</code>, <code>staticcheck</code>, <code>gosec</code>, <code>ruff</code>, <code>bandit</code> or <code>mypy</code> when they are installed.</p></details>
+<details class="slip"><summary>What does it cost?</summary><p>The plugin is free and open source. It runs on your own Claude Code subscription or API usage. A gated run uses several agents per step, so on plans with usage limits keep tasks small; agents write their full reports to files and return short summaries to save context.</p></details>
+<details class="slip"><summary>Does any data leave my machine?</summary><p>The plugin adds no service of its own. Records stay in <code>.code-village/</code> in your repo, excluded from git. The dashboard hub listens on 127.0.0.1 only and requires a private token. Code reaches Claude the same way it does in any Claude Code session.</p></details>
+<details class="slip"><summary>Do I have to use the dashboard?</summary><p>No. Every gate also works in the chat, and the dashboard can be closed at any time. When it is open you can stamp letters, answer interrogation rounds and ask questions there.</p></details>
 </div>
-</div></section>
+</section>
+
+</article>
+</main>
 
 <footer><div class="wrap"><span>Village · MIT licensed · Python standard library only · nothing is pushed without you</span><a href="https://github.com/everleepham/code-village-post">github.com/everleepham/code-village-post</a></div></footer>
 
@@ -271,11 +331,11 @@ const AG=[['Sorting','Context','#8fb8e8','Reads the task and maps every listed r
 ['Proofreading','Reviewer','#ffb38a','Reviews the step, then all steps together, with a secret scan and linters.','reads'],
 ['Judging','Evaluator','#f2c14e','Scores seven criteria and writes the report when a score stays under 9.','reads'],
 ['Help desk','Explainer','#f79cc0','Answers you in your language and writes the handover booklet.','reads']];
-$('ctrs').innerHTML=AG.map(([n,a,c,r,w],i)=>`<div class="ctr"><span class="roof" style="--c:${c}" aria-hidden="true"></span><div><small>0${i+1} · ${w}</small><h3>${a} <span>· ${n}</span></h3><p>${r}</p></div></div>`).join('');
+$('ctrs').innerHTML=AG.map(([n,a,c,r,w],i)=>`<div class="ctr slip"><span class="roof" style="--c:${c}" aria-hidden="true"></span><div><small>0${i+1} · ${w}</small><h3>${a} <span>${n}</span></h3><p>${r}</p></div></div>`).join('');
 const CMDS=[['/plugin marketplace add everleepham/code-village-post','Add the marketplace'],['/plugin install village@code-village-post','Install the plugin, then run /reload-plugins'],
 ['/village:init','Once per project: repos, read or write access, test commands, branches'],['/village:dashboard','Open the shelf of snow globes in your browser'],
 ['/village:start TASK.md','Send the first letter, answer the questions, stamp each step'],['/village:ask why SetNX and not Postgres?','Ask the help desk anything, any time']];
-$('cmds').innerHTML=CMDS.map(([c,p],i)=>`<div class="cmd"><div class="row"><code id="c${i}">${c.replace(/</g,'&lt;')}</code><button class="copy" data-copy="c${i}">Copy</button></div><p>${p}</p></div>`).join('');
+$('cmds').innerHTML=CMDS.map(([c,p],i)=>`<div class="cmd slip"><div class="row"><code id="c${i}">${c.replace(/</g,'&lt;')}</code><button class="copy" data-copy="c${i}">Copy</button></div><p>${p}</p></div>`).join('');
 document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',async()=>{const t=$(b.dataset.copy).textContent;
   try{await navigator.clipboard.writeText(t);b.textContent='Copied'}catch(e){const r=document.createRange();r.selectNodeContents($(b.dataset.copy));const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Selected'}
   setTimeout(()=>b.textContent='Copy',1600)}));
