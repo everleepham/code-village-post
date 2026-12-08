@@ -8,6 +8,7 @@ import json
 import os
 import shutil
 import socket
+import subprocess
 import sys
 import tempfile
 import threading
@@ -52,6 +53,7 @@ class DashboardE2E(unittest.TestCase):
                        "agents": {"coder": {"status": "working", "note": "step 3"}, "explainer": {"status": "idle"}}}, f)
         with open(os.path.join(rec, "plan.md"), "w") as f:
             f.write("# Plan\n\n| ID | Scenario |\n|---|---|\n| T1 | empty key |\n")
+        cls.make_code_map()
         cls.hub.register(cls.root)
         try:
             cls.pw = sync_playwright().start()
@@ -59,6 +61,36 @@ class DashboardE2E(unittest.TestCase):
         except Exception as exc:  # pragma: no cover - no browser build available
             cls.server.shutdown()
             raise unittest.SkipTest(f"no Chromium for Playwright: {exc}")
+
+    @classmethod
+    def make_code_map(cls):
+        """A git repo with one changed file, one new file, and a map of two tasks."""
+        def git(*args):
+            subprocess.run(["git", "-C", cls.root, "-c", "user.name=t", "-c", "user.email=t@t", *args], check=True, capture_output=True)
+        git("init", "-q", "-b", "main")
+        os.makedirs(os.path.join(cls.root, "src"))
+        with open(os.path.join(cls.root, "src", "service.py"), "w") as f:
+            f.write("def refund(order):\n    return order\n")
+        with open(os.path.join(cls.root, ".gitignore"), "w") as f:
+            f.write(".code-village/\n")
+        git("add", "-A")
+        git("commit", "-qm", "init")
+        with open(os.path.join(cls.root, "src", "service.py"), "w") as f:
+            f.write("def refund(order, key):\n    return order\n")
+        with open(os.path.join(cls.root, "src", "keys.py"), "w") as f:
+            f.write("STORE = {}\n")
+        tool = [sys.executable, os.path.join(ROOT, "tools", "map.py"), "--dir", cls.root]
+        for args in (["begin-task", "refund-emails"],
+                     ["node", "svc", "--label", "Refund service", "--kind", "module", "--repo", "payment-service", "--files", "src/service.py", "--why", "Runs a refund", "--existing"],
+                     ["node", "db", "--label", "Refunds table", "--kind", "db", "--why", "Stores refunds", "--existing"],
+                     ["edge", "svc", "db", "--label", "writes", "--existing"], ["layout"],
+                     ["node", "mail", "--label", "Refund emails", "--kind", "module", "--why", "Emails the customer"],
+                     ["edge", "svc", "mail", "--label", "notifies"],
+                     ["begin-task", "idempotent-refunds"],
+                     ["node", "keys", "--label", "Idempotency keys", "--kind", "module", "--repo", "payment-service", "--files", "src/keys.py", "--why", "Refund once per key"],
+                     ["edge", "svc", "keys", "--label", "checks"], ["changed", "svc"],
+                     ["node", "store", "--label", "Key store", "--kind", "db", "--planned", "--why", "Keeps keys"], ["layout"]):
+            subprocess.run(tool + args, check=True, capture_output=True)
 
     @classmethod
     def tearDownClass(cls):
@@ -155,6 +187,44 @@ class DashboardE2E(unittest.TestCase):
         page, errors = self.open_page()
         page.click("#links >> text=Plan & tests")
         page.wait_for_selector("#modal.open >> text=empty key")
+        self.assertEqual(errors, [])
+
+    def test_code_map_shows_nodes_code_and_a_foldable_legend(self):
+        page, errors = self.open_page()
+        page.evaluate("localStorage.removeItem('village-legend')")
+        page.click("#mapBtn")
+        page.wait_for_selector("#mapView:not([hidden]) .mv-node")
+        self.assertEqual(page.locator(".mv-node").count(), 5)
+        # the first pick is the new node of the current task, shown as a diff of a new file
+        page.wait_for_selector("#mvName >> text=Idempotency keys")
+        page.wait_for_selector("#mvSrc .add >> text=STORE = {}")
+        # legend lists the tasks, folds, and stays folded after a reload
+        rows = page.locator("#mvRows .mv-lg").all_inner_texts()
+        self.assertEqual(rows[:3], ["Existing code", "refund-emails", "idempotent-refunds (now)"])
+        page.click("#mvLegend summary")
+        self.assertFalse(page.locator("#mvRows").is_visible())
+        page.wait_for_function("localStorage.getItem('village-legend') === 'closed'")
+        page.reload()
+        page.wait_for_selector("#rooms .room")
+        page.click("#mapBtn")
+        page.wait_for_selector(".mv-node")
+        self.assertFalse(page.locator("#mvRows").is_visible())
+        page.click("#mvLegend summary")
+        self.assertTrue(page.locator("#mvRows").is_visible())
+        # a changed node opens on its diff; File shows the whole file
+        page.click('.mv-node[data-id="svc"]')
+        page.wait_for_selector("#mvSrc .del >> text=def refund(order):")
+        page.click("#mvFile")
+        page.wait_for_selector("#mvSrc div:not(.add):not(.del) >> text=def refund(order, key):")
+        # an existing, unchanged node has no diff; a planned one has no code yet
+        page.click('.mv-node[data-id="db"]')
+        page.wait_for_selector("#mvSrc >> text=No files recorded")
+        page.click('.mv-node[data-id="store"]')
+        page.wait_for_selector("#mvSrc >> text=planned for a later step")
+        page.click("#mvTask")
+        self.assertEqual(page.locator("#mvTask").get_attribute("aria-pressed"), "true")
+        page.keyboard.press("Escape")
+        self.assertTrue(page.locator("#mapView").is_hidden())
         self.assertEqual(errors, [])
 
 
