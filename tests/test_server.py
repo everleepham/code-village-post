@@ -41,7 +41,8 @@ class HubTestCase(unittest.TestCase):
         cls.write(cls.project, "state.json", {"version": 1, "active": True, "phase": "step", "step": {"current": 2, "total": 4},
                                               "agents": {"coder": {"status": "working", "note": "step 2"}}})
         with open(os.path.join(cls.project, ".code-village", "qa-log.md"), "w", encoding="utf-8") as f:
-            f.write("# Q&A log\n\n## 2026-12-06T16:00Z · step · step 1\n**Hỏi:** Tại sao?\n**Trả lời:** Vì vậy.\n")
+            f.write("# Q&A log\n\n## 2026-12-06T16:00Z · step · step 1\n**Hỏi:** Tại sao?\n**Trả lời:** Vì vậy.\n"
+                    "\n## 2026-12-07T09:00Z · step · step 2\n**Q:** Why a key?\n**A:** So a retry refunds once.\n")
 
     @classmethod
     def tearDownClass(cls):
@@ -86,7 +87,9 @@ class HubTests(HubTestCase):
         status, detail = self.raw("GET", f"/api/projects/{reg['id']}")
         self.assertEqual(status, 200)
         self.assertEqual(detail["state"]["step"]["current"], 2)
-        self.assertEqual(detail["qa"][0]["q"], "Tại sao?")
+        self.assertEqual(detail["qa"][0]["q"], "Tại sao?")  # old markers still read
+        self.assertEqual(detail["qa"][1], {"when": "2026-12-07T09:00Z · step · step 2", "q": "Why a key?", "a": "So a retry refunds once."})
+        self.assertEqual(detail["explain_language"], "English")  # default when project.json has no language
         projects = self.raw("GET", "/api/projects")[1]["projects"]
         self.assertTrue(any(p["id"] == reg["id"] for p in projects))
 

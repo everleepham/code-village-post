@@ -1,51 +1,51 @@
-# Bàn giao: <task>
+# Handover: <task>
 
-> Viết bằng tiếng Việt. Giữ nguyên tên hàm, đường dẫn, lệnh và thuật ngữ kỹ thuật bằng tiếng Anh.
+> Write in the project's explanation language (`language.explain`, English by default) and translate these headings into it. Keep function names, paths, commands and technical terms in their original form.
 
-## 1. Tóm tắt trong 5 dòng
-Bài toán là gì, đã làm gì, kết quả ra sao, điểm số, còn rủi ro gì.
+## 1. Summary in 5 lines
+The problem, what was done, the result, the scores, the remaining risks.
 
-## 2. Bối cảnh
-- Đề bài gốc (tóm tắt) và các quy tắc đã chốt (R1..Rn) cùng edge case (E1..En).
-- Những gì nằm ngoài phạm vi.
+## 2. Context
+- The original brief (short) and the agreed rules (R1..Rn) and edge cases (E1..En).
+- What is out of scope.
 
-## 3. Kiến trúc phần thay đổi
-- Các repo, package và file chính đã chạm vào, vai trò của từng phần.
-- Sơ đồ luồng (Mermaid):
+## 3. Architecture of the change
+- The repos, packages and main files touched, and the role of each.
+- Flow diagram (Mermaid), from the code map:
 
 ```mermaid
 flowchart LR
   A[Request] --> B[Handler] --> C[Service] --> D[(Store)]
 ```
 
-## 4. Từng bước đã làm
-| Bước | Làm gì | Vì sao | Commit |
+## 4. Step by step
+| Step | What | Why | Commit |
 |---|---|---|---|
 
-## 5. Các quyết định quan trọng
-| Quyết định | Phương án bị loại | Lý do |
+## 5. Key decisions
+| Decision | Rejected alternative | Reason |
 |---|---|---|
 
-## 6. Cách chạy và kiểm thử
-- Lệnh build, lệnh test cho từng repo.
-- Các test quan trọng và chúng bảo vệ điều gì.
+## 6. How to run and test
+- Build and test commands for each repo.
+- The important tests and what they protect.
 
-## 7. Điểm đánh giá
-| Tiêu chí | Điểm | Ghi chú |
+## 7. Scores
+| Criterion | Score | Notes |
 |---|---|---|
-Kèm báo cáo vấn đề (nếu có) với mức độ nghiêm trọng.
+Plus the problem report (if any) with severities.
 
-## 8. Rủi ro còn lại và việc nên làm tiếp
+## 8. Remaining risks and next steps
 - ...
 
-## 9. Tự kiểm tra (5 câu)
+## 9. Self-check (5 questions)
 1. ...
 2. ...
 3. ...
 4. ...
 5. ...
 
-<details><summary>Đáp án</summary>
+<details><summary>Answers</summary>
 
 1. ...
 

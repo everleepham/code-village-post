@@ -73,11 +73,19 @@ def parse_qa_log(text: str, limit: int = 30) -> List[Dict[str, str]]:
         if not block.startswith("## "):
             continue
         head, _, body = block.partition("\n")
-        q = re.search(r"\*\*Hỏi:\*\*\s*(.*?)(?=\n\*\*Trả lời:\*\*|\Z)", body, re.S)
-        a = re.search(r"\*\*Trả lời:\*\*\s*(.*)", body, re.S)
+        # fixed markers whatever the explanation language; logs from 0.6 and earlier used Hỏi / Trả lời
+        q = re.search(r"\*\*(?:Q|Hỏi):\*\*\s*(.*?)(?=\n\*\*(?:A|Trả lời):\*\*|\Z)", body, re.S)
+        a = re.search(r"\*\*(?:A|Trả lời):\*\*\s*(.*)", body, re.S)
         if q:
             entries.append({"when": head[3:].strip(), "q": q.group(1).strip(), "a": (a.group(1).strip() if a else "")})
     return entries[-limit:]
+
+
+def explain_language(project: dict) -> str:
+    """The language the explainer answers in: language.explain in project.json, English by default."""
+    lang = project.get("language") if isinstance(project, dict) else None
+    value = lang.get("explain") if isinstance(lang, dict) else None
+    return str(value).strip()[:40] if isinstance(value, str) and value.strip() else "English"
 
 
 class Hub:
@@ -150,6 +158,7 @@ class Hub:
             "summary": self.summary(pid, root),
             "state": state,
             "repos": [{"name": r.get("name"), "access": r.get("access")} for r in project.get("repos", []) if isinstance(r, dict)],
+            "explain_language": explain_language(project),
             "gate": gate,
             "qa": parse_qa_log(_read_text(os.path.join(rec, "qa-log.md")) or ""),
             "step_cards": cards,

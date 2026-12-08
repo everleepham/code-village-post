@@ -77,7 +77,7 @@ The single source of truth for where a run stands. The Postmaster (the `/village
 | `report.md` | evaluator | problem report when the score stays below the threshold |
 | `map.json` | context, planner, coder (through `tools/map.py`) | the code map: components, links, which task added or changed them; grows across tasks |
 | `baseline.md` | tester | test results of every repo before the first step |
-| `HANDOVER.md` | explainer | the handover booklet (Vietnamese) |
+| `HANDOVER.md` | explainer | the handover booklet (in the explanation language) |
 | `reports/step-NN/*.md` | coder, tester, reviewer | full reports of each attempt; agents return only a summary to the Postmaster |
 | `rules.md` | the human | team rules every agent reads (more files can be listed in `rules_files`) |
 | `lessons.md` | Postmaster | lessons learned from change requests, reverts, review findings and scores; every agent reads it |
