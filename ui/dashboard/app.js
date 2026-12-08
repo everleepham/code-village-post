@@ -25,7 +25,7 @@ const AGENTS = [
   {key:'tester',    n:'04', name:'Weighing',     agent:'Tester',    color:'#7fd9bf', role:'Writes the approved tests and runs every touched repo’s suite.'},
   {key:'reviewer',  n:'05', name:'Proofreading', agent:'Reviewer',  color:'#ffb38a', role:'Reviews step N, then steps 1..N together, and runs the quality tool.'},
   {key:'evaluator', n:'06', name:'Judging',      agent:'Evaluator', color:'#f2c14e', role:'Scores seven criteria, including no collateral damage (0–10); under 9 triggers up to two patch rounds.'},
-  {key:'explainer', n:'07', name:'Help desk',    agent:'Explainer', color:'#f79cc0', role:'Answers your questions in Vietnamese and writes the handover booklet.'},
+  {key:'explainer', n:'07', name:'Help desk',    agent:'Explainer', color:'#f79cc0', role:'Answers your questions in your language and writes the handover booklet.'},
   {key:'you',       n:'★', name:'Your desk', agent:'You',      color:'#ffd25e', role:'Every letter stops here for your stamp.'},
 ];
 const ST = {done:['DONE','#1f8a5c'], idle:['IDLE','#6b6f86'], working:['WORKING','#d6406f'], waiting:['WAITING','#b07d00'],
@@ -84,11 +84,11 @@ $('side').innerHTML = `<div class="card" id="counter" hidden><button class="x" i
 </article>
 
 <div class="card">
-<div class="eb">HELP DESK · EXPLAINER · TIẾNG VIỆT</div>
-<div id="chat" lang="vi" style="margin-top:8px"></div>
-<form class="ask" id="askF"><label for="askI" style="position:absolute;left:-9999px">Ask a question</label><input id="askI" lang="vi" placeholder="Hỏi về lá thư này…" disabled><button id="askB" disabled>Ask</button></form>
+<div class="eb">HELP DESK · EXPLAINER · <span id="explainLang">ENGLISH</span></div>
+<div id="chat" style="margin-top:8px"></div>
+<form class="ask" id="askF"><label for="askI" style="position:absolute;left:-9999px">Ask a question</label><input id="askI" placeholder="Ask about this letter…" disabled><button id="askB" disabled>Ask</button></form>
 <div class="small" id="askHint">Questions open while a letter is on your desk. Otherwise use /village:ask in Claude Code.</div>
-<details id="older" hidden style="margin-top:8px"><summary class="small">Earlier questions</summary><div id="olderList" lang="vi"></div></details>
+<details id="older" hidden style="margin-top:8px"><summary class="small">Earlier questions</summary><div id="olderList"></div></details>
 </div>
 
 <div class="card" id="scoreCard" hidden><div class="eb">JUDGING</div><div class="score" id="scores"></div><div id="reportLink" style="margin-top:8px"></div></div>
@@ -209,10 +209,23 @@ const stampIt = async (g, choice, btn) => {
   } catch (e) { toast(e.message); }
 };
 
+/* explanation language from project.json: a name ("Tiếng Việt") or a code ("vi"); English by default */
+const LANG_CODES = {english:'en', vietnamese:'vi', 'tiếng việt':'vi', french:'fr', 'français':'fr', spanish:'es', 'español':'es', german:'de', deutsch:'de',
+  italian:'it', portuguese:'pt', 'português':'pt', japanese:'ja', '日本語':'ja', chinese:'zh', '中文':'zh', korean:'ko', '한국어':'ko', thai:'th', indonesian:'id', russian:'ru', dutch:'nl', polish:'pl', turkish:'tr', arabic:'ar', hindi:'hi'};
+const langInfo = value => {
+  const v = String(value || 'English').trim();
+  if (/^[a-z]{2,3}(-[a-z0-9]{2,8})*$/i.test(v)) {
+    let name = v; try { name = new Intl.DisplayNames([v], {type: 'language'}).of(v) || v; } catch (e) {}
+    return {code: v, name};
+  }
+  return {code: LANG_CODES[v.toLowerCase()] || '', name: v};
+};
 const drawChat = (g, qa) => {
-  const c = $('chat'), msgs = g ? g.chat : [];
+  const c = $('chat'), msgs = g ? g.chat : [], lang = langInfo(detail && detail.explain_language);
+  $('explainLang').textContent = lang.name.toUpperCase();
+  ['chat', 'askI', 'olderList'].forEach(id => { if (lang.code) $(id).setAttribute('lang', lang.code); else $(id).removeAttribute('lang'); });
   c.innerHTML = msgs.length ? msgs.map(m => `<div class="msg ${m.role === 'me' ? 'me' : 'bot'}">${m.role === 'me' ? esc(m.text) : md(m.text)}</div>`).join('')
-    : `<p class="quiet">${g ? 'Ask anything about this letter. The explainer answers in Vietnamese.' : 'No open letter.'}</p>`;
+    : `<p class="quiet">${g ? `Ask anything about this letter. The explainer answers in ${esc(lang.name)}.` : 'No open letter.'}</p>`;
   const can = !!g; $('askI').disabled = $('askB').disabled = !can; $('askHint').hidden = can;
   $('older').hidden = !qa.length;
   $('olderList').innerHTML = qa.slice().reverse().map(e => `<div class="msg me">${esc(e.q)}</div><div class="msg bot">${md(e.a)}</div>`).join('');

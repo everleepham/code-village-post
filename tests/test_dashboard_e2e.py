@@ -189,6 +189,22 @@ class DashboardE2E(unittest.TestCase):
         page.wait_for_selector("#modal.open >> text=empty key")
         self.assertEqual(errors, [])
 
+    def test_help_desk_follows_the_explanation_language(self):
+        page, errors = self.open_page()
+        page.wait_for_selector("#explainLang >> text=ENGLISH")
+        path = os.path.join(self.root, ".code-village", "project.json")
+        with open(path) as f:
+            original = f.read()
+        self.addCleanup(lambda: open(path, "w").write(original))
+        project = json.loads(original)
+        for value, label, code in (("vi", "TIẾNG VIỆT", "vi"), ("Français", "FRANÇAIS", "fr"), ("Klingon", "KLINGON", None)):
+            project["language"] = {"work": "en", "explain": value}
+            with open(path, "w") as f:
+                json.dump(project, f)
+            page.wait_for_selector(f"#explainLang >> text={label}", timeout=8000)
+            self.assertEqual(page.locator("#chat").get_attribute("lang"), code)
+        self.assertEqual(errors, [])
+
     def test_code_map_shows_nodes_code_and_a_foldable_legend(self):
         page, errors = self.open_page()
         page.evaluate("localStorage.removeItem('village-legend')")
