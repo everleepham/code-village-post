@@ -1,5 +1,7 @@
 # Village
 
+*It takes a village to write good code.*
+
 A Claude Code plugin for **beginners and junior developers** who want Claude's help on real code *and* want to understand what it is doing.
 
 A small post office of agents takes your task, asks about edge cases until it understands, then codes, tests, reviews and commits **one small step at a time**. After each step it waits for your approval, and you can ask *how* and *why* at any point. At the end a judge scores the work, a handover booklet explains it, and your approval merges it into your feature branch. It never pushes.
