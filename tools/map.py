@@ -167,7 +167,9 @@ def _force_layout(nodes: List[dict], edges: List[dict]) -> None:
             pos[i][0] += dx / d * min(d, temp); pos[i][1] += dy / d * min(d, temp)
         temp = max(2.0, temp * 0.97)
     xs = [p[0] for p in pos.values()]; ys = [p[1] for p in pos.values()]
-    sx = 900 / max(1.0, max(xs) - min(xs)); sy = 600 / max(1.0, max(ys) - min(ys))
+    # small maps stay compact so they are readable without zooming; big ones cap at 900 x 600
+    width, height = min(900.0, max(360.0, 260 * math.sqrt(n))), min(600.0, max(240.0, 170 * math.sqrt(n)))
+    sx = width / max(1.0, max(xs) - min(xs)); sy = height / max(1.0, max(ys) - min(ys))
     placed: List[Tuple[float, float]] = []
     for nd in sorted(nodes, key=lambda x: x["id"]):
         x = 100 + (pos[nd["id"]][0] - min(xs)) * sx
