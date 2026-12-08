@@ -11,7 +11,7 @@
 /* The whole site is one big airmail letter lying on its opened envelope.
    The snow globe is the postage stamp, the sections are the body of the letter,
    it is signed with a wax seal, and the last sections are its P.S. notes. */
-:root{color-scheme:light dark;
+:root{color-scheme:light;
   --desk:light-dark(#eadcc4,#141a2c);--paper:light-dark(#fffaf1,#232a46);--slip:light-dark(#f7eedd,#2b3355);--soft:light-dark(#efe1c9,#30385a);
   --ink:light-dark(#2f3b5c,#f3ecdf);--mute:light-dark(#62667d,#c4c3d4);--red:#e8604f;--redInk:light-dark(#c8402f,#ff8a7a);--blue:#5b8bd9;
   --line:light-dark(#2f3b5c33,#f3ecdf33);--hair:light-dark(#2f3b5c1a,#f3ecdf1f);--accent:light-dark(#c8402f,#ff8a7a);--onAccent:light-dark(#fff,#1b2034);
@@ -34,6 +34,8 @@ html{scroll-padding-top:72px}
 .env{width:30px;height:21px;background:#fff;border:2px solid var(--ink);border-radius:3px;position:relative;overflow:hidden;flex:none}.env::after{content:'';position:absolute;left:3px;top:-11px;width:20px;height:20px;border:2px solid var(--ink);transform:rotate(45deg);background:#ffe1dc}
 .nav nav{display:flex;gap:20px;flex-wrap:wrap;margin-left:auto;font-weight:600;font-size:15px}.nav nav a{text-decoration:none;transition:color .15s var(--ease)}.nav nav a:hover{color:var(--redInk)}
 .menu{display:none;margin-left:auto;min-height:36px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--paper);font-weight:600}
+:root[data-theme=dark]{color-scheme:dark}
+.theme{display:inline-flex;align-items:center;justify-content:center;min-height:36px;min-width:36px;border:1px solid var(--line);border-radius:10px;background:var(--paper);font-size:16px;transition:background-color .15s var(--ease)}.theme:hover{background:var(--soft)}
 .gh{display:inline-flex;align-items:center;min-height:36px;border:1px solid var(--line);border-radius:10px;padding:0 16px;text-decoration:none;font-weight:600;background:var(--paper);transition:background-color .15s var(--ease)}.gh:hover{background:var(--soft)}
 @media(max-width:640px){.menu{display:inline-flex;align-items:center}.nav nav{display:none;order:9;width:100%;flex-direction:column;gap:4px;margin:0;padding-bottom:8px}.nav.open nav{display:flex}.nav nav a{padding:8px 0}}
 
@@ -191,6 +193,7 @@ pre.md-src .del{background:color-mix(in srgb,#e8604f 16%,transparent)}pre.md-src
   .addr{margin-bottom:28px}.postmark{left:-40px;width:240px}
   .learn .fit,.grid2{grid-template-columns:minmax(0,1fr)}.signoff{flex-wrap:wrap}}
 </style>
+<script>try{if(localStorage.getItem("village-theme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}</script>
 </head>
 <body>
 
@@ -198,6 +201,7 @@ pre.md-src .del{background:color-mix(in srgb,#e8604f 16%,transparent)}pre.md-src
 <a class="brand" href="#top"><span class="env" aria-hidden="true"></span><b>Village</b></a>
 <button class="menu" id="menu" aria-expanded="false" aria-controls="secnav">Menu</button>
 <nav aria-label="Sections" id="secnav"><a href="#learn">Who it's for</a><a href="#map">Code map</a><a href="#route">Route</a><a href="#counters">Counters</a><a href="#desk">Your desk</a><a href="#rails">Rails</a><a href="#start">Get started</a><a href="#faq">FAQ</a></nav>
+<button class="theme" id="theme" aria-pressed="false" aria-label="Dark mode" title="Dark mode">☾</button>
 <a class="gh" href="https://github.com/everleepham/code-village-post">GitHub</a>
 </div></header>
 
@@ -491,6 +495,12 @@ pick('refund-svc');
 const centre=()=>{const m=document.querySelector('.md-map');if(m.scrollWidth>m.clientWidth)m.scrollLeft=(m.scrollWidth-m.clientWidth)/2};
 centre();addEventListener('resize',centre);
 })();
+</script>
+<script>
+/* light by default, like paper; the moon button switches to dark and remembers it */
+(()=>{const b=document.getElementById('theme'),root=document.documentElement;
+const show=()=>{const d=root.dataset.theme==='dark';b.textContent=d?'☀':'☾';b.setAttribute('aria-pressed',String(d));b.setAttribute('aria-label',d?'Light mode':'Dark mode');b.title=b.getAttribute('aria-label')};
+b.onclick=()=>{if(root.dataset.theme==='dark')delete root.dataset.theme;else root.dataset.theme='dark';try{localStorage.setItem('village-theme',root.dataset.theme||'light')}catch(e){}show()};show()})();
 </script>
 </body>
 </html>
