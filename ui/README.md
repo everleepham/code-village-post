@@ -9,7 +9,6 @@ Two views of the same post office, served by the hub (`server/hub.py`):
 | `dashboard/map.js` + `map.css` | The **code map** split screen, shared by both views: code and diff on one side, the component network from `map.json` on the other. |
 | `dashboard/app.js` + `app.css` | Everything both views share: hub API calls, the letter and its stamps (including the QUESTIONS form), the help desk, records, the route, scores, notifications and polling. A view only draws the scene, through the hooks documented at the top of `app.js`. |
 | `dashboard/vendor/three.min.js` | Three.js r128 (MIT, see `three.LICENSE`), bundled so the page works offline. |
-| `mockup/index.html` | The original static paper design with sample data. |
 
 The token arrives once in the link (`?t=…`), is kept in `sessionStorage` for the tab, and is removed from the address bar. All API calls carry it as `X-Village-Token`. The hub serves only the files listed in its `STATIC` table.
 
