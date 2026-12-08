@@ -44,9 +44,9 @@ The map lives in `.code-village/map.json` and is edited only through `tools/map.
 |---|---|---|---|
 | Context | `context`, `explainer` | Maps every listed repo: structure, conventions, tests, touch points, risks. The explainer turns it into a **codebase tour** in your language: what the parts do and how a request flows through them today | |
 | Interrogation | `planner` | Walks a fixed [edge-case checklist](../templates/edge-case-checklist.md), at most 6 questions a round, each with a suggested default, until nothing is vague | **G1** "Is this exactly what you want?" |
-| Plan | `planner` | Steps of at most 100 changed lines each, plus a test plan that covers every rule and edge case | **G2** approve, or add/remove tests and reshape steps |
+| Plan | `planner` | Two real approaches compared side by side (how each works, what it is good at, what it costs) and a recommendation; then steps of at most 100 changed lines each, plus a test plan that covers every rule and edge case | **G2** approve, pick the other approach, or add/remove tests and reshape steps |
 | Steps 1..N | `coder` → `tester` → `reviewer` | Code one step; write the approved tests and run every touched repo's suite; review step N and its interaction with steps 1..N-1; fix loops; commit | **G3** after every step: approve, request changes, revert, or ask |
-| Judging | `evaluator` | Scores 7 criteria from 0 to 10 with a [rubric](../templates/rubric.md). Any score under 9 triggers an automatic patch round (code → test → review), at most 2; then a short report with severities | |
+| Judging | `evaluator` | A **report card**: 7 criteria scored 0 to 10 with a [rubric](../templates/rubric.md), built on the evidence the step reviews and tests already produced, each with a plain sentence on what it means for you. Any score under 9 starts an automatic patch round (code → test → review), at most 2, and every patch comes to you as a **PATCH** letter before it can reach the merge; then a short report with severities | **G3-P** after every patch |
 | Handover | `explainer` | `HANDOVER.md` in your explanation language: architecture, flow diagram, each step and why, decisions, how to run, risks, a self-check quiz | |
 | Merge | Postmaster | Approving merges `agent/<task>` into your feature branch with `--no-ff` | **G4** Merge = approve |
 
@@ -61,7 +61,7 @@ Scoring criteria: fit to the brief, security, readability, reusability and exten
 | `coder` | code only | Implements one step under the line limit; never writes tests, never commits |
 | `tester` | tests only | Implements the approved test rows and runs the regression suites |
 | `reviewer` | no | Reviews step N, then steps 1..N together, for bugs, security holes and drift |
-| `evaluator` | no | Scores against the rubric; writes the problem report when needed |
+| `evaluator` | no | Writes the report card from the existing evidence; writes the problem report when needed |
 | `explainer` | no | Answers your questions in your language, grounded in the diff; writes the handover |
 
 The main session acts as the **Postmaster**: it delegates, keeps the records in `.code-village/`, commits approved steps and runs the gates. It never edits code itself during a run.

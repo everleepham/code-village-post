@@ -5,6 +5,8 @@ Village follows [Semantic Versioning](https://semver.org/). Before 1.0, a minor 
 ## 0.7.0 — 2026-12-08
 
 ### Added
+- **Patch letters**: every automatic patch round after Judging now comes to you as a PATCH letter (gate G3-P) before it can reach the merge.
+- **Two approaches at the plan gate**: the planner compares two real approaches with their trade-offs and recommends one; you can pick the other.
 - **Light mode** for plans with usage limits: `"mode": "light"` in `project.json`, or `/village:start <task> --light`. Every question and gate stays; tests, reviews, patch rounds and the handover cost less.
 - **Codebase tour**: before the understanding gate, the explainer explains in plain words how the parts the task touches work today. It opens from Records on the dashboard.
 - **Plain-language guide** (`templates/plain-language.md`) for everything the human reads: the point first, short sentences, a **New words** box, everyday comparisons. Step cards start with **In short** and **Where this fits**.
@@ -12,6 +14,7 @@ Village follows [Semantic Versioning](https://semver.org/). Before 1.0, a minor 
 - A start-up warning when Python 3.10+ is missing, and a Python check in `/village:init` and `/village:status`.
 
 ### Changed
+- The evaluator writes a **report card** from the evidence the step reviews and tests already produced (no second quality-tool run), with a plain sentence per score.
 - Every scoring criterion uses a 0–10 scale; the threshold stays 9.
 - The Q&A log uses `**Q:**` / `**A:**` markers in every language (old logs still load).
 - If Python is too old or the guard cannot load, the guard now asks before every command and file change instead of doing nothing.
