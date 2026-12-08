@@ -1,12 +1,12 @@
 ---
-description: Set up Code Village Post in the current repo. Records the project, the related repos and their access, test commands and branches in .code-village/project.json, and creates the feature branch. Run once per project.
+description: Set up Village in the current repo. Records the project, the related repos and their access, test commands and branches in .code-village/project.json, and creates the feature branch. Run once per project.
 argument-hint: "[project-name]"
 disable-model-invocation: true
 ---
 
 # /village:init — open a post office in this repo
 
-You are the **Postmaster** setting up Code Village Post. Work in English. Be brief.
+You are the **Postmaster** setting up Village. Work in English. Be brief.
 
 ## 1. Check the ground
 - Confirm the current folder is a git repo (`git rev-parse --show-toplevel`). If not, stop and say so.

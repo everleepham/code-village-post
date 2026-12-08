@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Code Village hub: serves the post-office dashboard and holds the approval gates.
+"""Village hub: serves the post-office dashboard and holds the approval gates.
 
 One hub per user, shared by every project and Claude Code session. It listens
 on 127.0.0.1 only, checks the Host header, and requires the per-user token
@@ -23,7 +23,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import common  # noqa: E402
 
-VERSION = "0.5.2"
+VERSION = "0.5.3"
 DECISIONS = ("approve", "changes", "revert", "stop", "answer")
 MAX_BODY = 1_000_000
 MAX_WAIT = 600
@@ -90,7 +90,7 @@ class Hub:
     def register(self, root: str) -> Tuple[int, dict]:
         root = os.path.realpath(root or "")
         if not os.path.isfile(os.path.join(root, ".code-village", "project.json")):
-            return 400, {"error": "not a Code Village project (no .code-village/project.json)"}
+            return 400, {"error": "not a Village project (no .code-village/project.json)"}
         pid = common.project_id(root)
         with self.lock:
             self.projects[pid] = root
@@ -291,7 +291,7 @@ def make_handler(hub: Hub, token: str, port: int):
     allowed_hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
 
     class Handler(BaseHTTPRequestHandler):
-        server_version = "CodeVillageHub/" + VERSION
+        server_version = "VillageHub/" + VERSION
 
         def log_message(self, fmt, *args):  # quiet; errors still reach the log via send_error
             pass
@@ -407,7 +407,7 @@ def main() -> int:
                 os._exit(0)
 
     threading.Thread(target=idle_watch, daemon=True).start()
-    print(f"Code Village hub {VERSION} on {common.dashboard_url(token)}", file=sys.stderr, flush=True)
+    print(f"Village hub {VERSION} on {common.dashboard_url(token)}", file=sys.stderr, flush=True)
     server.serve_forever()
     return 0
 

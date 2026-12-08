@@ -1,4 +1,4 @@
-/* Code Village Post dashboard: shared logic for both views.
+/* Village dashboard: shared logic for both views.
  *
  * The page defines window.VillageScene before loading this file. The scene
  * draws the post office (paper SVG or 3D snow globes); this file does
@@ -121,7 +121,7 @@ const drawTabs = () => {
   $('tabs').querySelectorAll('[data-id]').forEach(b => b.onclick = () => select(b.dataset.id));
   const open = projects.filter(p => p.gate_open).length;
   $('appr').textContent = `Letters for you · ${open}`; $('appr').classList.toggle('on', open > 0);
-  document.title = (open ? `(${open}) ` : '') + 'Code Village Post';
+  document.title = (open ? `(${open}) ` : '') + 'Village';
 };
 
 const drawEmpty = () => {

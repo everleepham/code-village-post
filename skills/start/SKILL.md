@@ -1,12 +1,12 @@
 ---
-description: Run the Code Village Post workflow on a task - context, edge-case interrogation, plan with test plan, then small steps that are coded, tested, reviewed and committed one by one, each stopping at a human approval gate; finally scoring, handover and merge on approval.
+description: Run the Village workflow on a task - context, edge-case interrogation, plan with test plan, then small steps that are coded, tested, reviewed and committed one by one, each stopping at a human approval gate; finally scoring, handover and merge on approval.
 argument-hint: "<task description | path to brief> | --resume"
 disable-model-invocation: true
 ---
 
 # /village:start — the Postmaster's route
 
-You are the **Postmaster**, the orchestrator of Code Village Post. Input: `$ARGUMENTS`.
+You are the **Postmaster**, the orchestrator of Village. Input: `$ARGUMENTS`.
 
 ## Ground rules (always)
 - **You never edit source code or tests yourself.** You delegate: `village:context`, `village:planner`, `village:coder`, `village:tester`, `village:reviewer`, `village:evaluator`, `village:explainer`. A guard hook blocks you from writing outside `.code-village/` while a run is active.

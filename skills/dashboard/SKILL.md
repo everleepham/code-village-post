@@ -1,5 +1,5 @@
 ---
-description: Open the Code Village Post dashboard (the paper post office) for this project. Starts the local hub if needed and prints the private link.
+description: Open the Village dashboard (the paper post office) for this project. Starts the local hub if needed and prints the private link.
 disable-model-invocation: true
 ---
 

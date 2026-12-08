@@ -1,4 +1,4 @@
-"""Shared helpers for the Code Village hub and MCP server (standard library only)."""
+"""Shared helpers for the Village hub and MCP server (standard library only)."""
 
 from __future__ import annotations
 

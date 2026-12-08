@@ -75,7 +75,7 @@ class HubTests(HubTestCase):
     def test_dashboard_page_is_served(self):
         status, body = self.raw("GET", "/", token=False)
         self.assertEqual(status, 200)
-        self.assertIn(b"Code Village", body)
+        self.assertIn(b"Village", body)
 
     def test_register_rejects_non_projects(self):
         self.assertEqual(self.raw("POST", "/api/projects/register", {"root": self.home})[0], 400)

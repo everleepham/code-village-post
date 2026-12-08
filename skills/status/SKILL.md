@@ -1,5 +1,5 @@
 ---
-description: Show where the Code Village team is - current phase, step, open gate, agent states and recent activity - from .code-village/state.json.
+description: Show where the Village team is - current phase, step, open gate, agent states and recent activity - from .code-village/state.json.
 disable-model-invocation: true
 ---
 

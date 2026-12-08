@@ -1,4 +1,4 @@
-"""Code Village Post guard: PreToolUse checks for git safety and write scope."""
+"""Village guard: PreToolUse checks for git safety and write scope."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ def evaluate(event: dict, project_dir: Optional[str] = None, branch_of=git_rules
     cwd = event.get("cwd") or os.getcwd()
     village = config.load(cwd, project_dir)
     if village is None:
-        return None  # not a Code Village project: stay out of the way
+        return None  # not a Village project: stay out of the way
 
     findings: List[Finding] = []
     if tool in FILE_TOOLS:
@@ -49,12 +49,12 @@ def decide(findings: List[Finding], restricted_mode: str) -> Optional[dict]:
         reasons = denied + restricted
         decision = "deny"
         hard = [f for f in findings if not f.fixable]
-        text = "Code Village guard blocked this: " + "; ".join(dict.fromkeys(reasons)) + "."
+        text = "Village guard blocked this: " + "; ".join(dict.fromkeys(reasons)) + "."
         if hard:
             text += " Do not retry another way. If the human explicitly wants it, tell them what to run themselves." 
     else:
         decision = "ask"
-        text = ("Code Village guard: " + "; ".join(dict.fromkeys(restricted)) +
+        text = ("Village guard: " + "; ".join(dict.fromkeys(restricted)) +
                 ". This needs the human's explicit OK.")
     return {
         "hookSpecificOutput": {

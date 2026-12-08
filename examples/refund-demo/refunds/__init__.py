@@ -1,4 +1,4 @@
-"""A tiny refund service used to try Code Village Post."""
+"""A tiny refund service used to try Village."""
 
 from .service import Refund, RefundError, RefundService
 

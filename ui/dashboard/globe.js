@@ -1,4 +1,4 @@
-/* Snow-globe view scene for the Code Village Post dashboard (see app.js for the hooks).
+/* Snow-globe view scene for the Village dashboard (see app.js for the hooks).
  * A walnut shelf holds one snow globe per project; inside each, an origami post office:
  * seven counters around a central post office with your desk in front. Paper cranes
  * carry letters between counters; your stamp lands on the envelope in 3D.

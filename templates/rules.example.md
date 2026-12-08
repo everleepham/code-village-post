@@ -1,6 +1,6 @@
 # Project rules
 
-Every Code Village agent reads this file before it starts. Write the conventions your team actually enforces in review, one line each. Delete the sections you do not need. These rules win over the agents' defaults (but never over the safety rails).
+Every Village agent reads this file before it starts. Write the conventions your team actually enforces in review, one line each. Delete the sections you do not need. These rules win over the agents' defaults (but never over the safety rails).
 
 ## Code style and structure
 - <e.g. Handlers stay thin: parse, call a service, map errors. Business logic lives in `internal/service`.>

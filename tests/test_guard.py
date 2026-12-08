@@ -1,4 +1,4 @@
-"""Tests for the Code Village guard hooks. Run: python3 -m unittest discover -s tests"""
+"""Tests for the Village guard hooks. Run: python3 -m unittest discover -s tests"""
 
 import json
 import os

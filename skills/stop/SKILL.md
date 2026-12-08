@@ -1,5 +1,5 @@
 ---
-description: Pause or abandon the current Code Village run. Keeps every record, branch and commit, closes the open gate, and lets the main session edit code again. Resume later with /village:start --resume.
+description: Pause or abandon the current Village run. Keeps every record, branch and commit, closes the open gate, and lets the main session edit code again. Resume later with /village:start --resume.
 argument-hint: "[reason]"
 disable-model-invocation: true
 ---
