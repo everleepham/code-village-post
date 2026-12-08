@@ -6,6 +6,10 @@ The details behind the [README](../README.md).
 
 On Claude Code 2.1.275 or later you can also install in one step: `/plugin install village --marketplace everleepham/code-village-post`. The guard hook and the dashboard need Python 3.10+ (`python3`, or `python` on Windows).
 
+## Written for beginners
+
+Everything you read follows one [plain-language guide](../templates/plain-language.md): the point first, short sentences, real names and values, a **New words** box for each technical term, and an everyday comparison for each new idea. You learn the codebase as you go: the tour before you approve the understanding, a **Where this fits** line on every step card, and the handover at the end.
+
 ## The dashboard
 
 ![The shelf of snow globes](shelf.png)
@@ -36,7 +40,7 @@ The map lives in `.code-village/map.json` and is edited only through `tools/map.
 
 | Phase | Who | What happens | Gate |
 |---|---|---|---|
-| Context | `context` | Maps every listed repo: structure, conventions, tests, touch points, risks | |
+| Context | `context`, `explainer` | Maps every listed repo: structure, conventions, tests, touch points, risks. The explainer turns it into a **codebase tour** in your language: what the parts do and how a request flows through them today | |
 | Interrogation | `planner` | Walks a fixed [edge-case checklist](../templates/edge-case-checklist.md), at most 6 questions a round, each with a suggested default, until nothing is vague | **G1** "Is this exactly what you want?" |
 | Plan | `planner` | Steps of at most 100 changed lines each, plus a test plan that covers every rule and edge case | **G2** approve, or add/remove tests and reshape steps |
 | Steps 1..N | `coder` → `tester` → `reviewer` | Code one step; write the approved tests and run every touched repo's suite; review step N and its interaction with steps 1..N-1; fix loops; commit | **G3** after every step: approve, request changes, revert, or ask |
@@ -91,7 +95,7 @@ Outside Village projects the hook stays silent.
 
 ## Records
 
-Everything lives in `.code-village/` in the main repo, which `/village:init` excludes from git locally: the brief, the context report, every interrogation round, the understanding summary, the plan, the code map (`map.json`), one card per step, evaluations, the report, `HANDOVER.md`, `qa-log.md` (every question you asked) and `decisions.md` (every gate decision). `state.json` ([schema](../templates/state-schema.md)) is what the dashboard reads.
+Everything lives in `.code-village/` in the main repo, which `/village:init` excludes from git locally: the brief, the context report, the codebase tour (`tour.md`), every interrogation round, the understanding summary, the plan, the code map (`map.json`), one card per step, evaluations, the report, `HANDOVER.md`, `qa-log.md` (every question you asked) and `decisions.md` (every gate decision). `state.json` ([schema](../templates/state-schema.md)) is what the dashboard reads.
 
 ## Running the hub by hand
 

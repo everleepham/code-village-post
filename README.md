@@ -2,7 +2,7 @@
 
 *Your code, raised by a village.* · [Website](https://everleepham.github.io/code-village-post/)
 
-A Claude Code plugin for **beginners and junior developers** who want Claude's help on real code *and* want to understand what it is doing.
+A Claude Code plugin for **beginners and junior developers** who want to finish a real task on an existing codebase *and* come out understanding it: what Claude did, why, and how that part of the codebase works.
 
 A small post office of agents takes your task, asks about edge cases until it understands, then codes, tests, reviews and commits **one small step at a time**. After each step it waits for your approval, and you can ask *how* and *why* at any point. At the end a judge scores the work, a handover booklet explains it, and your approval merges it into your feature branch. It never pushes.
 
@@ -33,7 +33,7 @@ Explanations (answers to your questions and the handover) are in English by defa
 
 ## How a task runs
 
-1. **Context**: reads every listed repo and draws a map of the parts the task touches.
+1. **Context**: reads every listed repo, draws a map of the parts the task touches, and gives you a plain-language tour of how they work today.
 2. **Questions**: the planner asks about edge cases until nothing is vague. *You approve.*
 3. **Plan**: steps of at most 100 lines, plus a test plan. *You approve, add or remove tests.*
 4. **Steps**: code → tests → review → commit, one step at a time. *You approve, return, revert or ask.*
