@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Code Village MCP server (stdio, JSON-RPC 2.0, standard library only).
+"""Village MCP server (stdio, JSON-RPC 2.0, standard library only).
 
 Gives the Postmaster five tools to run approval gates on the dashboard:
 dashboard_url, gate_open, gate_wait, gate_answer and gate_close. The hub is
@@ -20,7 +20,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import common  # noqa: E402
 
-SERVER_INFO = {"name": "village-post", "version": "0.5.2"}
+SERVER_INFO = {"name": "village-post", "version": "0.5.3"}
 DEFAULT_PROTOCOL = "2025-06-18"
 
 CHOICES = {"type": "array", "items": {"type": "string", "enum": ["approve", "changes", "revert", "stop"]}}
@@ -37,7 +37,7 @@ QUESTION = {
 TOOLS = [
     {
         "name": "dashboard_url",
-        "description": "Start the Code Village dashboard if needed, register this project, and return the URL to show the human. Call once at the start of a run.",
+        "description": "Start the Village dashboard if needed, register this project, and return the URL to show the human. Call once at the start of a run.",
         "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
     },
     {
@@ -103,7 +103,7 @@ def project_root() -> str:
 
 def _hub() -> None:
     if not common.ensure_hub():
-        raise RuntimeError("the Code Village hub did not start; see ~/.code-village/hub.log. Run this gate in the chat instead.")
+        raise RuntimeError("the Village hub did not start; see ~/.code-village/hub.log. Run this gate in the chat instead.")
 
 
 def tool_dashboard_url(_args: dict) -> Any:
@@ -175,7 +175,7 @@ def handle(message: dict) -> Any:
             "protocolVersion": requested,
             "capabilities": {"tools": {"listChanged": False}},
             "serverInfo": SERVER_INFO,
-            "instructions": "Code Village Post gates. Use only when running /village:start.",
+            "instructions": "Village gates. Use only when running /village:start.",
         }
     elif method == "ping":
         result = {}

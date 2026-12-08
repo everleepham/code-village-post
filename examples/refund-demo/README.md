@@ -1,6 +1,6 @@
 # refund-demo
 
-A tiny Python service to try Code Village Post on. Copy it out of the plugin repo first, so it is its own git repository:
+A tiny Python service to try Village on. Copy it out of the plugin repo first, so it is its own git repository:
 
 ```bash
 cp -r examples/refund-demo ~/refund-demo && cd ~/refund-demo

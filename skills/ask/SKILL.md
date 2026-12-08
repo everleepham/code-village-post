@@ -1,5 +1,5 @@
 ---
-description: Ask the Code Village explainer a question about what the agents did and why. Answers in Vietnamese, grounded in the diff and records, and saves the Q&A to .code-village/qa-log.md.
+description: Ask the Village explainer a question about what the agents did and why. Answers in Vietnamese, grounded in the diff and records, and saves the Q&A to .code-village/qa-log.md.
 argument-hint: "<your question>"
 disable-model-invocation: true
 ---

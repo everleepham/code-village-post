@@ -1,4 +1,4 @@
-# Code Village Post
+# Village
 
 A Claude Code plugin for **beginners and junior developers** who want Claude's help on real code *and* want to understand what it is doing, so they learn while it works.
 
@@ -99,7 +99,7 @@ The plugin is installed once per user, so any repo can open its own post office.
 
 ## Safety rails (enforced by a hook, not just asked for)
 
-The [guard hook](hooks/guard.py) runs before every Bash and file-writing tool call in a Code Village project:
+The [guard hook](hooks/guard.py) runs before every Bash and file-writing tool call in a Village project:
 
 - **Always blocked:** creating or merging pull/merge requests (`gh pr create`, `glab mr create`, the PR APIs).
 - **Needs your OK** (or blocked, with `"git": {"restricted_mode": "deny"}`): `git push`, rebase, amend, `reset` to a commit, deleting or force-moving branches and tags, `clean -f`, discarding changes, dropping stashes, and merging into a protected branch.
@@ -107,7 +107,7 @@ The [guard hook](hooks/guard.py) runs before every Bash and file-writing tool ca
 - **Commit messages** follow Conventional Commits, `<type>(<scope>): <summary>` (for example `feat(refunds): reject duplicate refunds`); other subjects are refused and the agent rewrites them. Turn it off with `"git": {"commit_convention": "none"}` if your team uses another convention.
 - Merge conflicts stop the run and are reported to you, never resolved silently.
 
-Outside Code Village projects the hook stays silent.
+Outside Village projects the hook stays silent.
 
 ## Records
 

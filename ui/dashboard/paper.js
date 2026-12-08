@@ -1,4 +1,4 @@
-/* Paper view scene for the Code Village Post dashboard (see app.js for the hooks). */
+/* Paper view scene for the Village dashboard (see app.js for the hooks). */
 (() => {
 const $ = id => document.getElementById(id);
 const RW = 172, RH = 175;

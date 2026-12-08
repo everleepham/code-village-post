@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""PreToolUse hook entry point for Code Village Post.
+"""PreToolUse hook entry point for Village.
 
 Reads the hook event from stdin and prints a permission decision as JSON when
-a rule applies. Prints nothing (no opinion) outside Code Village projects.
+a rule applies. Prints nothing (no opinion) outside Village projects.
 """
 
 import json

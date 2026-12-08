@@ -1,4 +1,4 @@
-"""Load the Code Village project config and run state for the guard hooks.
+"""Load the Village project config and run state for the guard hooks.
 
 The guard is active only when the project has `.code-village/project.json`.
 Everything here uses the standard library so the hook runs on any machine
