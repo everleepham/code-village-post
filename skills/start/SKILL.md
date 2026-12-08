@@ -1,6 +1,6 @@
 ---
 description: Run the Village workflow on a task - context, edge-case interrogation, plan with test plan, then small steps that are coded, tested, reviewed and committed one by one, each stopping at a human approval gate; finally scoring, handover and merge on approval.
-argument-hint: "<task description | path to brief> | --resume"
+argument-hint: "<task description | path to brief> [--light | --full] | --resume"
 disable-model-invocation: true
 ---
 
@@ -19,7 +19,23 @@ You are the **Postmaster**, the orchestrator of Village. Input: `$ARGUMENTS`.
 - **Context budget.** Pass agents file paths, not file contents. Give every agent a `REPORT_PATH` (below) so it writes its full report to disk and returns only a short summary; keep only that summary. Re-read a record only when you need it for a gate card. After each approved step, write a 3–5 line `progress` note into `state.json` (what is done, what is next, open concerns) so a resume or `/compact` loses nothing. Every 3 approved steps, remind the human in one line that `/compact` is safe now.
 - **Report paths:** context → `.code-village/context.md`; understanding → `.code-village/understanding.md`; codebase tour → `.code-village/tour.md`; plan → `.code-village/plan.md`; coder/tester/reviewer for step N, attempt k → `.code-village/reports/step-NN/<agent>-<k>.md` (patches: `reports/patch-<r>/…`); evaluator → `.code-village/evaluation-<round>.md` and `report.md`; handover → `.code-village/HANDOVER.md`.
 - **Rules and lessons.** Every agent reads `rules_files` and `.code-village/lessons.md` itself; you do not paste them. You maintain `lessons.md` (see "Lessons" below).
-- Read limits from `project.json` → `limits` (defaults: `max_lines_per_step` 100, `max_fix_attempts` 3, `max_patch_rounds` 2, `score_threshold` 9).
+- Read the mode (see "Modes" below) and the limits from `project.json` → `limits` (defaults: `max_lines_per_step` 100, `max_fix_attempts` 3, `max_patch_rounds` 2, `score_threshold` 9).
+
+## Modes: full and light
+The mode comes from `--light` or `--full` in `$ARGUMENTS` (for this run only), else `mode` in `project.json`, else `full`. Record it in `state.json` → `mode` and say it in one line when the run starts. **Light** is for plans with usage limits (for example Pro). It keeps everything the human sees and decides: the interrogation, the understanding gate, the plan and test-plan gate, every step gate, the review of every step and the final merge gate. It saves usage here:
+
+| | full | light |
+|---|---|---|
+| Codebase tour | explainer writes `tour.md` | if the explanation language is English, show the context report's "How it works today" section as the tour; otherwise explainer `MODE: tour` with `LENGTH: short` |
+| Interrogation | up to 6 questions a round, every checklist group | `QUESTION_LIMIT: 4`, only the groups with a real risk for this task (the planner skips the others in one line); still loops until nothing is vague |
+| Tests per step | approved tests + full regression of every touched repo | `SCOPE: light`: approved tests + only the suites of the packages this step touched |
+| Review per step | step N and steps 1..N together | `SCOPE: light`: step N, plus users of any changed exported symbol; the full 1..N review runs once before Judging |
+| Agents on `model: inherit` (planner, reviewer, evaluator) | your session's model | ask for `sonnet` when delegating, if your Agent tool accepts a model |
+| Fix attempts per step | `max_fix_attempts` (3) | 2 |
+| Patch rounds after Judging | `max_patch_rounds` (2) | 1 |
+| Handover | full booklet, 5 quiz questions | `LENGTH: short`: summary, diagram, decisions, how to run and test, 3 quiz questions |
+
+Before Judging in light mode, run once: `village:tester` with `TASK: regression` (full `test_cmd` of every touched repo, no new tests) and `village:reviewer` with `SCOPE: full` over steps 1..N. Fix what they find with the normal fix loop before the evaluator scores.
 
 ## The gate procedure (used by every gate below)
 Gates run on the **dashboard** when the `village` MCP tools are available (`dashboard_url`, `gate_open`, `gate_wait`, `gate_answer`, `gate_close`), and in the **chat** otherwise. Either way the human can always answer in the chat too.

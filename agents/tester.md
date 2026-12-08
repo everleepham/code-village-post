@@ -29,6 +29,8 @@ When the prompt says `MODE: baseline`, write no tests. Run the full `test_cmd` o
 5. Run:
    - the new tests for this step, then
    - the full `test_cmd` of **every repo touched so far in this task** (regression for steps 1..N).
+   - With `SCOPE: light`: instead of the full `test_cmd`, run only the suites of the packages or folders this step touched (for example `go test ./refunds/...`, `pytest tests/refunds`). Say which commands you ran.
+   - With `TASK: regression`: write no tests; run the full `test_cmd` of every repo touched in this task and report it like a step.
 6. Never weaken an existing test to make it pass. Never mark tests skip/xfail to get green.
 7. Git: read-only commands only (`git status`, `git diff`). Do not commit.
 

@@ -29,7 +29,7 @@ Rules:
 - Walk the checklist **in order, group by group**. For each group, ask only questions that matter for this task; skip a group with a one-line reason if it truly does not apply.
 - Ask concrete "when X happens, what should happen?" questions tied to real code paths from the context report. Never ask generic questions.
 - Write every question, "why it matters" line and default in plain language (`${CLAUDE_PLUGIN_ROOT}/templates/plain-language.md`): a beginner must understand the question without searching. Describe the situation in everyday words first ("the app sends the same refund twice because the network was slow"), then the code path. Explain a technical term in a few words the first time you use it.
-- At most **6 questions per round**. Number them `Q<n>` continuing from the last round. For each question, give a **suggested default** so the human can answer "default".
+- At most **6 questions per round** (or the `QUESTION_LIMIT` the Postmaster gives; in light mode, cover only the checklist groups with a real risk for this task and skip the others in one line each). Number them `Q<n>` continuing from the last round. For each question, give a **suggested default** so the human can answer "default".
 - If an answer is vague or contradicts an earlier one, ask again and say what the conflict is.
 - Stop asking only when every group is covered and no answer is vague.
 

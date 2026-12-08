@@ -43,6 +43,7 @@
       "access": "read"
     }
   ],
+  "mode": "full",
   "limits": {
     "max_lines_per_step": 100,
     "max_fix_attempts": 3,

@@ -30,6 +30,7 @@ Suggest defaults from what you can detect (`go.mod` → Go, `go test ./...`; `py
 7. Commit convention: Conventional Commits `<type>(<scope>): <summary>` (default, enforced by the guard) or `none` if the team has its own (then write it into `rules.md`).
 8. Git safety mode for push / history rewrite / branch delete: `ask` (Claude Code asks you each time; default) or `deny` (always blocked). Merge/pull request creation is always blocked.
 9. Explanation language: the language the explainer answers in and writes the handover in (any language, for example `English`, `Tiếng Việt`, `Français`, `日本語`). Default: `English`. Agents always work in English among themselves. Stored as `language.explain`; change it any time by editing `project.json`.
+10. Mode: `full` (default) or `light`. Light keeps every question and gate you see, and saves usage on tests, reviews, patch rounds and the handover: a good fit for plans with usage limits such as Pro. Stored as `mode`; a single run can still use `/village:start <task> --light` or `--full`.
 
 Wait for the answers. Repeat back anything ambiguous.
 

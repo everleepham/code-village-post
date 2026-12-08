@@ -53,6 +53,7 @@ The single source of truth for where a run stands. The Postmaster (the `/village
 ## Fields
 | Field | Values |
 |---|---|
+| `mode` | `"full"` or `"light"`: the usage mode of this run (see /village:start) |
 | `active` | `true` while a run is in progress. While true, the guard blocks the main session from writing outside `.code-village/`. |
 | `phase` | `idle`, `context`, `interrogation`, `plan`, `step`, `judging`, `handover`, `final`, `done` |
 | `gate.id` | the dashboard gate id from `gate_open`, when the dashboard is used |

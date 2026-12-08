@@ -36,7 +36,7 @@ Use read-only git only: `git diff`, `git diff <base>...HEAD`, `git show <sha>`, 
    - Reuse/extensibility: duplication, hard-coded values that belong in config, leaky abstractions.
    - Simplicity: is there a simpler way that meets the same rules?
    - Size: non-test lines over the limit?
-2. **Steps 1..N together** (the whole task diff from the feature branch base):
+2. **Steps 1..N together** (the whole task diff from the feature branch base). With `SCOPE: light`, do only the search for users of changed exported symbols below and write "light: full cross-step review runs before Judging" in the cross-step section. With `SCOPE: full`, review the whole task diff against every item below, as one review of all steps:
    - Does step N break an assumption an earlier step made? Duplicate an earlier helper? Leave an earlier TODO unhandled?
    - Are cross-repo contracts still consistent (types, field names, error codes)?
    - For every exported symbol, endpoint, config key or schema field this step changed, search all repos in project.json for its users (`rg -n`). A user that is now broken is a BLOCKER; one in a `read` repo that will break on deploy is a BLOCKER too (the human must decide how to handle it).
