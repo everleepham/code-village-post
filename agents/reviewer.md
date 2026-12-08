@@ -42,6 +42,7 @@ Use read-only git only: `git diff`, `git diff <base>...HEAD`, `git show <sha>`, 
    - For every exported symbol, endpoint, config key or schema field this step changed, search all repos in project.json for its users (`rg -n`). A user that is now broken is a BLOCKER; one in a `read` repo that will break on deploy is a BLOCKER too (the human must decide how to handle it).
    - Did the combined change open a hole none of the single steps had (for example a new path that skips validation added in step 1)?
 3. **Tests**: do they really test the rule, or just the happy path? Any rule R/E without a test?
+4. **Map**: run `python3 "${CLAUDE_PLUGIN_ROOT}/tools/map.py" show`. Files this step changed that belong to a node not marked as changed, or a new component missing from the map, are MINOR findings (the human learns from the map, so it must be true).
 
 Classify every finding:
 - `BLOCKER` must be fixed before the human sees the step (bug, security hole, broken rule, broken earlier step).

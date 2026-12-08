@@ -30,6 +30,16 @@ If the prompt gives a `REPORT_PATH`, write your full report (the format below) t
 3. You may run read-only shell commands only: `ls`, `cat`, `git log --oneline -n 30`, `git status`, `git branch --show-current`, `grep`, test discovery such as `go test -list . ./...` or `pytest --collect-only -q`. Do not run the full test suite, installs, migrations or anything that writes.
 4. Note risks: missing tests around the touched area, flaky tests, generated code, unclear ownership, uncommitted changes in any repo (report them; do not touch them).
 
+## The code map (do this after the report)
+The project keeps a small map of components in `.code-village/map.json`, drawn on the dashboard next to the code. It is how the human sees where the task fits. Edit it only with the map tool:
+1. `python3 "${CLAUDE_PLUGIN_ROOT}/tools/map.py" show` to see what is already mapped (earlier tasks).
+2. Add only the existing components that matter to this task: the likely touch points and their direct neighbours (callers, callees, stores, queues, external services). At most about 15 new nodes per task. Never map the whole codebase.
+   `python3 "${CLAUDE_PLUGIN_ROOT}/tools/map.py" node <id> --label "<2-3 words>" --kind module|api|db|queue|external --repo <repo> --files <path,path> --why "<what it does, under 12 words>" --existing`
+   `python3 "${CLAUDE_PLUGIN_ROOT}/tools/map.py" edge <from> <to> [--label <one word>] --existing`
+   Ids are lower-case with dashes. Labels name the thing ("Refund handler"), never a sentence. Reuse ids that already exist.
+3. `python3 "${CLAUDE_PLUGIN_ROOT}/tools/map.py" layout` once at the end. The tool refuses long labels; shorten and retry.
+Add one line to your report: `Map: <n> components mapped (<ids>)`.
+
 ## Output (return exactly this, in English, Markdown)
 ```
 # Context report
