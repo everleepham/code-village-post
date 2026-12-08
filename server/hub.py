@@ -41,6 +41,8 @@ STATIC = {  # the only files the hub serves; nothing is looked up from the reque
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
     "/app.css": ("app.css", "text/css; charset=utf-8"),
     "/globe.js": ("globe.js", "text/javascript; charset=utf-8"),
+    "/map.js": ("map.js", "text/javascript; charset=utf-8"),
+    "/map.css": ("map.css", "text/css; charset=utf-8"),
     "/paper.js": ("paper.js", "text/javascript; charset=utf-8"),
     "/vendor/three.min.js": ("vendor/three.min.js", "text/javascript; charset=utf-8"),
 }
