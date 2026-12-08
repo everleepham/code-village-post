@@ -15,7 +15,7 @@ A small post office of agents takes your task, asks about edge cases until it un
 /plugin install village@code-village-post
 ```
 
-Needs Python 3.10+. No other dependencies.
+Needs Python 3.10+, runnable as `python3`. No other dependencies.
 
 Explanations (answers to your questions and the handover) are in English by default. `/village:init` asks which language you want, and any language works: set `"language": {"explain": "Tiếng Việt"}` in `.code-village/project.json` to change it later. The agents always work in English among themselves.
 
@@ -23,7 +23,7 @@ Explanations (answers to your questions and the handover) are in English by defa
 
 ```text
 /village:init                 # once per project: repos, access, test commands, branches
-/village:start <task>         # run the whole route (--resume to continue)
+/village:start <task>         # run the whole route (--light to save usage, --resume to continue)
 /village:status               # where is everyone?
 /village:ask <question>       # ask the explainer, in your language
 /village:dashboard            # open the post office in your browser

@@ -4,7 +4,9 @@ The details behind the [README](../README.md).
 
 ## Install notes
 
-On Claude Code 2.1.275 or later you can also install in one step: `/plugin install village --marketplace everleepham/code-village-post`. The guard hook and the dashboard need Python 3.10+ (`python3`, or `python` on Windows).
+Village needs **Python 3.10+, runnable as `python3`**: the safety guard and the dashboard run on it. `/village:init` checks it, and Claude Code shows a warning at start-up if it is missing. Without Python the guard cannot run, and Claude Code does not block on a hook that cannot run, so the rules would be off; with a too-old Python the guard asks you before every command and file change instead.
+
+On Claude Code 2.1.275 or later you can also install in one step: `/plugin install village --marketplace everleepham/code-village-post`.
 
 ## Written for beginners
 
@@ -71,6 +73,17 @@ The main session acts as the **Postmaster**: it delegates, keeps the records in 
 - **Go and Python packs.** [`templates/lang/`](../templates/lang) gives the coder, tester and reviewer language-specific checklists (error wrapping, contexts and goroutine leaks, `-race`; mutable defaults, timeouts, unsafe deserialization…).
 - **Quality tool.** [`tools/quality.py`](../tools/quality.py) scans the task diff for secrets and runs whichever of `gofmt`, `go vet`, `staticcheck`, `gosec`, `ruff`, `bandit`, `mypy` are installed, printing a short table. The reviewer runs it on every step (a secret is a BLOCKER) and the evaluator uses it for scoring. Nothing is auto-fixed; missing tools are skipped.
 
+## Light mode
+
+For plans with usage limits (for example Pro), set `"mode": "light"` in `project.json`, or run one task with `/village:start <task> --light`. You still get every question, the understanding gate, the plan gate, a review and your stamp on every step, and the merge gate. Light saves usage behind the scenes:
+
+- each step runs only the tests of the packages it touched, and the full test suites run once before Judging;
+- each step's review covers that step (and anything that uses what it changed); the review of all steps together runs once before Judging;
+- at most 4 questions a round, only on the edge-case groups that matter for this task;
+- 2 fix attempts per step and 1 automatic patch round instead of 3 and 2;
+- a shorter codebase tour and handover;
+- planner, reviewer and evaluator run on Sonnet instead of your session's model, where Claude Code allows it.
+
 ## Light on context
 
 Agents write their full reports to `.code-village/reports/…` and hand the Postmaster only a status line and a ten-line summary. The Postmaster passes file paths instead of file contents, and after every approved step writes a short `progress` note to `state.json`, so `/compact` or `/village:start --resume` never loses the thread. This matters on plans with usage limits.
@@ -103,4 +116,4 @@ Everything lives in `.code-village/` in the main repo, which `/village:init` exc
 VILLAGE_PORT=7790 python3 server/hub.py    # the link is printed on stderr
 ```
 
-`ui/mockup/index.html` is the static design with sample data; `ui/dashboard/index.html` is the live page the hub serves.
+`ui/dashboard/index.html` (3D) and `ui/dashboard/paper.html` (paper) are the pages the hub serves.

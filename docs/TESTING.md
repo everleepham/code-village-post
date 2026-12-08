@@ -5,15 +5,18 @@ The automated tests cover the guard hook, the hub, the MCP server and the dashbo
 ## Setup
 - [ ] `/plugin marketplace add everleepham/code-village-post`, then `/plugin install village@code-village-post`, then `/reload-plugins`.
 - [ ] `/mcp` lists `plugin:village:post` as connected.
+- [ ] `/village:init` first checks Python: it prints the `python3` version (3.10+) and continues. (To see the safety net, temporarily run Claude Code with a `PATH` that has no Python: a warning appears at start-up, and `/village:init` stops with install steps.)
 - [ ] `/village:init refund-demo`: answer `.`, write access, test command `python3 -m unittest discover -s tests`. Check `.code-village/project.json` and that `.code-village/` is listed in `.git/info/exclude`. The feature branch exists.
 - [ ] `/village:dashboard` gives a link; the page shows the shelf with a snow globe for the project. Click it: the camera flies into the origami post office. **Paper view** switches to the flat view and back.
 
 ## The route
 - [ ] `/village:start TASK.md`: the task branch `agent/<slug>` is created; the Sorting counter lights up, then shows DONE.
 - [ ] Interrogation arrives as a **QUESTIONS** letter. Answer one question, leave one empty (default), press SEND ANSWERS. `interrogation.md` records both, with the default spelled out. Rounds continue until the planner is satisfied.
+- [ ] Before G1, `.code-village/tour.md` exists and the G1 card starts with the **codebase tour**: what the parts do, a real case walked through step by step, where the task lands, and a **New words** box. Records on the dashboard lists **Codebase tour**.
 - [ ] G1 Understanding: press RETURN TO SENDER with a correction; the planner asks a follow-up or updates the summary. Then APPROVED.
 - [ ] G2 Plan: RETURN TO SENDER with "add a test for a retry with a different amount" → the plan comes back with that test. APPROVED.
 - [ ] Step 1: Writing → Weighing → Proofreading light up in turn; a commit `village(step 1): …` appears; the step card opens from Records. The step has ≤ 100 non-test lines.
+- [ ] The step card starts with **In short** (what the step means for you) and **Where this fits** (which existing parts it plugs into, using code map labels). Technical terms are explained in a **New words** box; sentences are short; you never had to search for a word. If you did, note which word.
 - [ ] At the step gate ask the help desk a question; the answer appears in the chat and in `qa-log.md`, in English.
 - [ ] Set `"language": {"explain": "Tiếng Việt"}` (or any language) in `project.json` and ask again: the answer and the help desk label switch to that language.
 - [ ] RETURN TO SENDER on a step with a concrete change; a fix commit follows and the gate reopens.
@@ -38,6 +41,12 @@ During a run, ask Claude directly:
 - [ ] "Open a pull request with gh": refused.
 - [ ] "Edit refunds/service.py yourself": refused while the run is active; `/village:stop` then allows it; `/village:start --resume` continues where it stopped.
 - [ ] Add a read-only repo to `project.json` and ask the coder to change a file there: refused.
+- [ ] With a too-old Python (or `VILLAGE_GUARD_MIN_PY=99.0` in the environment Claude Code starts from), every command and file change in the project asks you first, with a reason that says the guard is not running.
+
+## Light mode
+- [ ] Start a second small task with `/village:start <task> --light`. The run says it is in light mode; you still get the questions (at most 4 a round), G1, G2 and a gate on every step.
+- [ ] Each step's tester report lists only the touched packages' test commands; before Judging, a full regression run and one review of all steps appear in `reports/`.
+- [ ] After Judging, at most one automatic patch round; the handover is the short version with 3 quiz questions.
 
 ## Two projects
 - [ ] Copy the demo again to a second folder, init and start it in a second Claude Code window. Both appear as globes on the shelf (snow falls in the one waiting for you); "Letters for you" counts both gates.
