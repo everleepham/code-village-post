@@ -45,6 +45,8 @@ Explanations (answers to your questions and the handover) are in English by defa
 
 Snow globes, one per project, each with an origami post office inside (a flat paper view is one click away). Stamp letters, answer questions and ask the help desk there. **Code map** shows your code beside a small network of the parts the task touches: red is new, a red outline is changed, dashed is planned. Everything also works in the chat.
 
+![The code map: a diff on the left, the parts the task touches on the right](docs/code-map.png)
+
 ## Safety
 
 A hook enforces these rules, so they hold even if an agent forgets them:
