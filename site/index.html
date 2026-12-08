@@ -41,11 +41,11 @@ html{scroll-padding-top:72px}
 .post{position:relative;max-width:1180px;margin:0 auto;padding:120px max(3vw,12px) 64px}
 .envelope{position:absolute;left:max(3vw,12px);right:max(3vw,12px);top:120px;height:340px;background:var(--kraft);border-radius:8px}
 .envelope::before{content:'';position:absolute;left:0;right:0;bottom:calc(100% - 1px);height:104px;background:var(--kraftDark);clip-path:polygon(0 100%,50% 0,100% 100%)}
-.sheet{position:relative;margin:40px 20px 0;background:var(--paper);border:14px solid;
+.sheet{position:relative;isolation:isolate;margin:40px 20px 0;background:var(--paper);border:14px solid;
   border-image:repeating-linear-gradient(-45deg,#e8604f 0 14px,var(--paper) 14px 24px,#5b8bd9 24px 38px,var(--paper) 38px 48px) 14;
   box-shadow:0 24px 48px rgba(47,59,92,.16);animation:out .6s var(--ease) both}
 @keyframes out{from{transform:translateY(12px);opacity:0}}
-.sheet::before,.sheet::after{content:'';position:absolute;left:0;right:0;height:2px;pointer-events:none;background:linear-gradient(#2f3b5c0d,#ffffff66)}
+.sheet::before,.sheet::after{content:'';position:absolute;z-index:-1;left:0;right:0;height:2px;pointer-events:none;background:linear-gradient(#2f3b5c0d,#ffffff66)}
 .sheet::before{top:33.3%}.sheet::after{top:66.6%}
 
 /* letterhead: address, headline and the stamp */
