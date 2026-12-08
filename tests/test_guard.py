@@ -262,3 +262,32 @@ class HookProcess(Base):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class GuardEntryPointTests(Base):
+    """hooks/guard.py must not fail open when Python is too old or the guard cannot load."""
+
+    def run_entry(self, script, env_extra, cwd):
+        event = {"tool_name": "Bash", "tool_input": {"command": "git push"}, "cwd": cwd}
+        env = dict(os.environ, CLAUDE_PROJECT_DIR=cwd, **env_extra)
+        proc = subprocess.run([sys.executable, script], input=json.dumps(event), capture_output=True, text=True, env=env)
+        self.assertEqual(proc.returncode, 0)
+        return json.loads(proc.stdout) if proc.stdout.strip() else None
+
+    def test_too_old_python_asks_for_everything_inside_a_project(self):
+        out = self.run_entry(os.path.join(ROOT, "hooks", "guard.py"), {"VILLAGE_GUARD_MIN_PY": "99.0"}, self.main)
+        self.assertEqual(out["hookSpecificOutput"]["permissionDecision"], "ask")
+        self.assertIn("not running", out["hookSpecificOutput"]["permissionDecisionReason"])
+
+    def test_too_old_python_stays_silent_outside_a_project(self):
+        outside = tempfile.mkdtemp(prefix=".cvp-out-", dir=os.path.expanduser("~"))
+        self.addCleanup(shutil.rmtree, outside, True)
+        self.assertIsNone(self.run_entry(os.path.join(ROOT, "hooks", "guard.py"), {"VILLAGE_GUARD_MIN_PY": "99.0"}, outside))
+
+    def test_a_guard_that_cannot_load_asks_instead_of_allowing(self):
+        lonely = tempfile.mkdtemp(prefix=".cvp-guard-", dir=os.path.expanduser("~"))
+        self.addCleanup(shutil.rmtree, lonely, True)
+        shutil.copy(os.path.join(ROOT, "hooks", "guard.py"), lonely)  # no village_guard package next to it
+        out = self.run_entry(os.path.join(lonely, "guard.py"), {}, self.main)
+        self.assertEqual(out["hookSpecificOutput"]["permissionDecision"], "ask")
+        self.assertIn("could not load", out["hookSpecificOutput"]["permissionDecisionReason"])

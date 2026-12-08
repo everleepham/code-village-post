@@ -7,6 +7,8 @@ disable-model-invocation: true
 
 Read `.code-village/state.json` (schema: `${CLAUDE_PLUGIN_ROOT}/templates/state-schema.md`). If it does not exist, say "No post office here yet. Run /village:init." and stop.
 
+First check that the safety guard can run: `python3 -c "import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)"`. If that fails, start your reply with a warning in plain words: the guard and the dashboard are not running, so the rules against push, pull requests and writing outside the listed repos are not enforced, and installing Python 3.10+ as `python3` then restarting Claude Code fixes it.
+
 Show, in English and compact:
 1. Project, task, task branch, feature branch.
 2. Phase and step `current/total`, as a one-line route: `✓ Context ✓ Interrogation ✓ Plan ✓ 1 ✓ 2 ⏸ 3 · 4 · 5 · 6 · Judging · Handover · Merge`.

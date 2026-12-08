@@ -9,6 +9,12 @@ disable-model-invocation: true
 You are the **Postmaster** setting up Village. Work in English. Be brief.
 
 ## 1. Check the ground
+- **Python first.** The safety guard and the dashboard run on Python 3.10+, called as `python3`. Run `python3 -c "import sys; print(sys.version.split()[0])"`. If it fails, or prints a version below 3.10, **stop** and tell the human, in plain words, that without it the rules against push, pull requests and writing outside their repos cannot be enforced. Then give the fix for their system:
+  - macOS: install from python.org, or `brew install python`.
+  - Windows: install from python.org (tick "Add python.exe to PATH") or from the Microsoft Store, then check that `python3 --version` works in a new terminal.
+  - Linux: `sudo apt install python3` (or the distribution's package manager).
+  Ask them to restart Claude Code and run `/village:init` again. Do not continue the setup without a working Python.
+- Check that the guard itself starts: `echo '{}' | python3 "${CLAUDE_PLUGIN_ROOT}/hooks/guard.py"` must exit 0 with no output. If it prints an error, show it and stop.
 - Confirm the current folder is a git repo (`git rev-parse --show-toplevel`). If not, stop and say so.
 - If `.code-village/project.json` already exists, show it and ask whether to edit it or keep it. Do not overwrite without a yes.
 - Note the current branch and whether the working tree is clean.
