@@ -109,6 +109,14 @@ class HubTests(HubTestCase):
         self.assertEqual(status, 200)
         self.assertIn("Refund service", body["text"] if isinstance(body, dict) else body)
 
+    def test_idea_reviews_are_listed_and_served(self):
+        pid = self.raw("POST", "/api/projects/register", {"root": self.project})[1]["id"]
+        for n in (2, 1, 10):
+            with open(os.path.join(self.project, ".code-village", f"idea-review-{n}.md"), "w", encoding="utf-8") as f:
+                f.write(f"# Idea review {n}\n")
+        self.assertEqual(self.raw("GET", f"/api/projects/{pid}")[1]["idea_reviews"], ["idea-review-1.md", "idea-review-2.md", "idea-review-10.md"])
+        self.assertEqual(self.raw("GET", f"/api/projects/{pid}/records/idea-review-2.md")[0], 200)
+
     def test_patch_cards_are_served_like_step_cards(self):
         pid = self.raw("POST", "/api/projects/register", {"root": self.project})[1]["id"]
         os.makedirs(os.path.join(self.project, ".code-village", "steps"), exist_ok=True)

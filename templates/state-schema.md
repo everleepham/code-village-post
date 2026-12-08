@@ -72,6 +72,8 @@ The single source of truth for where a run stands. The Postmaster (the `/village
 | `context.md` | context | the context report |
 | `interrogation.md` | Postmaster | every question round and the human's answers, verbatim |
 | `tour.md` | explainer | the codebase tour: how the parts this task touches work today, in plain words (explanation language) |
+| `idea-review-<n>.md` | planner | the review of an idea the human proposed at the plan gate: strengths, weaknesses, feasibility, rules worth remembering |
+| `learning.jsonl` | planner (through `tools/learning.py`) | coding rules the human did not know yet, one JSON object per line, kept for quizzes later |
 | `understanding.md` | planner | the confirmed understanding summary (R/E rules) |
 | `plan.md` | planner | steps and test plan |
 | `steps/step-NN.md` | Postmaster | one card per step |

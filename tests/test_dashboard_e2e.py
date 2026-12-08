@@ -146,6 +146,21 @@ class DashboardE2E(unittest.TestCase):
         self.assertEqual(self.hub.wait(g["gate_id"], 3)[1]["decision"], "approve")
         self.assertEqual(errors, [])
 
+    def test_plan_gate_takes_the_humans_own_idea(self):
+        _, g = self.hub.create_gate({"project_root": self.root, "kind": "plan", "title": "Plan & tests",
+                                     "summary": "| | A | B |\n|---|---|---|", "choices": ["approve", "changes", "idea"]})
+        page, errors = self.open_page()
+        page.wait_for_selector("text=MY IDEA")
+        page.click("text=MY IDEA")
+        self.assertIn("Your own approach", page.get_attribute("#lNote", "placeholder"))
+        page.click("text=SEND MY IDEA")  # empty idea is refused
+        self.assertEqual(self.hub.gates[g["gate_id"]]["status"], "open")
+        page.fill("#lNote", "Keep the keys in the refunds table with a unique index")
+        page.click("text=SEND MY IDEA")
+        result = self.hub.wait(g["gate_id"], 3)[1]
+        self.assertEqual((result["decision"], result["text"]), ("idea", "Keep the keys in the refunds table with a unique index"))
+        self.assertEqual(errors, [])
+
     def test_questions_gate_form(self):
         _, g = self.hub.create_gate({"project_root": self.root, "kind": "questions", "title": "Questions round 1", "summary": "GROUP: Inputs",
                                      "questions": [{"id": "Q1", "text": "Empty key?", "why": "handler.go:40", "default": "400"},

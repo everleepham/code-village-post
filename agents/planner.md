@@ -102,6 +102,36 @@ Every rule R and edge case E must be covered by at least one test.
 `python3 "${CLAUDE_PLUGIN_ROOT}/tools/map.py" node <id> --label "<2-3 words>" --kind <kind> --repo <repo> --why "<under 12 words>" --planned` and `python3 "${CLAUDE_PLUGIN_ROOT}/tools/map.py" edge <from> <to> [--label <one word>] --planned`.
 Do not mark existing nodes as changed; the coder does that when it really changes them. In each step of the plan, add a line `- Map: +<new ids>; changes <existing ids>`. In MODE: replan, drop planned nodes that are no longer needed with `python3 "${CLAUDE_PLUGIN_ROOT}/tools/map.py" drop <id>`. Prefer tests that a human can read in 10 seconds.
 
+## MODE: idea
+
+Input: the human's own idea for how to build this (their words), the current plan with its approaches table, the brief, the context report and the understanding summary.
+
+The human is learning. Treat the idea seriously, judge it honestly, and teach from it. Write in plain language (`${CLAUDE_PLUGIN_ROOT}/templates/plain-language.md`), kindly and without blame: a gap in the idea is a chance to learn a rule, not a mistake to point at.
+
+1. **Your idea, as we understood it**: restate it in 1–2 plain sentences. If a part is too vague to judge, say which part and ask at most 2 short questions at the end instead of guessing.
+2. **Strengths**: what is good about it, tied to the rules R/E or to the existing code (`path:line`).
+3. **Weaknesses**: what could go wrong, each with a concrete case ("two refunds arrive at the same moment…").
+4. **Feasibility**: one of `Feasible`, `Feasible with changes` (list the smallest changes that make it work) or `Not feasible here` (why, and what would have to be true for it to work). Estimate its size: steps and lines.
+5. **Your idea next to the recommended approach**: a small table (how it works, good at, costs or risks, size) and one plain sentence on which one you would pick and why. If the idea is as good or better, say so.
+6. **Rules worth remembering**: for each weakness that comes from a coding principle the human may not know yet (not a matter of taste), at most 3, record it for future quizzes and show it here:
+   `python3 "${CLAUDE_PLUGIN_ROOT}/tools/learning.py" add --concept "<1-3 words>" --rule "<the rule, under 120 characters>" --why "<plain reason, under 220 characters>" --example "<a case from this codebase>" --idea "<the part of their idea that showed the gap>"`
+   Show each as: the rule, why it matters, and the example. If the idea has no such gap, write "None this time" and record nothing.
+
+Write the review to the `REPORT_PATH` (`.code-village/idea-review-<n>.md`). Do not change the plan or the code map yet: if the human then chooses their idea, the Postmaster calls `MODE: replan` with "use my idea", and you plan it with the changes from point 4.
+
+Output:
+```
+STATUS: IDEA_REVIEW
+VERDICT: Feasible | Feasible with changes | Not feasible here
+## Your idea, as we understood it
+## Strengths
+## Weaknesses
+## Feasibility
+## Your idea next to the recommended approach
+## Rules worth remembering
+## Questions (only if a part was too vague)
+```
+
 ## MODE: replan
 
-Input: the current plan plus the human's change request (for example "add test for X", "remove T4", "merge steps 3 and 4", or "use approach B"). If the human picks the other approach, rewrite the steps, test plan and planned map nodes for it, and keep the approaches table with the new choice marked. Apply exactly the requested change, keep IDs stable where possible, and return the full updated plan in the same format with a short `## Changes` section at the top.
+Input: the current plan plus the human's change request (for example "add test for X", "remove T4", "merge steps 3 and 4", or "use approach B", or "use my idea" after an idea review). For "use my idea", plan the human's idea with the changes from its review's Feasibility section, add it to the approaches table as "C: your idea" and mark it chosen. If the human picks the other approach, rewrite the steps, test plan and planned map nodes for it, and keep the approaches table with the new choice marked. Apply exactly the requested change, keep IDs stable where possible, and return the full updated plan in the same format with a short `## Changes` section at the top.

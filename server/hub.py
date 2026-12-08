@@ -26,7 +26,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import common  # noqa: E402
 
 VERSION = "0.7.0"
-DECISIONS = ("approve", "changes", "revert", "stop", "answer")
+DECISIONS = ("approve", "changes", "revert", "stop", "idea", "answer")
 MAX_BODY = 1_000_000
 MAX_WAIT = 600
 IDLE_EXIT_SECONDS = 8 * 3600
@@ -165,11 +165,12 @@ class Hub:
             "report": _read_text(os.path.join(rec, "report.md"), 20_000),
             "handover_ready": os.path.isfile(os.path.join(rec, "HANDOVER.md")),
             "tour_ready": os.path.isfile(os.path.join(rec, "tour.md")),
+            "idea_reviews": sorted((f for f in os.listdir(rec) if re.fullmatch(r"idea-review-\d{1,2}\.md", f)), key=lambda f: int(re.sub(r"\D", "", f))) if os.path.isdir(rec) else [],
         }
 
     def record(self, pid: str, name: str) -> Tuple[int, dict]:
         root = self.projects.get(pid)
-        allowed = re.fullmatch(r"(steps/(?:step|patch)-\d{2,3}\.md|HANDOVER\.md|tour\.md|plan\.md|understanding\.md|report\.md|context\.md|evaluation-\d+\.md|lessons\.md|rules\.md)", name or "")
+        allowed = re.fullmatch(r"(steps/(?:step|patch)-\d{2,3}\.md|HANDOVER\.md|tour\.md|idea-review-\d{1,2}\.md|plan\.md|understanding\.md|report\.md|context\.md|evaluation-\d+\.md|lessons\.md|rules\.md)", name or "")
         if not root or not allowed:
             return 404, {"error": "not found"}
         text = _read_text(os.path.join(root, ".code-village", name))

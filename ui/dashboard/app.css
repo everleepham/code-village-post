@@ -35,7 +35,8 @@ code,kbd,samp{font-family:var(--mono)}pre .a{color:#9ee8b8}
 .stamps{display:flex;flex-wrap:wrap;gap:10px}
 .sb{min-height:48px;padding:0 14px;border-radius:10px;background:var(--paper);border:3px double;font:800 15px 'Courier Prime',monospace;letter-spacing:.5px;transition:transform .1s}
 .sb:active{transform:scale(.94)}
-.sb.ok{color:#c8402f;border-color:#c8402f;transform:rotate(-2deg)}.sb.ch{color:#3a6cc0;border-color:#3a6cc0}.sb.rv{color:var(--mute);border-color:var(--mute)}
+.sb.ok{color:#c8402f;border-color:#c8402f;transform:rotate(-2deg)}
+.sb.id{color:#1f6b4c;border-color:#1f6b4c}.sb.ch{color:#3a6cc0;border-color:#3a6cc0}.sb.rv{color:var(--mute);border-color:var(--mute)}
 .sb:disabled{opacity:.35;cursor:default}
 .ink{position:absolute;left:50%;top:44%;font:700 34px 'Courier Prime',monospace;padding:4px 14px;border:5px double;border-radius:10px;transform:translate(-50%,-50%) rotate(-14deg) scale(2.2);opacity:0;pointer-events:none;mix-blend-mode:multiply;white-space:nowrap}
 .ink.hit{animation:slam .35s cubic-bezier(.2,1.6,.4,1) forwards}

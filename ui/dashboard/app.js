@@ -184,8 +184,8 @@ const drawLetter = (g, state) => {
     return;
   }
   $('lBody').innerHTML = md(g.summary);
-  const label = {approve: g.kind === 'final' ? 'MERGE' : 'APPROVED', changes:'RETURN TO SENDER', revert:'REVERT', stop:'STOP'};
-  const cls = {approve:'ok', changes:'ch', revert:'rv', stop:'rv'};
+  const label = {approve: g.kind === 'final' ? 'MERGE' : 'APPROVED', changes:'RETURN TO SENDER', idea:'MY IDEA', revert:'REVERT', stop:'STOP'};
+  const cls = {approve:'ok', changes:'ch', idea:'id', revert:'rv', stop:'rv'};
   acts.innerHTML = g.choices.map(c => `<button class="sb ${cls[c]}" data-c="${c}">${label[c]}</button>`).join('');
   acts.querySelectorAll('button').forEach(b => b.onclick = () => stampIt(g, b.dataset.c, b));
 };
@@ -193,8 +193,14 @@ const drawLetter = (g, state) => {
 let armed = null;
 const stampIt = async (g, choice, btn) => {
   const note = $('lNote');
-  if (choice === 'changes' && note.hidden) { note.hidden = false; note.focus(); btn.textContent = 'SEND BACK'; return; }
-  if (choice === 'changes' && !note.value.trim()) { note.focus(); toast('Tell the team what to change'); return; }
+  const writes = choice === 'changes' || choice === 'idea';
+  if (writes && (note.hidden || note.dataset.for !== choice)) {
+    note.hidden = false; note.dataset.for = choice; note.focus();
+    note.placeholder = choice === 'idea' ? 'Your own approach: where the logic goes, what stores the data, how it handles the edge cases. The planner will tell you its strengths, weaknesses and whether it works here.' : 'What should the team change?';
+    $('lActions').querySelectorAll('button').forEach(b => { if (b !== btn && (b.dataset.c === 'changes' || b.dataset.c === 'idea')) b.textContent = ({changes: 'RETURN TO SENDER', idea: 'MY IDEA'})[b.dataset.c]; });
+    btn.textContent = choice === 'idea' ? 'SEND MY IDEA' : 'SEND BACK'; return;
+  }
+  if (writes && !note.value.trim()) { note.focus(); toast(choice === 'idea' ? 'Describe your idea first' : 'Tell the team what to change'); return; }
   if ((choice === 'revert' || choice === 'stop') && armed !== choice) {
     armed = choice; btn.textContent = 'CLICK AGAIN TO CONFIRM';
     setTimeout(() => { if (armed === choice) { armed = null; btn.textContent = choice.toUpperCase(); } }, 4000); return;
@@ -202,8 +208,8 @@ const stampIt = async (g, choice, btn) => {
   armed = null;
   try {
     await decide(g, choice, {text: note.value.trim()});
-    const word = {approve: g.kind === 'final' ? 'MERGED' : 'APPROVED', changes:'RETURN TO SENDER', revert:'REVERTED', stop:'STOPPED'}[choice];
-    inkStamp(word, choice === 'changes' ? '#3a6cc0' : '#c8402f');
+    const word = {approve: g.kind === 'final' ? 'MERGED' : 'APPROVED', changes:'RETURN TO SENDER', idea:'IDEA SENT', revert:'REVERTED', stop:'STOPPED'}[choice];
+    inkStamp(word, choice === 'changes' ? '#3a6cc0' : choice === 'idea' ? '#1f6b4c' : '#c8402f');
     $('lActions').querySelectorAll('button').forEach(b => b.disabled = true); note.hidden = true; toast('Stamped. The Postmaster has your letter.');
     setTimeout(() => { $('ink').classList.remove('hit'); refresh(); }, 1800);
   } catch (e) { toast(e.message); }
@@ -246,7 +252,7 @@ const drawSide = d => {
   }
   const steps = s.steps || []; $('stepsCard').hidden = !steps.length;
   $('steps').innerHTML = steps.map(t => `<li><b>${t.n}</b><span>${esc(t.title)}</span><span>${esc(t.status)}${t.commits ? ' · ' + Object.values(t.commits).map(esc).join(', ') : ''}</span></li>`).join('');
-  const recs = [...(d.tour_ready ? [['tour.md','Codebase tour']] : []), ['understanding.md','Understanding'], ['plan.md','Plan & tests'], ...d.step_cards.map(f => ['steps/' + f, (f.startsWith('patch') ? 'Patch ' : 'Card ') + f.replace(/\D/g, '').replace(/^0+(?=\d)/, '')]),
+  const recs = [...(d.tour_ready ? [['tour.md','Codebase tour']] : []), ['understanding.md','Understanding'], ['plan.md','Plan & tests'], ...(d.idea_reviews || []).map(f => [f, 'Your idea ' + f.replace(/\D/g, '')]), ...d.step_cards.map(f => ['steps/' + f, (f.startsWith('patch') ? 'Patch ' : 'Card ') + f.replace(/\D/g, '').replace(/^0+(?=\d)/, '')]),
                 ...(d.handover_ready ? [['HANDOVER.md','Handover']] : []), ['lessons.md','Lessons'], ['rules.md','Rules']];
   $('links').innerHTML = recs.map(([f, l]) => `<button data-r="${esc(f)}">${esc(l)}</button>`).join('');
   $('where').textContent = `${d.summary.root} · ${(d.repos || []).map(r => `${r.name} (${r.access})`).join(', ')}`;

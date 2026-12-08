@@ -23,7 +23,7 @@ import common  # noqa: E402
 SERVER_INFO = {"name": "village-post", "version": "0.7.0"}
 DEFAULT_PROTOCOL = "2025-06-18"
 
-CHOICES = {"type": "array", "items": {"type": "string", "enum": ["approve", "changes", "revert", "stop"]}}
+CHOICES = {"type": "array", "items": {"type": "string", "enum": ["approve", "changes", "revert", "stop", "idea"]}}
 QUESTION = {
     "type": "object",
     "properties": {
@@ -50,7 +50,7 @@ TOOLS = [
                 "step": {"type": "integer", "description": "Step number for step gates"},
                 "title": {"type": "string", "description": "One line: what is being approved"},
                 "summary": {"type": "string", "description": "The gate card in Markdown (about 25 lines; tables and code blocks allowed)"},
-                "choices": {**CHOICES, "description": "Default: approve, changes, revert. Final gate: approve (shown as Merge), changes, stop. Ignored for kind=questions."},
+                "choices": {**CHOICES, "description": "Default: approve, changes, revert. Plan gate: approve, changes, idea (the human describes their own approach; the decision text is the idea). Final gate: approve (shown as Merge), changes, stop. Ignored for kind=questions."},
                 "questions": {"type": "array", "items": QUESTION, "description": "Only for kind=questions: the planner's interrogation round. The human answers each one (empty means 'use the default')."},
             },
             "required": ["kind", "title", "summary"],
