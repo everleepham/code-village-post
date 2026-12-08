@@ -98,6 +98,17 @@ class HubTests(HubTestCase):
         self.assertEqual(self.raw("GET", f"/api/projects/{pid}/records/../project.json")[0], 404)
         self.assertEqual(self.raw("GET", f"/api/projects/{pid}/records/state.json")[0], 404)
 
+    def test_codebase_tour_is_served_once_written(self):
+        pid = self.raw("POST", "/api/projects/register", {"root": self.project})[1]["id"]
+        self.assertFalse(self.raw("GET", f"/api/projects/{pid}")[1]["tour_ready"])
+        self.assertEqual(self.raw("GET", f"/api/projects/{pid}/records/tour.md")[0], 404)
+        with open(os.path.join(self.project, ".code-village", "tour.md"), "w", encoding="utf-8") as f:
+            f.write("# Codebase tour\nRefund service runs a refund.\n")
+        self.assertTrue(self.raw("GET", f"/api/projects/{pid}")[1]["tour_ready"])
+        status, body = self.raw("GET", f"/api/projects/{pid}/records/tour.md")
+        self.assertEqual(status, 200)
+        self.assertIn("Refund service", body["text"] if isinstance(body, dict) else body)
+
     def test_gate_flow_question_answer_decision(self):
         status, opened = self.raw("POST", "/api/gates", {"project_root": self.project, "kind": "step", "step": 2,
                                                           "title": "Step 2", "summary": "**hi**", "choices": ["approve", "changes", "revert"]})

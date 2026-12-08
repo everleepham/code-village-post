@@ -164,11 +164,12 @@ class Hub:
             "step_cards": cards,
             "report": _read_text(os.path.join(rec, "report.md"), 20_000),
             "handover_ready": os.path.isfile(os.path.join(rec, "HANDOVER.md")),
+            "tour_ready": os.path.isfile(os.path.join(rec, "tour.md")),
         }
 
     def record(self, pid: str, name: str) -> Tuple[int, dict]:
         root = self.projects.get(pid)
-        allowed = re.fullmatch(r"(steps/step-\d{2,3}\.md|HANDOVER\.md|plan\.md|understanding\.md|report\.md|context\.md|evaluation-\d+\.md|lessons\.md|rules\.md)", name or "")
+        allowed = re.fullmatch(r"(steps/step-\d{2,3}\.md|HANDOVER\.md|tour\.md|plan\.md|understanding\.md|report\.md|context\.md|evaluation-\d+\.md|lessons\.md|rules\.md)", name or "")
         if not root or not allowed:
             return 404, {"error": "not found"}
         text = _read_text(os.path.join(root, ".code-village", name))

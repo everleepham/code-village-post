@@ -246,7 +246,7 @@ const drawSide = d => {
   }
   const steps = s.steps || []; $('stepsCard').hidden = !steps.length;
   $('steps').innerHTML = steps.map(t => `<li><b>${t.n}</b><span>${esc(t.title)}</span><span>${esc(t.status)}${t.commits ? ' · ' + Object.values(t.commits).map(esc).join(', ') : ''}</span></li>`).join('');
-  const recs = [['understanding.md','Understanding'], ['plan.md','Plan & tests'], ...d.step_cards.map(f => ['steps/' + f, 'Card ' + f.replace(/\D/g, '')]),
+  const recs = [...(d.tour_ready ? [['tour.md','Codebase tour']] : []), ['understanding.md','Understanding'], ['plan.md','Plan & tests'], ...d.step_cards.map(f => ['steps/' + f, 'Card ' + f.replace(/\D/g, '')]),
                 ...(d.handover_ready ? [['HANDOVER.md','Handover']] : []), ['lessons.md','Lessons'], ['rules.md','Rules']];
   $('links').innerHTML = recs.map(([f, l]) => `<button data-r="${esc(f)}">${esc(l)}</button>`).join('');
   $('where').textContent = `${d.summary.root} · ${(d.repos || []).map(r => `${r.name} (${r.access})`).join(', ')}`;

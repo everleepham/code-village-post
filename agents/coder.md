@@ -45,7 +45,7 @@ STATUS: DONE | NEEDS_SPLIT | BLOCKED
 ## What I changed
 - <repo>/<path>: <what and why, one line each>
 ## Why this way
-<2–5 lines: the design decision and the alternative you rejected>
+<2–5 short, plain sentences a beginner can follow (see templates/plain-language.md): the design decision and the alternative you rejected>
 ## Lines changed (non-test)
 <repo>: +a −b  (from git diff --stat)
 ## Rules covered

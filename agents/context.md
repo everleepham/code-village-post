@@ -50,6 +50,8 @@ Add one line to your report: `Map: <n> components mapped (<ids>)`.
 - Stack / build / test command:
 - Conventions to follow:
 - Likely touch points: <path:symbol> — why
+## How it works today
+<5–10 short, plain sentences for a beginner: what the parts this task touches do, and how a request or a piece of data flows through them today, step by step. Use the code map labels and real names. No new words without a few words of explanation. The explainer turns this into the human's codebase tour.>
 ## Cross-repo contracts
 ## Existing tests around the touch points
 ## Risks and unknowns
