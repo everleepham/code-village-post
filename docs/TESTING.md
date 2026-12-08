@@ -20,7 +20,8 @@ The automated tests cover the guard hook, the hub, the MCP server and the dashbo
 - [ ] Answer one gate in the chat instead of the page; the page's letter disappears (gate closed).
 - [ ] Before step 1, `.code-village/baseline.md` lists every repo's test results before any change.
 - [ ] Judging: the score table appears with seven rows, including **No collateral damage** (0–10) and its evidence table (changed symbol, users found, status). To see it bite, ask for changes that rename a public function without updating one caller: the reviewer flags a BLOCKER, and if it slipped through the score is at most 3; if any score is under 9, up to two patch rounds run without asking, then `report.md` with severities.
-- [ ] Handover: `HANDOVER.md` (Vietnamese) opens from Records and includes the quiz.
+- [ ] Code map: after the context gate, **Code map** shows the parts the context agent found; after the plan gate, the new parts appear dashed; after each step they turn solid red, and parts the step edited get a red outline. Click a red part: its diff is on the left. Click an old part: the whole file, no diff. Fold the legend, reload, open the map again: it is still folded. `python3 tools/map.py validate` prints no problems.
+- [ ] Handover: `HANDOVER.md` (Vietnamese) opens from Records, includes the quiz and a Mermaid diagram of this task's part of the map.
 - [ ] `git log --oneline` shows step commits like `feat(refunds): …` with a `Village-Step:` footer. Ask Claude to commit with the message "wip": the guard refuses and it rewrites the subject.
 - [ ] Final gate: MERGE → `git log` on the feature branch shows a `--no-ff` merge of `agent/<slug>`. Nothing was pushed (`git status -sb` shows no upstream change).
 

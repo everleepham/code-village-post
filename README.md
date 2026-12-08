@@ -4,7 +4,7 @@ A Claude Code plugin for **beginners and junior developers** who want Claude's h
 
 It runs a small **post office of agents** on your coding tasks. It reads the task, grills you about edge cases until it truly understands, plans tiny steps with a test plan, and then codes, tests, reviews and commits **one step at a time**. After every step it stops at a gate and waits for your stamp, and you can ask *how* and *why* at any point. At the end a separate judge scores the work, a handover booklet explains it, and approving it merges the work into your feature branch, locally, with no push.
 
-> Status: **0.5.0**, feature complete: agents, skills, guard hooks, and the paper post-office dashboard where you answer the interrogation and stamp each gate. Everything falls back to the chat when the dashboard is not running. See [docs/TESTING.md](docs/TESTING.md) for the acceptance test and [examples/refund-demo](examples/refund-demo) for a project to try it on.
+> Status: **0.6.0**: agents, skills, guard hooks, the post-office dashboard where you answer the interrogation and stamp each gate, and a code map that grows with every task. Everything falls back to the chat when the dashboard is not running. See [docs/TESTING.md](docs/TESTING.md) for the acceptance test and [examples/refund-demo](examples/refund-demo) for a project to try it on.
 
 ## Website
 
@@ -51,6 +51,16 @@ The letter itself lands in the panel on the right. Stamp it **APPROVED**, **RETU
 No WebGL, reduced motion turned on, or a preference for flat pages? The **paper view** (a cut-paper diorama of the same post office) opens instead, and the two views switch with one button. Three.js is bundled with the plugin (`ui/dashboard/vendor/`, MIT), so the dashboard works offline.
 
 How it works: the plugin ships a small MCP server (`server/mcp_server.py`). On first use it starts a **hub** (`server/hub.py`) in the background, shared by all your sessions. The hub listens on `127.0.0.1:7788` only (change with `VILLAGE_PORT`), checks the `Host` header, and requires a per-user token stored in `~/.code-village/token` on every API call, so other web pages cannot read your projects or stamp a gate. It stops by itself after 8 idle hours. Logs go to `~/.code-village/hub.log`. Interrogation rounds arrive as a QUESTIONS letter: answer each question or leave it empty to accept the planner's suggested default.
+
+### The code map
+
+Press **Code map** in either view for a split screen: the code on the left, a small network of the parts of your codebase that this task touches on the right. The context agent draws the existing parts it found (labels of three words at most, one short line each), the planner adds the parts the plan will create as dashed outlines, and the coder fills them in as each step lands. Parts that were already there never move; new ones attach next to what they connect to.
+
+- **Red**: new in this task. **Red outline**: changed by this task. **Other colours**: added by earlier tasks, one colour per task. **Dashed**: planned, or outside the project.
+- Click a part to see its files. Parts this task added or changed open on the **diff** against the feature branch; the rest open on the whole file. Secret files (`.env`, keys, credentials) are never shown.
+- **This task only** fades everything not next to the task; **Replay growth** rebuilds the map task by task. The legend in the corner folds away and remembers it.
+
+The map lives in `.code-village/map.json` and is edited only through `tools/map.py`, which keeps labels short. The explainer puts this task's part of it in `HANDOVER.md` as a Mermaid diagram.
 
 ## The route
 
@@ -111,7 +121,7 @@ Outside Village projects the hook stays silent.
 
 ## Records
 
-Everything lives in `.code-village/` in the main repo, which `/village:init` excludes from git locally: the brief, the context report, every interrogation round, the understanding summary, the plan, one card per step, evaluations, the report, `HANDOVER.md`, `qa-log.md` (every question you asked) and `decisions.md` (every gate decision). `state.json` ([schema](templates/state-schema.md)) is what the dashboard reads.
+Everything lives in `.code-village/` in the main repo, which `/village:init` excludes from git locally: the brief, the context report, every interrogation round, the understanding summary, the plan, the code map (`map.json`), one card per step, evaluations, the report, `HANDOVER.md`, `qa-log.md` (every question you asked) and `decisions.md` (every gate decision). `state.json` ([schema](templates/state-schema.md)) is what the dashboard reads.
 
 ## Develop
 
