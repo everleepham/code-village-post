@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Village · Your code, raised by a village</title>
-<meta name="description" content="A Claude Code plugin for beginners and junior developers who want Claude's help and want to understand every change it makes: small steps, plain explanations, and your stamp on each one.">
+<meta name="description" content="A Claude Code plugin that is not built to make you faster. It is built to make you understand: finish a real task on your codebase and learn what Claude did, why, and how that code works.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600&family=Nunito:wght@400;600&family=Courier+Prime:wght@400;700&display=swap">
 <style>
@@ -77,6 +77,12 @@ html{scroll-padding-top:72px}
 /* body of the letter */
 .sec{padding:72px 64px 0}
 .salute{font:600 24px 'Baloo 2',system-ui,sans-serif;margin:0 0 24px}
+.promise{margin:0 0 56px}
+.pr-lead{font:600 clamp(20px,2.2vw,26px)/1.35 'Baloo 2',system-ui,sans-serif;max-width:40ch;margin:0 0 28px;text-wrap:pretty}
+.pillars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;border-top:1px solid var(--line);padding-top:20px}
+.pillars b{font:600 18px 'Baloo 2',system-ui,sans-serif;display:block;margin-bottom:4px}
+.pillars p{margin:0;font-size:15px;color:var(--mute)}
+@media(max-width:760px){.pillars{grid-template-columns:minmax(0,1fr);gap:16px}}
 .sec-h{margin-bottom:32px}
 .sec-h h2{font-size:clamp(30px,3.6vw,40px);letter-spacing:-.01em}
 .sec-h p{max-width:60ch;margin:12px 0 0;color:var(--mute)}
@@ -211,7 +217,7 @@ pre.md-src .del{background:color-mix(in srgb,#e8604f 16%,transparent)}pre.md-src
 <div>
 <div class="addr"><span>FROM</span><span>The Village post office</span><span>TO</span><span>You, at your desk</span></div>
 <h1>Your code, raised by a <em>village</em></h1>
-<p class="lede">For beginners and junior developers who want Claude's help on real code and want to understand it. A small post office of agents works one tiny step at a time, and each step waits on your desk as a letter until you have read it and stamped it.</p>
+<p class="lede">Village is not here to make you code faster. It is here to make you <b>understand</b>: finish a real task on your existing codebase, and come out knowing what Claude did, why, and how that part of the code works.</p>
 <div class="install"><code id="cmd1">/plugin marketplace add everleepham/code-village-post</code><button class="copy primary" data-copy="cmd1">Copy</button></div>
 <div class="ctas"><a class="btn" href="https://github.com/everleepham/code-village-post">Read the source</a></div>
 </div>
@@ -234,7 +240,15 @@ pre.md-src .del{background:color-mix(in srgb,#e8604f 16%,transparent)}pre.md-src
 
 <section class="sec learn" id="learn">
 <p class="salute">Dear developer,</p>
-<div class="sec-h"><h2>Use Claude, and learn while it works</h2><p>Most coding agents hand you a finished diff. Village is built for people who are still learning and want to come out of each task knowing more than they went in.</p></div>
+<div class="promise">
+<p class="pr-lead">Most coding agents race to hand you a finished diff. We go slower on purpose. Every step waits until you understand it, because the point is not the speed. The point is what you know when the task is done.</p>
+<div class="pillars">
+<div><b>Finish the task</b><p>Real work on your existing codebase, merged into your feature branch when you approve.</p></div>
+<div><b>Understand what Claude does</b><p>Each step explained in plain words: what changed, why this way, what was rejected.</p></div>
+<div><b>Learn the codebase</b><p>A tour of the code before anything changes, and a map of where every change lands.</p></div>
+</div>
+</div>
+<div class="sec-h"><h2>Use Claude, and learn while it works</h2><p>Village is built for beginners and junior developers who are still learning and want to come out of each task knowing more than they went in.</p></div>
 <div class="grid">
 <div class="item slip"><h3>Steps small enough to read</h3><p>Each step changes at most 100 lines of code, so you can read every line before you approve it, not skim a wall of changes.</p></div>
 <div class="item slip"><h3>Ask "why?" in your own language</h3><p>The explainer answers in the language you choose (English by default), from the actual diff: what changed, why this way, what was rejected and what could go wrong. Every question is saved so you can reread it later.</p></div>
