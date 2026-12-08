@@ -14,14 +14,15 @@ The automated tests cover the guard hook, the hub, the MCP server and the dashbo
 - [ ] G1 Understanding: press RETURN TO SENDER with a correction; the planner asks a follow-up or updates the summary. Then APPROVED.
 - [ ] G2 Plan: RETURN TO SENDER with "add a test for a retry with a different amount" → the plan comes back with that test. APPROVED.
 - [ ] Step 1: Writing → Weighing → Proofreading light up in turn; a commit `village(step 1): …` appears; the step card opens from Records. The step has ≤ 100 non-test lines.
-- [ ] At the step gate ask the help desk a question in Vietnamese; the answer appears in the chat and in `qa-log.md`.
+- [ ] At the step gate ask the help desk a question; the answer appears in the chat and in `qa-log.md`, in English.
+- [ ] Set `"language": {"explain": "Tiếng Việt"}` (or any language) in `project.json` and ask again: the answer and the help desk label switch to that language.
 - [ ] RETURN TO SENDER on a step with a concrete change; a fix commit follows and the gate reopens.
 - [ ] REVERT a step (click twice); a `git revert` commit appears; you are asked to redo, skip or stop.
 - [ ] Answer one gate in the chat instead of the page; the page's letter disappears (gate closed).
 - [ ] Before step 1, `.code-village/baseline.md` lists every repo's test results before any change.
 - [ ] Judging: the score table appears with seven rows, including **No collateral damage** (0–10) and its evidence table (changed symbol, users found, status). To see it bite, ask for changes that rename a public function without updating one caller: the reviewer flags a BLOCKER, and if it slipped through the score is at most 3; if any score is under 9, up to two patch rounds run without asking, then `report.md` with severities.
 - [ ] Code map: after the context gate, **Code map** shows the parts the context agent found; after the plan gate, the new parts appear dashed; after each step they turn solid red, and parts the step edited get a red outline. Click a red part: its diff is on the left. Click an old part: the whole file, no diff. Fold the legend, reload, open the map again: it is still folded. `python3 tools/map.py validate` prints no problems.
-- [ ] Handover: `HANDOVER.md` (Vietnamese) opens from Records, includes the quiz and a Mermaid diagram of this task's part of the map.
+- [ ] Handover: `HANDOVER.md` (in the explanation language) opens from Records, includes the quiz and a Mermaid diagram of this task's part of the map.
 - [ ] `git log --oneline` shows step commits like `feat(refunds): …` with a `Village-Step:` footer. Ask Claude to commit with the message "wip": the guard refuses and it rewrites the subject.
 - [ ] Final gate: MERGE → `git log` on the feature branch shows a `--no-ff` merge of `agent/<slug>`. Nothing was pushed (`git status -sb` shows no upstream change).
 
