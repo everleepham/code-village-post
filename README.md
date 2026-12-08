@@ -1,6 +1,6 @@
 # Village
 
-*It takes a village to write good code.*
+*Your code, raised by a village.*
 
 A Claude Code plugin for **beginners and junior developers** who want Claude's help on real code *and* want to understand what it is doing.
 
