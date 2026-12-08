@@ -64,7 +64,7 @@ TOOLS = [
             "type": "object",
             "properties": {
                 "gate_id": {"type": "string"},
-                "timeout_seconds": {"type": "integer", "minimum": 5, "maximum": 600, "default": 120},
+                "timeout_seconds": {"type": "integer", "minimum": 5, "maximum": 600, "default": 300},
             },
             "required": ["gate_id"],
             "additionalProperties": False,
@@ -130,7 +130,7 @@ def _gate_id(args: dict) -> str:
 def tool_gate_wait(args: dict) -> Any:
     _hub()
     args = {**args, "gate_id": _gate_id(args)}
-    timeout = max(5, min(int(args.get("timeout_seconds") or 120), 600))
+    timeout = max(5, min(int(args.get("timeout_seconds") or 300), 600))
     return common.call("GET", f"/api/gates/{args['gate_id']}/wait?timeout={timeout}", timeout=timeout + 15)
 
 

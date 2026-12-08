@@ -33,6 +33,7 @@ The mode comes from `--light` or `--full` in `$ARGUMENTS` (for this run only), e
 | Agents on `model: inherit` (planner, reviewer, evaluator) | your session's model | ask for `sonnet` when delegating, if your Agent tool accepts a model |
 | Fix attempts per step | `max_fix_attempts` (3) | 2 |
 | Patch rounds after Judging | `max_patch_rounds` (2) | 1 |
+| Waiting at a gate | up to 3 waits of 5 minutes, then end the turn | 1 wait, then end the turn |
 | Handover | full booklet, 5 quiz questions | `LENGTH: short`: summary, diagram, decisions, how to run and test, 3 quiz questions |
 
 Before Judging in light mode, run once: `village:tester` with `TASK: regression` (full `test_cmd` of every touched repo, no new tests) and `village:reviewer` with `SCOPE: full` over steps 1..N. Fix what they find with the normal fix loop before the evaluator scores.
@@ -44,8 +45,9 @@ Gates run on the **dashboard** when the `village` MCP tools are available (`dash
 2. **Dashboard path:**
    - `gate_open` with `kind` (`understanding`, `plan`, `step`, `split`, `final`; `questions` is used in Phase 2), `step`, a one-line `title`, the card as `summary`, and `choices`: step gates `["approve","changes","revert"]`; understanding, plan and split gates `["approve","changes"]`; the final gate `["approve","changes","stop"]` (the dashboard labels approve as MERGE there). Keep the returned `gate_id` in `state.json` → `gate.id`.
    - Tell the human in one line: "Your letter is on the dashboard; you can also answer here."
-   - Call `gate_wait` (`timeout_seconds` 120) in a loop:
-     - `pending` → call it again. Do not narrate each wait.
+   - Call `gate_wait` (`timeout_seconds` 300) in a loop. Every call is a turn that re-reads the conversation, so waiting costs usage even while nothing happens: wait **at most 3 times in a row** (about 15 minutes; **once** in light mode), then stop waiting.
+     - `pending` → call it again, within that limit. Do not narrate each wait. When the limit is reached, end your turn with one line: "Your letter is still on your desk. Stamp it on the dashboard, then send any message here (for example: go), or answer here directly." When the human writes next, first call `gate_wait` with `timeout_seconds` 5: a stamp made meanwhile is waiting there. If it is still `pending`, read their message as a chat answer to the gate.
+     - If `gate_wait` fails with a timeout error from Claude Code itself, use `timeout_seconds` 60 for the rest of the run.
      - `question` → delegate to `village:explainer` (`MODE: answer`, the question, the current step, record paths), send the answer with `gate_answer`, log it to `qa-log.md` (below), then wait again.
      - `decided` → use `decision` (`approve`, `changes` with the human's `text`, `revert`, `stop`).
      - `superseded`/`closed` or an error → fall back to the chat path for this gate.
