@@ -35,7 +35,7 @@ const ST = {done:['DONE','#1f8a5c'], idle:['IDLE','#6b6f86'], working:['WORKING'
 const qs = new URLSearchParams(location.search);
 let token = qs.get('t');
 try { if (token) sessionStorage.setItem('village-token', token); else token = sessionStorage.getItem('village-token'); } catch (e) {}
-if (qs.get('t')) history.replaceState(null, '', location.pathname + location.hash);
+if (qs.get('t')) { const keep = new URLSearchParams(location.search); keep.delete('t'); history.replaceState(null, '', location.pathname + (keep.toString() ? '?' + keep : '') + location.hash); }  /* drop the token, keep view=… */
 const api = async (path, opt = {}) => {
   const r = await fetch(path, {...opt, headers: {'Content-Type':'application/json', 'X-Village-Token': token || '', ...(opt.headers || {})}});
   const data = await r.json().catch(() => ({}));

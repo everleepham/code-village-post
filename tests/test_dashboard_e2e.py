@@ -270,6 +270,58 @@ class DashboardE2E(unittest.TestCase):
         self.assertTrue(page.locator("#mapView").is_hidden())
         self.assertEqual(errors, [])
 
+    def test_explain_view_shows_their_part_and_the_technology_panel(self):
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        from test_explain import make_demo
+        root = os.path.join(self.home, "jetstream-lib")
+        os.makedirs(root)
+        make_demo(root)
+        run = lambda tool, *a: subprocess.run([sys.executable, os.path.join(ROOT, "tools", tool), "--dir", root, *a], check=True, capture_output=True)
+        run("explain.py", "start", "alice-dlq", "--request", "explain what @alicen added")
+        run("explain.py", "select", "alice-dlq", "--author", "alicen")
+        m = ("--map", ".code-village/explain/alice-dlq/map.json")
+        for args in (["begin-task", "alice-dlq"],
+                     ["node", "consumer", "--label", "Consumer loop", "--kind", "module", "--files", "src/consumer.ts", "--why", "Runs handlers", "--existing"],
+                     ["node", "stream", "--label", "JetStream stream", "--kind", "external", "--why", "Keeps messages", "--existing"],
+                     ["edge", "stream", "consumer", "--label", "delivers", "--existing"], ["layout"],
+                     ["node", "dlq", "--label", "Dead letter queue", "--kind", "module", "--files", "src/dlq.ts", "--why", "Parks failing messages"],
+                     ["edge", "consumer", "dlq", "--label", "5 failures"], ["changed", "consumer"], ["layout"]):
+            run("map.py", *m, *args)
+        run("explain.py", "domain", "alice-dlq", "--topic", "NATS JetStream", "--what", "A message system that keeps messages until a consumer says it handled them.")
+        run("explain.py", "feature", "alice-dlq", "--id", "max-deliver", "--name", "Max deliveries", "--plain", "How many times a message is tried before it gives up.",
+            "--nodes", "consumer,dlq", "--focus")
+        run("explain.py", "feature", "alice-dlq", "--id", "streams", "--name", "Streams", "--plain", "Where messages are kept.", "--nodes", "stream")
+        run("explain.py", "note", "alice-dlq", "--node", "dlq", "--text", "New: messages that fail 5 times wait here.", "--features", "max-deliver")
+        with open(os.path.join(root, ".code-village", "explain", "alice-dlq", "explanation.md"), "w") as f:
+            f.write("## In short\nAlice added a dead letter queue.\n")
+        self.hub.register(root)
+
+        page = self.browser.new_page(viewport={"width": 1440, "height": 900})
+        self.addCleanup(page.close)
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(f"http://127.0.0.1:{self.port}/paper.html?t={self.token}&view=explain&slug=alice-dlq#p-{self.common.project_id(root)}")
+        page.wait_for_selector("#mapView:not([hidden]) .mv-node", timeout=15000)
+        self.assertIn("view=explain", page.url)
+        self.assertNotIn("t=", page.url.split("?", 1)[1])
+        # opens on the overview, with the technology panel on top
+        page.wait_for_selector("#mvMd >> text=Alice added a dead letter queue.")
+        self.assertEqual(page.locator("#mvDomTitle").inner_text(), "About NATS JetStream")
+        self.assertEqual(page.locator("#mvFeats .feat").first.inner_text(), "✓ Max deliveries")
+        self.assertIn("added by Alice Nguyen", " ".join(page.locator("#mvRows .mv-lg").all_inner_texts()))
+        # a feature chip explains itself and dims the parts that do not use it
+        page.click('#mvFeats .feat[data-f="streams"]')
+        page.wait_for_selector("#mvFeatPlain >> text=Where messages are kept.")
+        self.assertIn("dim", page.locator('.mv-node[data-id="dlq"]').get_attribute("class"))
+        page.click('#mvFeats .feat[data-f="streams"]')
+        self.assertNotIn("dim", page.locator('.mv-node[data-id="dlq"]').get_attribute("class"))
+        # a node shows its note and the diff of the explained commits only
+        page.click('.mv-node[data-id="dlq"]')
+        page.wait_for_selector("#mvNote >> text=messages that fail 5 times wait here")
+        page.click('.mv-node[data-id="consumer"]')
+        page.wait_for_selector("#mvSrc .add >> text=if (tries >= 5) toDlq();")
+        self.assertEqual(errors, [])
+
 
 if __name__ == "__main__":
     unittest.main()
