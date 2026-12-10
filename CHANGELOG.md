@@ -2,6 +2,13 @@
 
 Village follows [Semantic Versioning](https://semver.org/). Before 1.0, a minor version can change how a run works.
 
+## 0.8.0 — 2026-12-10
+
+### Added
+- **`/village:explain`**: explains part of a codebase without changing any code, for example `/village:explain the part @alice just added`, `PR #123`, `v1.2..HEAD` or `src/payments`. It finds the commits (by GitHub login, name, email, pull request, range or path), and the explainer draws a code map where that part has its own colour and stays connected to everything it touches. A panel in the corner of the dashboard explains the technology behind it (for example NATS JetStream), lists its features and marks the ones this code uses; click a feature to see which parts rely on it. Each part has a note, and its diff shows only what those commits changed. The written explanation opens as the map's **Overview**.
+- While an explanation is running the guard keeps the project read-only: no code changes, no commits, no new branches.
+- `tools/explain.py` keeps the records in `.code-village/explain/<slug>/`; `tools/map.py --map` draws a map in another file.
+
 ## 0.7.0 — 2026-12-08
 
 ### Added
