@@ -291,3 +291,30 @@ class GuardEntryPointTests(Base):
         out = self.run_entry(os.path.join(lonely, "guard.py"), {}, self.main)
         self.assertEqual(out["hookSpecificOutput"]["permissionDecision"], "ask")
         self.assertIn("could not load", out["hookSpecificOutput"]["permissionDecisionReason"])
+
+
+class ExplainModeTests(Base):
+    """While /village:explain runs (.code-village/explain/ACTIVE exists), nothing changes code."""
+
+    def setUp(self):
+        super().setUp()
+        os.makedirs(os.path.join(self.main, ".code-village", "explain"), exist_ok=True)
+        with open(os.path.join(self.main, ".code-village", "explain", "ACTIVE"), "w") as f:
+            f.write("alice-dlq")
+
+    def test_code_writes_are_denied_records_are_not(self):
+        out = self.run_tool("Write", {"file_path": os.path.join(self.main, "src", "a.go"), "content": "x"})
+        self.assertEqual(self.decision(out), "deny")
+        self.assertIn("only explains", out["hookSpecificOutput"]["permissionDecisionReason"])
+        record = os.path.join(self.main, ".code-village", "explain", "alice-dlq", "notes.json")
+        self.assertIsNone(self.run_tool("Write", {"file_path": record, "content": "{}"}))
+
+    def test_git_writes_are_denied_reads_are_not(self):
+        for command in ("git commit -m 'feat(x): y'", "git checkout -b x", "git branch new-one", "git reset --hard"):
+            self.assertEqual(self.decision(self.bash(command)), "deny", command)
+        for command in ("git log --author=alice", "git branch -a", "git branch", "git diff HEAD~1", "git fetch origin pull/1/head:refs/village/pr-1"):
+            self.assertIsNone(self.bash(command), command)
+
+    def test_finishing_lifts_read_only_mode(self):
+        os.remove(os.path.join(self.main, ".code-village", "explain", "ACTIVE"))
+        self.assertIsNone(self.run_tool("Write", {"file_path": os.path.join(self.main, "src", "a.go"), "content": "x"}))

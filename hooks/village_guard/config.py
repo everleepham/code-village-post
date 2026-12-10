@@ -34,6 +34,7 @@ class Village:
     block_outside: bool
     commit_convention: str  # "conventional" or "none"
     active: bool  # a /village:start run is in progress
+    explaining: str = ""  # slug of a /village:explain session in progress (read-only)
 
     @property
     def records_dir(self) -> str:
@@ -107,7 +108,17 @@ def load(cwd: str, project_dir: Optional[str]) -> Optional[Village]:
         block_outside=bool(scope_cfg.get("block_outside_repos", True)),
         commit_convention="none" if git_cfg.get("commit_convention") == "none" else "conventional",
         active=bool(state.get("active", False)),
+        explaining=_explaining(root),
     )
+
+
+def _explaining(root: str) -> str:
+    """The slug in .code-village/explain/ACTIVE while /village:explain runs, else ""."""
+    try:
+        with open(os.path.join(root, VILLAGE_DIR, "explain", "ACTIVE"), encoding="utf-8") as handle:
+            return handle.read().strip()[:60] or "explain"
+    except OSError:
+        return ""
 
 
 def repo_for(village: Village, path: str) -> Optional[Repo]:

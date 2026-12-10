@@ -7,6 +7,8 @@
 * The tester writes only files matching the repo's `test_globs`.
 * The coder does not write test files.
 * While a run is active, the main session (the Postmaster) writes only records.
+* While /village:explain runs, nobody changes code: writes go only to .code-village/,
+  and git commands that change a repo are blocked.
 """
 
 from __future__ import annotations
@@ -79,6 +81,9 @@ def check_file_write(village: Village, raw_path: str, cwd: str, agent_type: Opti
 
     if _inside(path, os.path.join(village.root, VILLAGE_DIR)):
         return []  # records and reports: every agent may write here
+    if village.explaining:
+        return deny(f"/village:explain only explains: it does not change code ({raw_path}). "
+                    "Finish or stop the explanation first (rm .code-village/explain/ACTIVE)")
     if who in READ_ONLY_AGENTS:
         return deny(f"the {who} agent is read-only: it may write only its report under .code-village/")
 
@@ -105,10 +110,20 @@ def check_file_write(village: Village, raw_path: str, cwd: str, agent_type: Opti
     return []
 
 
+def _only_lists(cmd: SimpleCommand) -> bool:
+    """`git branch`, `git branch -a`, `--list`, `--contains`: reading, not creating."""
+    after = cmd.argv[cmd.argv.index("branch") + 1:] if "branch" in cmd.argv else []
+    names = [a for a in after if not a.startswith("-")]
+    listing = {"-a", "-r", "--list", "-l", "--contains", "--merged", "--no-merged", "-v", "-vv", "--all", "--remotes"}
+    return not names or any(a in listing for a in after)
+
+
 def check_bash_scope(village: Village, cmd: SimpleCommand, sub: Optional[str], repo_dir: Optional[str]) -> List[Finding]:
-    """Block git write commands aimed at read-only or unlisted repos."""
+    """Block git write commands aimed at read-only or unlisted repos, and all of them while explaining."""
     if not sub or sub not in GIT_WRITES or repo_dir is None:
         return []
+    if village.explaining and not (sub == "branch" and _only_lists(cmd)):
+        return [Finding(DENY, f"/village:explain only explains: git {sub} would change the repo")]
     target = os.path.realpath(repo_dir)
     repo = repo_for(village, target)
     if repo is None:
