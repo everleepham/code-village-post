@@ -417,6 +417,7 @@ def cmd_mermaid(data: dict, a) -> str:
 def main(argv: Optional[List[str]] = None) -> int:
     p = argparse.ArgumentParser(description="Edit the Village code map (.code-village/map.json).")
     p.add_argument("--dir", help="project folder (default: search upwards from here)")
+    p.add_argument("--map", help="map file to edit instead of .code-village/map.json (explanations use .code-village/explain/<slug>/map.json)")
     sub = p.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("begin-task"); s.add_argument("task")
     s = sub.add_parser("node"); s.add_argument("id"); s.add_argument("--label"); s.add_argument("--kind")
@@ -434,6 +435,9 @@ def main(argv: Optional[List[str]] = None) -> int:
     a = p.parse_args(argv)
     try:
         path = os.path.join(a.dir, ".code-village", "map.json") if a.dir else find_map()
+        if a.map:
+            path = a.map if os.path.isabs(a.map) else os.path.join(os.path.dirname(os.path.dirname(path)), a.map)
+            os.makedirs(os.path.dirname(path), exist_ok=True)
         data = load(path)
         handler = globals()["cmd_" + a.cmd.replace("-", "_")]
         text = handler(data, a)
