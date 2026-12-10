@@ -218,6 +218,44 @@ class CodeEndpointTests(HubTestCase):
         self.assertEqual(self.code("repo=svc&path=internal/missing.go")[0], 404)
 
 
+class ExplainEndpointTests(HubTestCase):
+    def setUp(self):
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        from test_explain import make_demo
+        self.repo = os.path.realpath(tempfile.mkdtemp(prefix=".cvp-ex-", dir=os.path.expanduser("~")))
+        self.addCleanup(shutil.rmtree, self.repo, True)
+        make_demo(self.repo)
+        tool = lambda *a: subprocess.run([sys.executable, os.path.join(ROOT, "tools", "explain.py"), "--dir", self.repo, *a], check=True, capture_output=True)
+        tool("start", "alice-dlq", "--request", "explain what @alicen added")
+        tool("select", "alice-dlq", "--author", "alicen")
+        with open(os.path.join(self.repo, ".code-village", "explain", "alice-dlq", "explanation.md"), "w") as f:
+            f.write("## In short\nAlice added a DLQ.\n")
+        # a working-tree change after the explained commits must not show up in their diff
+        with open(os.path.join(self.repo, "src", "consumer.ts"), "a") as f:
+            f.write("// local edit\n")
+        self.pid = self.raw("POST", "/api/projects/register", {"root": self.repo})[1]["id"]
+
+    def test_list_and_payload(self):
+        status, body = self.raw("GET", f"/api/projects/{self.pid}/explains")
+        self.assertEqual(status, 200)
+        self.assertEqual(body["explains"][0]["slug"], "alice-dlq")
+        self.assertEqual((body["explains"][0]["commits"], body["explains"][0]["files"], body["explains"][0]["active"]), (2, 2, True))
+        status, body = self.raw("GET", f"/api/projects/{self.pid}/explains/alice-dlq")
+        self.assertEqual(status, 200)
+        self.assertEqual(body["selection"]["who"], "Alice Nguyen")
+        self.assertIn("Alice added a DLQ", body["explanation"])
+        self.assertEqual(body["map"]["nodes"], [])
+        self.assertEqual(self.raw("GET", f"/api/projects/{self.pid}/explains/nobody")[0], 404)
+        self.assertEqual(self.raw("GET", f"/api/projects/{self.pid}/explains/..%2Fx")[0], 404)
+
+    def test_diff_covers_only_the_explained_commits(self):
+        status, body = self.raw("GET", f"/api/projects/{self.pid}/code?repo=jetstream-lib&path=src/consumer.ts&mode=diff&explain=alice-dlq")
+        self.assertEqual(status, 200)
+        self.assertIn("+  if (tries >= 5) toDlq();", body["text"])
+        self.assertNotIn("local edit", body["text"])
+        self.assertEqual(self.raw("GET", f"/api/projects/{self.pid}/code?repo=jetstream-lib&path=src/consumer.ts&mode=diff&explain=ghost")[0], 404)
+
+
 class McpTests(HubTestCase):
     def rpc(self, proc, message):
         proc.stdin.write(json.dumps(message) + "\n")

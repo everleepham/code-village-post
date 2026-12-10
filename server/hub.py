@@ -25,7 +25,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import common  # noqa: E402
 
-VERSION = "0.7.0"
+VERSION = "0.8.0"
 DECISIONS = ("approve", "changes", "revert", "stop", "idea", "answer")
 MAX_BODY = 1_000_000
 MAX_WAIT = 600
@@ -184,6 +184,52 @@ class Hub:
         data = _read_json(os.path.join(root, ".code-village", "map.json"))
         return 200, data or {"version": 1, "tasks": [], "current_task": None, "nodes": [], "edges": []}
 
+    def _explain_dir(self, root: str, slug: str) -> Optional[str]:
+        if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,39}", slug or ""):
+            return None
+        path = os.path.join(root, ".code-village", "explain", slug)
+        return path if os.path.isdir(path) else None
+
+    def explains(self, pid: str) -> Tuple[int, dict]:
+        """The /village:explain sessions of a project, newest first."""
+        root = self.projects.get(pid)
+        if not root:
+            return 404, {"error": "unknown project"}
+        base = os.path.join(root, ".code-village", "explain")
+        active = ""
+        try:
+            with open(os.path.join(base, "ACTIVE"), encoding="utf-8") as handle:
+                active = handle.read().strip()
+        except OSError:
+            pass
+        out = []
+        for slug in os.listdir(base) if os.path.isdir(base) else []:
+            sel = _read_json(os.path.join(base, slug, "selection.json"))
+            if sel and self._explain_dir(root, slug):
+                out.append({"slug": slug, "request": sel.get("request", ""), "who": sel.get("who", ""), "created": sel.get("created", ""),
+                            "commits": len(sel.get("commits") or []), "files": len(sel.get("files") or []), "active": slug == active})
+        out.sort(key=lambda e: e["created"], reverse=True)
+        return 200, {"explains": out}
+
+    def explain(self, pid: str, slug: str) -> Tuple[int, dict]:
+        root = self.projects.get(pid)
+        if not root:
+            return 404, {"error": "unknown project"}
+        path = self._explain_dir(root, slug)
+        if not path:
+            return 404, {"error": "unknown explanation"}
+        text = ""
+        try:
+            with open(os.path.join(path, "explanation.md"), encoding="utf-8") as handle:
+                text = handle.read(MAX_CODE)
+        except OSError:
+            pass
+        sel = _read_json(os.path.join(path, "selection.json")) or {}
+        return 200, {"slug": slug, "selection": {k: sel.get(k) for k in ("request", "who", "kind", "repo", "commits", "files", "created")},
+                     "map": _read_json(os.path.join(path, "map.json")) or {"tasks": [], "current_task": None, "nodes": [], "edges": []},
+                     "domain": _read_json(os.path.join(path, "domain.json")) or {}, "notes": _read_json(os.path.join(path, "notes.json")) or {},
+                     "explanation": text}
+
     def code(self, pid: str, query: str) -> Tuple[int, dict]:
         """One file of a listed repo, or its diff against the feature branch. Read-only, guarded."""
         root = self.projects.get(pid)
@@ -206,6 +252,9 @@ class Hub:
         if SECRET_FILE.match(os.path.basename(target)):
             return 403, {"error": "this file may hold secrets and is not shown"}
         if mode == "diff":
+            slug = (q.get("explain") or [""])[0]
+            if slug:
+                return self._explain_diff(root, slug, repo_path, rel)
             return 200, {"mode": "diff", "path": rel, "text": self._diff(root, repo_path, rel, target)}
         try:
             if os.path.getsize(target) > MAX_CODE:
@@ -225,6 +274,18 @@ class Hub:
             return out.returncode, out.stdout
         except (OSError, subprocess.SubprocessError):
             return 1, ""
+
+    def _explain_diff(self, root: str, slug: str, repo_path: str, rel: str) -> Tuple[int, dict]:
+        """What the explained commits changed in one file: base..head from selection.json, never from the URL."""
+        path = self._explain_dir(root, slug)
+        sel = _read_json(os.path.join(path, "selection.json")) if path else None
+        if not sel:
+            return 404, {"error": "unknown explanation"}
+        base, head = sel.get("base") or "", sel.get("head") or ""
+        if not (re.fullmatch(r"[0-9a-f]{7,64}", base) and re.fullmatch(r"[0-9a-f]{7,64}", head)):
+            return 200, {"mode": "diff", "path": rel, "text": ""}
+        code, text = self._git(repo_path, "diff", "--no-color", "--no-ext-diff", base, head, "--", rel)
+        return 200, {"mode": "diff", "path": rel, "text": text[:MAX_CODE] if code == 0 else ""}
 
     def _diff(self, root: str, repo_path: str, rel: str, target: str) -> str:
         state = _read_json(os.path.join(root, ".code-village", "state.json")) or {}
@@ -437,6 +498,12 @@ def make_handler(hub: Hub, token: str, port: int):
             m = re.fullmatch(r"/api/projects/([0-9a-f]{10})/map", path)
             if m:
                 return self._send(*hub.code_map(m.group(1)))
+            m = re.fullmatch(r"/api/projects/([0-9a-f]{10})/explains", path)
+            if m:
+                return self._send(*hub.explains(m.group(1)))
+            m = re.fullmatch(r"/api/projects/([0-9a-f]{10})/explains/([a-z0-9-]{1,40})", path)
+            if m:
+                return self._send(*hub.explain(m.group(1), m.group(2)))
             m = re.fullmatch(r"/api/projects/([0-9a-f]{10})/code", path)
             if m:
                 return self._send(*hub.code(m.group(1), query))
