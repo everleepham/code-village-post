@@ -26,6 +26,7 @@ Explanations (answers to your questions and the handover) are in English by defa
 /village:start <task>         # run the whole route (--light to save usage, --resume to continue)
 /village:status               # where is everyone?
 /village:ask <question>       # ask the explainer, in your language
+/village:explain <what>       # explain a part without coding: "the part @alice just added", "PR #12", "src/payments"
 /village:dashboard            # open the post office in your browser
 /village:stop                 # pause the run
 /village:lessons              # what the team has learned

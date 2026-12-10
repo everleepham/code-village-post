@@ -44,6 +44,25 @@ Press **Code map** in either view for a split screen: the code on the left, a sm
 
 The map lives in `.code-village/map.json` and is edited only through `tools/map.py`, which keeps labels short. The explainer puts this task's part of it in `HANDOVER.md` as a Mermaid diagram.
 
+### Explain a part without coding
+
+![The explain view](explain.png)
+
+`/village:explain` is for reading code, not writing it. Point it at a part of the codebase in plain words:
+
+```
+/village:explain the part @alice just added
+/village:explain PR #123
+/village:explain v1.2..HEAD
+/village:explain src/payments
+```
+
+It finds the commits (a GitHub login is matched through the author's name or the `users.noreply.github.com` email; a pull request is fetched into `refs/village/pr-<n>`), and the explainer reads them and the code around them. The dashboard opens a code map of the repo where **that part is teal** (new parts filled, changed parts outlined) and stays connected to the parts it uses, so you can see where it plugs in.
+
+The panel in the top corner explains the **technology behind it** in plain words. In a library for NATS JetStream, for example, it says what JetStream is, lists its main features (streams, consumers, acknowledgements, max deliveries…) and marks with ✓ the ones the explained code uses. Click a feature to read what it does and to fade every part that does not use it. Each part of the map has a short note; its diff shows only what the explained commits changed, not later work. **Overview** shows the full explanation: in short, who changed what, how it connects, the technology behind it, why it was probably done this way, what is worth checking, new words and sources.
+
+Nothing in the code changes. While the explanation is being written, the guard refuses code edits, commits and new branches; it lifts when the explanation is finished (`.code-village/explain/ACTIVE` is removed). Explanations stay in `.code-village/explain/` and can be reopened from the map's menu. `/village:explain list` lists them.
+
 ## The route
 
 | Phase | Who | What happens | Gate |

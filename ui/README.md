@@ -20,7 +20,9 @@ The token arrives once in the link (`?t=…`), is kept in `sessionStorage` for t
 | GET | `/api/projects` | registered projects with phase, step and whether a gate is open |
 | GET | `/api/projects/<id>` | state, repos, open gate (with chat), Q&A log, step cards, report |
 | GET | `/api/projects/<id>/map` | the code map (`.code-village/map.json`), or an empty one |
-| GET | `/api/projects/<id>/code?repo=&path=&mode=file\|diff` | one file of a listed repo, read only; `diff` is against the feature branch, untracked files show as all new. Refuses paths outside the repo, `.git`, secret files (403), large (413) and binary (415) files |
+| GET | `/api/projects/<id>/code?repo=&path=&mode=file\|diff` | one file of a listed repo, read only; `diff` is against the feature branch, untracked files show as all new; with `&explain=<slug>` it is the diff of the explained commits only. Refuses paths outside the repo, `.git`, secret files (403), large (413) and binary (415) files |
+| GET | `/api/projects/<id>/explains` | `/village:explain` sessions, newest first: slug, request, who, commits, files, active |
+| GET | `/api/projects/<id>/explains/<slug>` | one explanation: selection, map, domain (technology and features), notes, `explanation.md` |
 | GET | `/api/projects/<id>/records/<name>` | `plan.md`, `understanding.md`, `steps/step-NN.md`, `HANDOVER.md`, `lessons.md`, `rules.md`, … |
 | POST | `/api/projects/register` | `{root}` |
 | POST | `/api/gates` | open a gate `{project_root, kind, step, title, summary, choices, questions}` |

@@ -51,6 +51,12 @@ During a run, ask Claude directly:
 - [ ] Each step's tester report lists only the touched packages' test commands; before Judging, a full regression run and one review of all steps appear in `reports/`.
 - [ ] After Judging, at most one automatic patch round; the handover is the short version with 3 quiz questions.
 
+## Explain
+- [ ] In a repo with commits from someone else, run `/village:explain the part @<their login> just added`. Claude names the commits it found and asks nothing else unless nobody matches.
+- [ ] The chat shows **In short**, a Mermaid diagram and a dashboard link. The link opens the map with their part in teal, connected to the rest, and the technology panel in the top corner.
+- [ ] Click a feature in the panel: its explanation appears and parts that do not use it fade. Click a teal part: its note and a diff of only their commits.
+- [ ] While it runs, ask Claude to edit a file or make a commit: refused. After it finishes, both work again.
+
 ## Two projects
 - [ ] Copy the demo again to a second folder, init and start it in a second Claude Code window. Both appear as globes on the shelf (snow falls in the one waiting for you); "Letters for you" counts both gates.
 
