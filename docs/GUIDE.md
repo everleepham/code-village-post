@@ -94,7 +94,7 @@ To trace a flow, every repo it passes through must be listed in `project.json` (
 
 A person's work across repos works the same way. `/village:explain the part @alice just added` looks in every listed repo, and each part's diff shows only the commits in its own repo.
 
-Nothing in the code changes. While the explanation is being written, the guard refuses code edits, commits and new branches; it lifts when the explanation is finished (`.code-village/explain/ACTIVE` is removed). Explanations stay in `.code-village/explain/` and can be reopened from the map's menu. `/village:explain list` lists them.
+Nothing in the code changes. While the explanation is being written, the guard refuses code edits, commits and new branches **in the Claude Code session that explains**; other sessions on the same repo keep working as usual. The lock lifts when the explanation is finished, and a lock left by an interrupted explanation lapses after 2 hours. (On Claude Code older than 2.1.9, which does not tell skills the session id, the lock holds every session for at most 30 minutes.) Explanations stay in `.code-village/explain/` and can be reopened from the map's menu. `/village:explain list` lists them.
 
 ## The route
 

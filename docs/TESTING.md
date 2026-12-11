@@ -62,7 +62,7 @@ During a run, ask Claude directly:
 - [ ] In a repo with commits from someone else, run `/village:explain the part @<their login> just added`. Claude names the commits it found and asks nothing else unless nobody matches.
 - [ ] The chat shows **In short**, a Mermaid diagram and a dashboard link. The link opens the map with their part in teal, connected to the rest, and the technology panel in the top corner.
 - [ ] Click a feature in the panel: its explanation appears and parts that do not use it fade. Click a teal part: its note and a diff of only their commits.
-- [ ] While it runs, ask Claude to edit a file or make a commit: refused. After it finishes, both work again.
+- [ ] While it runs, ask Claude to edit a file or make a commit: refused. In a second Claude Code session on the same repo, both work. After it finishes, both work in the first session again.
 - [ ] With two or three related repos listed in `project.json`, run `/village:explain the <name> flow` for a flow that crosses them. The map has one lane per repo, numbered steps in the order the flow runs, and only parts of that flow (plus a few grey neighbours). Each part opens its file from its own repo. The explanation's steps match the numbers on the map.
 
 ## Two projects

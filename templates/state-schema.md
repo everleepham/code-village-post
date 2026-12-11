@@ -91,4 +91,4 @@ The single source of truth for where a run stands. The Postmaster (the `/village
 | `explain/<slug>/map.json` | explainer (through `tools/map.py --map`) | the map of the explained part and what it connects to; a flow has numbered `step`s on its edges and `lanes`, one per repo |
 | `explain/<slug>/domain.json`, `notes.json` | explainer (through `tools/explain.py`) | the technology behind it with its features (and which ones this code uses); a short note per part |
 | `explain/<slug>/explanation.md` | explainer | the written explanation, in the explanation language |
-| `explain/ACTIVE` | `/village:explain` | the slug being explained; while it exists the guard keeps the project read-only |
+| `explain/locks/<session id>.json` | `/village:explain` | `{slug, since}`: while it is less than 2 hours old, the guard keeps **that** Claude Code session read-only; `any.json` (no session id known) holds every session for 30 minutes |
