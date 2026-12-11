@@ -8,6 +8,16 @@ Village needs **Python 3.10+, runnable as `python3`**: the safety guard and the 
 
 On Claude Code 2.1.275 or later you can also install in one step: `/plugin install village --marketplace everleepham/code-village-post`.
 
+## Three ways of working
+
+`/village:init` asks this first; `/village:mode` switches later. It is stored as `style` in `.code-village/project.json`.
+
+- **Write code + explain** (`learn`): the full route. Questions until nothing is vague, a tour of the code, the plan, then small steps you approve one by one, each with a card that explains it, and a handover with a quiz. The best way to learn a codebase while you work in it.
+- **Write code fast** (`fast`): the same safety, fewer stops. A few questions only if their answer changes what gets built, then the plan (with a 3-line "what I understood" on top). After you approve it, every step is coded, tested, reviewed and committed without a letter; you get one line per step. Village stops early only when a step keeps failing, the review finds a blocker, or a step must be split. Patch rounds run the same way. The final letter lists every step and patch commit, and nothing reaches your feature branch until you approve the merge. It runs in light mode.
+- **Explain only** (`explain`): Village never changes code. Use `/village:explain` and `/village:ask`. Every repo is read-only and no branch is created. `/village:explain` sets this up by itself in a repo without Village.
+
+Every Village command that leaves you to act ends with a short **Next** card: the way of working, where things stand and the exact command to type. `/village:status` shows it too, and each new Claude Code session opens with a one-line reminder.
+
 ## Written for beginners
 
 Everything you read follows one [plain-language guide](../templates/plain-language.md): the point first, short sentences, real names and values, a **New words** box for each technical term, and an everyday comparison for each new idea. You learn the codebase as you go: the tour before you approve the understanding, a **Where this fits** line on every step card, and the handover at the end.

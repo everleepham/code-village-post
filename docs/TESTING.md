@@ -51,6 +51,13 @@ During a run, ask Claude directly:
 - [ ] Each step's tester report lists only the touched packages' test commands; before Judging, a full regression run and one review of all steps appear in `reports/`.
 - [ ] After Judging, at most one automatic patch round; the handover is the short version with 3 quiz questions.
 
+## Ways of working
+- [ ] In a fresh repo, `/village:init` asks one question with three choices, then at most four more with suggested answers. Its last message is one line plus the Next card, with no list of files or settings.
+- [ ] Pick **Explain only**: no branch is created and `git status` is clean. The card says `/village:explain …`.
+- [ ] `/village:mode` → **Write code fast** → it asks which repo Village may change, and the card shows the branch command (if missing) and `/village:start`.
+- [ ] Open a new Claude Code session in the repo: a one-line Village reminder appears.
+- [ ] Run a small task in **Write code fast**: the plan letter, then one line per step and no step letters, then the merge letter listing every commit.
+
 ## Explain
 - [ ] In a repo with commits from someone else, run `/village:explain the part @<their login> just added`. Claude names the commits it found and asks nothing else unless nobody matches.
 - [ ] The chat shows **In short**, a Mermaid diagram and a dashboard link. The link opens the map with their part in teal, connected to the rest, and the technology panel in the top corner.

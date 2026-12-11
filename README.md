@@ -21,8 +21,19 @@ Explanations (answers to your questions and the handover) are in English by defa
 
 ## Use
 
+Run `/village:init` once in your repo. It asks **how you want to work**, then only what that needs, and ends with the exact command to type next:
+
+| Way of working | What you approve | Next command |
+|---|---|---|
+| **Write code + explain** | every question round, the plan, every step, the merge | `/village:start <what you want built>` |
+| **Write code fast** | the plan and the merge; the steps in between run without stopping | `/village:start <what you want built>` |
+| **Explain only** | nothing: Village never changes code | `/village:explain <what>` |
+
+Switch any time with `/village:mode`. Lost? `/village:status` says where things stand and what to type next, and every new Claude Code session opens with a one-line reminder. `/village:explain` works even without `/village:init`: it sets itself up for explaining only.
+
 ```text
-/village:init                 # once per project: repos, access, test commands, branches
+/village:init                 # once per project: pick a way of working
+/village:mode                 # switch: write code + explain, write code fast, explain only
 /village:start <task>         # run the whole route (--light to save usage, --resume to continue)
 /village:status               # where is everyone?
 /village:ask <question>       # ask the explainer, in your language
