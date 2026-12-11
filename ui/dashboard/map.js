@@ -34,7 +34,7 @@ document.body.insertAdjacentHTML('beforeend', `
    <svg id="mvSvg" role="img" aria-label="Network of code components">
     <defs><marker id="mvAh" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker>
     <filter id="mvSh" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="3" stdDeviation="2.5" flood-color="#2f3b5c" flood-opacity=".22"/></filter></defs>
-    <g><g id="mvEdges"></g><g id="mvNodes"></g></g>
+    <g><g id="mvLanes"></g><g id="mvEdges"></g><g id="mvNodes"></g></g>
    </svg>
    <details class="mv-domain" id="mvDomain" open hidden><summary id="mvDomTitle">About</summary><div class="dom-body"><p id="mvDomWhat" class="what"></p><button class="more" id="mvDomMore">more</button><div class="feats" id="mvFeats"></div><p class="fplain" id="mvFeatPlain" hidden></p><p class="dom-links" id="mvDomLinks"></p></div></details>
    <div class="mv-zoom"><button id="mvIn" aria-label="Zoom in">+</button><button id="mvOut" aria-label="Zoom out">−</button><button id="mvFit" aria-label="Fit to view">⤢</button></div>
@@ -47,10 +47,20 @@ document.body.insertAdjacentHTML('beforeend', `
 let data = null, sig = '', selected = null, onlyTask = false, mode = 'diff', curFile = null, timer = null, stageLimit = 99, growFrom = -1;
 let exSlug = '', ex = null, hiFeature = null;  /* explain view */
 const NOW = () => ex ? '#2a9d8f' : '#e8604f';
-const who = () => (ex && ex.selection && ex.selection.who) || 'this selection';
+const sel = () => (ex && ex.selection) || {};
+const isFlow = () => sel().kind === 'flow';
+const who = () => isFlow() ? `the ${sel().flow || sel().who} flow` : (sel().who || 'this selection');
+/* did the explained commits touch this node's repo? A flow, or a neighbour repo, has no diff */
+const hasCommits = repo => {
+  const parts = sel().parts;
+  if (!parts || !parts.length) return (sel().commits || []).length > 0;
+  const p = parts.find(x => x.repo === repo) || (!repo && parts.length === 1 ? parts[0] : null);
+  return !!(p && (p.commits || []).length);
+};
+const REPO_INK = ['#2f6f9f', '#8a5a00', '#7a3e9d', '#2b7a4b', '#a23b5a'];
 const view = $('mapView'), svg = $('mvSvg');
 
-const taskList = () => [{id: null, name: 'Existing code'}, ...(data.tasks || []).map(t => ({id: t.id, name: ex ? `added by ${who()}` : t.id + (t.id === data.current_task ? ' (now)' : '')}))];
+const taskList = () => [{id: null, name: 'Existing code'}, ...(data.tasks || []).map(t => ({id: t.id, name: ex ? (isFlow() ? `in ${who()}` : `added by ${who()}`) : t.id + (t.id === data.current_task ? ' (now)' : '')}))];
 const colourOf = tid => {
   if (!tid) return {fill: '#fffaf1', ink: '#2f3b5c'};
   if (tid === data.current_task) return {fill: NOW(), ink: '#ffffff'};
@@ -100,16 +110,21 @@ const render = () => {
   const feat = hiFeature && ex && ((ex.domain || {}).features || []).find(f => f.id === hiFeature);
   const lit = feat ? new Set(feat.nodes || []) : null;  /* a feature picked in the technology panel lights its nodes */
   const grows = tid => growFrom >= 0 && stageOf(tid) > growFrom;
+  /* one lane per repo when the map was laid out with lanes (a flow across repos) */
+  const lanes = data.lanes || [], xs = nodes.map(n => n.x), x1 = Math.min(...xs) - 170, x2 = Math.max(...xs) + 110;
+  $('mvLanes').innerHTML = lanes.map((l, i) => `<g class="mv-lane"><rect x="${x1}" y="${l.y}" width="${x2 - x1}" height="${l.h}" rx="14" style="fill:${l.repo ? REPO_INK[i % REPO_INK.length] : 'currentColor'}"/><text x="${x1 + 14}" y="${l.y + 22}" style="fill:${l.repo ? REPO_INK[i % REPO_INK.length] : 'currentColor'}">${esc(l.label)}</text></g>`).join('');
+  const repos = [...new Set(nodes.map(n => n.repo).filter(Boolean))], tagRepos = !lanes.length && repos.length > 1;
   $('mvEdges').innerHTML = (data.edges || []).filter(e => byId[e.from] && byId[e.to] && visible(byId[e.from]) && visible(byId[e.to]) && stageOf(e.added_by) <= stageLimit).map(e => {
     const a = byId[e.from], b = byId[e.to], p = edgePath(a, b);
     const col = !e.added_by ? 'currentColor' : e.added_by === data.current_task ? NOW() : '#8f78d6';
     const dim = lit ? !(lit.has(e.from) && lit.has(e.to)) : onlyTask && !(near.has(e.from) && near.has(e.to));
-    return `<g class="mv-edge${dim ? ' dim' : ''}${grows(e.added_by) ? ' mv-grow' : ''}"><path d="${p.d}" stroke="${col}"${e.planned ? ' stroke-dasharray="6 5"' : ''} marker-end="url(#mvAh)" opacity="${e.added_by ? 1 : .6}"/>${e.label ? `<text x="${p.mx}" y="${p.my - 4}" text-anchor="middle">${esc(e.label)}</text>` : ''}</g>`;
+    const step = e.step ? `<g class="mv-step"><circle cx="${p.mx}" cy="${p.my}" r="11" fill="${col === 'currentColor' ? '#2f3b5c' : col}"/><text x="${p.mx}" y="${p.my + 4.5}" text-anchor="middle">${e.step}</text></g>` : '';
+    return `<g class="mv-edge${dim ? ' dim' : ''}${grows(e.added_by) ? ' mv-grow' : ''}"><path d="${p.d}" stroke="${col}"${e.planned ? ' stroke-dasharray="6 5"' : ''} marker-end="url(#mvAh)" opacity="${e.added_by ? 1 : .6}"/>${e.label ? `<text x="${p.mx}" y="${p.my - (e.step ? 16 : 4)}" text-anchor="middle">${esc(e.label)}</text>` : ''}${step}</g>`;
   }).join('');
   $('mvNodes').innerHTML = nodes.filter(visible).map(n => {
     const c = colourOf(n.added_by), dim = lit ? !lit.has(n.id) : onlyTask && !near.has(n.id);
     return `<g class="mv-node${dim ? ' dim' : ''}${n.id === selected ? ' sel' : ''}" data-id="${esc(n.id)}" tabindex="0" role="button" aria-label="${esc(n.label)}" transform="translate(${n.x} ${n.y})">
-      <g class="${grows(n.added_by) ? 'mv-grow' : ''}" style="transform-box:fill-box;transform-origin:center">${shape(n, c)}<text text-anchor="middle" dy="4.5" fill="${n.planned ? 'currentColor' : c.ink}">${esc(n.label)}</text></g></g>`;
+      <g class="${grows(n.added_by) ? 'mv-grow' : ''}" style="transform-box:fill-box;transform-origin:center">${shape(n, c)}<text text-anchor="middle" dy="4.5" fill="${n.planned ? 'currentColor' : c.ink}">${esc(n.label)}</text>${tagRepos && n.repo ? `<text class="mv-rtag" text-anchor="middle" dy="${SIZE[KIND[n.kind] || 'mod'][1] / 2 + 15}" style="fill:${REPO_INK[repos.indexOf(n.repo) % REPO_INK.length]}">${esc(n.repo)}</text>` : ''}</g></g>`;
   }).join('');
   $('mvNodes').querySelectorAll('.mv-node').forEach(g => {
     g.addEventListener('click', () => pick(g.dataset.id));
@@ -119,7 +134,7 @@ const render = () => {
 
 const drawLegend = () => {
   $('mvRows').innerHTML = taskList().map(t => `<div class="mv-lg"><span class="mv-sw" style="background:${colourOf(t.id).fill}"></span>${esc(t.name)}</div>`).join('') +
-    `<div class="mv-lg"><span class="mv-sw" style="background:#fffaf1;border-color:${NOW()};border-width:2.5px"></span>changed by ${ex ? esc(who()) : 'this task'}</div>` +
+    (isFlow() ? '' : `<div class="mv-lg"><span class="mv-sw" style="background:#fffaf1;border-color:${NOW()};border-width:2.5px"></span>changed by ${ex ? esc(who()) : 'this task'}</div>`) +
     '<div class="mv-lg"><span class="mv-sw" style="border-style:dashed;border-color:currentColor;background:transparent"></span>planned / external</div>';
 };
 try { if (localStorage.getItem('village-legend') === 'closed') $('mvLegend').open = false; } catch (e) {}
@@ -132,12 +147,16 @@ const fit = () => {
   const nodes = data ? positioned() : [], W = svg.clientWidth || 1000, H = svg.clientHeight || 700;
   if (!nodes.length) { vb = {x: 0, y: 0, w: 1000, h: 700}; return setVB(); }
   /* keep the nodes clear of the technology panel in the top-left corner */
-  const dom = $('mvDomain'), top = !dom.hidden ? dom.offsetHeight + 20 : 0, Hv = H - top, Wv = W;
-  const minX = Math.min(...nodes.map(n => n.x)) - 110, maxX = Math.max(...nodes.map(n => n.x)) + 110;
-  const minY = Math.min(...nodes.map(n => n.y)) - 70, maxY = Math.max(...nodes.map(n => n.y)) + 90;
+  const dom = $('mvDomain'), top = !dom.hidden ? dom.offsetHeight + 20 : 0;
+  /* lanes reach the left edge, where the legend sits: keep the last lane's name clear of it */
+  const bottom = lanes0() ? $('mvLegend').offsetHeight + 16 : 0, Hv = H - top - bottom, Wv = W;
+  const minX = Math.min(...nodes.map(n => n.x)) - (lanes0() ? 180 : 110), maxX = Math.max(...nodes.map(n => n.x)) + 110;
+  const lanes = (data && data.lanes) || [];
+  const minY = Math.min(...nodes.map(n => n.y - 70), ...lanes.map(l => l.y - 10)), maxY = Math.max(...nodes.map(n => n.y + 90), ...lanes.map(l => l.y + l.h + 10));
   const w = maxX - minX, h = maxY - minY, s = Math.max(w / Wv, h / Hv, .6);
   vb = {w: W * s, h: H * s, x: minX - (Wv * s - w) / 2, y: minY - top * s - (Hv * s - h) / 2}; setVB();
 };
+function lanes0() { return !!(data && (data.lanes || []).length); }
 const zoom = (f, cx = vb.x + vb.w / 2, cy = vb.y + vb.h / 2) => { vb = {x: cx - (cx - vb.x) * f, y: cy - (cy - vb.y) * f, w: vb.w * f, h: vb.h * f}; setVB(); };
 svg.addEventListener('pointerdown', e => { if (e.target.closest('.mv-node')) return; drag = {x: e.clientX, y: e.clientY}; svg.classList.add('drag'); svg.setPointerCapture(e.pointerId); });
 svg.addEventListener('pointermove', e => { if (!drag) return; const s = vb.w / svg.clientWidth; vb.x -= (e.clientX - drag.x) * s; vb.y -= (e.clientY - drag.y) * s; drag = {x: e.clientX, y: e.clientY}; setVB(); });
@@ -175,7 +194,7 @@ const renderCode = (text, asDiff) => {
 const showFile = async (n, file) => {
   curFile = file;
   $('mvFiles').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.f === file));
-  const canDiff = isNow(n) || changedNow(n);
+  const canDiff = (isNow(n) || changedNow(n)) && (!ex || hasCommits(n.repo));
   if (!canDiff) mode = 'file';
   $('mvDiff').disabled = !canDiff; $('mvDiff').classList.toggle('on', mode === 'diff'); $('mvFile').classList.toggle('on', mode === 'file');
   $('mvSrc').innerHTML = '<div class="mv-empty" style="display:block">Loading…</div>';
@@ -187,7 +206,7 @@ const showFile = async (n, file) => {
       $('mvInfo').textContent = r.text ? `+${add} −${del} ${ex ? 'in these commits' : 'in this task'}` : 'no changes yet';
       $('mvSrc').innerHTML = r.text ? renderCode(r.text, true) : `<div class="mv-empty" style="display:block">${ex ? 'These commits did not change this file.' : 'No changes in this file yet.'}</div>`;
     } else {
-      $('mvInfo').textContent = canDiff ? '' : ex ? 'not changed by these commits' : 'not changed by this task';
+      $('mvInfo').textContent = canDiff ? '' : ex ? (isFlow() || !hasCommits(n.repo) && (isNow(n) || changedNow(n)) ? 'as the code is today' : 'not changed by these commits') : 'not changed by this task';
       $('mvSrc').innerHTML = renderCode(r.text, false);
     }
   } catch (e) { $('mvSrc').innerHTML = `<div class="mv-empty" style="display:block">${esc(e.message)}</div>`; }
@@ -198,7 +217,7 @@ $('mvFile').onclick = () => { mode = 'file'; const n = (data.nodes || []).find(x
 const pick = id => {
   const n = (data.nodes || []).find(x => x.id === id); if (!n) return;
   selected = id; render();
-  const badge = n.planned ? '<span class="mv-badge plan">planned</span>' : isNow(n) ? `<span class="mv-badge new"${ex ? ` style="background:${NOW()}"` : ''}>${ex ? 'added by ' + esc(who()) : 'new in this task'}</span>`
+  const badge = n.planned ? '<span class="mv-badge plan">planned</span>' : isNow(n) ? `<span class="mv-badge new"${ex ? ` style="background:${NOW()}"` : ''}>${ex ? (isFlow() ? 'in ' + esc(who()) : 'added by ' + esc(who())) : 'new in this task'}</span>`
     : changedNow(n) ? `<span class="mv-badge chg"${ex ? ` style="border-color:${NOW()};color:#1d6f66"` : ''}>${ex ? 'changed by ' + esc(who()) : 'changed in this task'}</span>` : n.added_by ? `<span class="mv-badge" style="background:${colourOf(n.added_by).fill}">added by ${esc(n.added_by)}</span>` : '<span class="mv-badge">existing</span>';
   $('mvName').innerHTML = `${esc(n.label)} ${badge}`;
   $('mvWhy').textContent = (n.why || '') + (n.repo ? ` · ${n.repo}` : '');
@@ -211,7 +230,7 @@ const pick = id => {
   $('mvFiles').innerHTML = files.map(f => `<button role="tab" data-f="${esc(f)}" title="${esc(f)}">${esc(f.split('/').pop())}</button>`).join('');
   $('mvFiles').querySelectorAll('button').forEach(b => b.onclick = () => showFile(n, b.dataset.f));
   $('mvMode').hidden = !files.length;
-  if (files.length) { mode = isNow(n) || changedNow(n) ? 'diff' : 'file'; showFile(n, files[0]); }
+  if (files.length) { mode = (isNow(n) || changedNow(n)) && (!ex || hasCommits(n.repo)) ? 'diff' : 'file'; showFile(n, files[0]); }
   else $('mvSrc').innerHTML = `<div class="mv-empty" style="display:block">${n.planned ? 'Not written yet: it is planned for a later step.' : n.kind === 'external' ? 'Outside this project: no code to show.' : 'No files recorded for this component.'}</div>`;
 };
 
@@ -226,10 +245,14 @@ dv.addEventListener('keydown', e => { const cur = parseFloat(split.style.getProp
 const showOverview = () => {
   if (!ex) return;
   selected = null; hiFeature = null; render(); drawDomain();
-  const sel = ex.selection || {}, commits = (sel.commits || []).length, files = (sel.files || []);
-  const add = files.reduce((t, f) => t + (f.added || 0), 0), del = files.reduce((t, f) => t + (f.deleted || 0), 0);
-  $('mvName').innerHTML = `${esc(sel.request || exSlug)} <span class="mv-badge" style="background:${NOW()};color:#fff">explained</span>`;
-  $('mvWhy').textContent = commits ? `${commits} commit${commits > 1 ? 's' : ''} by ${who()} · ${files.length} file${files.length > 1 ? 's' : ''} · +${add} −${del}` : `${files.map(f => f.path).join(', ')} as it is today`;
+  const s = sel(), parts = (s.parts && s.parts.length) ? s.parts : [{repo: '', commits: s.commits || [], files: s.files || []}];
+  const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+  const line = p => {
+    const files = p.files || [], add = files.reduce((t, f) => t + (f.added || 0), 0), del = files.reduce((t, f) => t + (f.deleted || 0), 0);
+    return (parts.length > 1 ? `${p.repo}: ` : '') + ((p.commits || []).length ? `${plural(p.commits.length, 'commit')} · ${plural(files.length, 'file')} · +${add} −${del}` : `${plural(files.length, 'path')}`);
+  };
+  $('mvName').innerHTML = `${esc(s.request || exSlug)} <span class="mv-badge" style="background:${NOW()};color:#fff">explained</span>`;
+  $('mvWhy').textContent = (isFlow() ? `${who()[0].toUpperCase() + who().slice(1)}, as the code is today · ` : (s.commits || []).length ? `By ${who()} · ` : '') + parts.map(line).join(' · ');
   $('mvNote').hidden = true; $('mvFiles').hidden = $('mvMode').hidden = true; $('mvSrc').hidden = true; $('mvMd').hidden = false;
   $('mvMd').innerHTML = ex.explanation ? V.md(ex.explanation) : '<p>The explainer is still writing. The map and the panel fill in as it works.</p>';
 };
@@ -273,7 +296,7 @@ const load = async (first) => {
     const s = JSON.stringify(ex || next);
     if (s === sig) return; sig = s; data = next;
     $('mvTitle').textContent = ex ? 'Explain' : 'Code map' + (data.current_task ? ` · ${data.current_task}` : '');
-    $('mvTask').textContent = ex ? 'Their part only' : 'This task only';
+    $('mvTask').textContent = ex ? (isFlow() ? 'Flow only' : 'Their part only') : 'This task only';
     $('mvOverview').hidden = !ex; $('mvReplay').hidden = !!ex;
     drawLegend(); drawDomain(); render();
     $('mvLegend').querySelector('summary').textContent = ex ? 'Colours' : 'Tasks';

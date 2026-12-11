@@ -71,3 +71,9 @@ pre.mv-src .hunk{color:var(--mute);background:var(--soft)}
 .mv-domain .fplain{margin:8px 0 0;padding:6px 8px;border-radius:8px;background:var(--soft);line-height:1.45}
 .mv-domain .dom-links{margin:8px 0 0;font-size:12.5px}.mv-domain .dom-links a{color:#3a6cc0}
 @media(max-width:860px){.mv-domain{position:static;width:auto;max-height:none;margin:8px}}
+
+/* explain: a flow across repos (one lane per repo, numbered steps) */
+.mv-lane rect{fill-opacity:.06;stroke:none}
+.mv-lane text{font:800 13px 'Baloo 2',system-ui,sans-serif;letter-spacing:.02em}
+.mv-step text{font:800 12px Nunito,sans-serif;fill:#fff;stroke:none;paint-order:normal}
+.mv-node text.mv-rtag{font:700 11.5px Nunito,sans-serif}

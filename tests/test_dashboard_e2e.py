@@ -322,6 +322,36 @@ class DashboardE2E(unittest.TestCase):
         page.wait_for_selector("#mvSrc .add >> text=if (tries >= 5) toDlq();")
         self.assertEqual(errors, [])
 
+    def test_a_flow_across_repos_has_one_lane_per_repo_and_numbered_steps(self):
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        from test_explain import build_flow_explanation
+        root = os.path.join(self.home, "shop")
+        os.makedirs(root)
+        build_flow_explanation(root)
+        self.hub.register(root)
+        page = self.browser.new_page(viewport={"width": 1440, "height": 900})
+        self.addCleanup(page.close)
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(f"http://127.0.0.1:{self.port}/paper.html?t={self.token}&view=explain&slug=sync-inventory#p-{self.common.project_id(root)}")
+        page.wait_for_selector("#mapView:not([hidden]) .mv-node", timeout=15000)
+        self.assertEqual(page.locator(".mv-lane text").all_text_contents(), ["shop-api", "outside the repos", "inventory-worker", "warehouse-sync"])
+        self.assertEqual(sorted(page.locator(".mv-step text").all_text_contents()), ["1", "2", "3", "4", "5"])
+        self.assertIn("shop-api: 2 paths", page.locator("#mvWhy").inner_text())
+        rows = " ".join(page.locator("#mvRows .mv-lg").all_inner_texts())
+        self.assertIn("in the sync inventory flow", rows)
+        self.assertNotIn("changed by", rows)
+        self.assertEqual(page.locator("#mvTask").inner_text(), "Flow only")
+        # a part of the flow opens on its file in its own repo: there are no commits to diff
+        page.click('.mv-node[data-id="reserve"]')
+        page.wait_for_selector("#mvName >> text=in the sync inventory flow")
+        page.wait_for_selector("#mvSrc >> text=func Reserve")
+        self.assertTrue(page.locator("#mvDiff").is_disabled())
+        self.assertEqual(page.locator("#mvInfo").inner_text(), "as the code is today")
+        page.click('.mv-node[data-id="stock-api"]')
+        page.wait_for_selector("#mvSrc >> text=def put_stock(request):")
+        self.assertEqual(errors, [])
+
 
 if __name__ == "__main__":
     unittest.main()
