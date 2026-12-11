@@ -71,7 +71,7 @@ A hook enforces these rules, so they hold even if an agent forgets them:
 
 ## Learn more
 
-- [Guide](docs/GUIDE.md): the route, agents, lessons, code map, several repos, safety, records
+- [Documentation](https://everleepham.github.io/code-village-post/docs/) (also readable here in [`docs/`](docs/README.md)): install, quick start, ways of working, writing code, explain only, dashboard, several repos, commands, configuration, safety, troubleshooting
 - [Acceptance test](docs/TESTING.md) and a [demo project](examples/refund-demo)
 - [Dashboard and hub API](ui/README.md)
 
