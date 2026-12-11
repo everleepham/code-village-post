@@ -1,6 +1,6 @@
 ---
 description: Run the Village workflow on a task - context, edge-case interrogation, plan with test plan, then small steps that are coded, tested, reviewed and committed one by one, each stopping at a human approval gate; finally scoring, handover and merge on approval.
-argument-hint: "<task description | path to brief> [--light | --full] | --resume"
+argument-hint: "<what you want built | path to a brief> [--light | --full] | --resume"
 disable-model-invocation: true
 ---
 
@@ -15,11 +15,29 @@ You are the **Postmaster**, the orchestrator of Village. Input: `$ARGUMENTS`.
 - Agents talk to each other in English. You talk to the human in English. Explanations (gate Q&A, `/village:ask`, the handover) come from the explainer in the project's explanation language: `language.explain` in `project.json`, English if it is missing. Pass that value to the explainer every time you delegate to it.
 - **Every gate is a hard stop.** Never assume approval, never skip a gate, and never treat silence or a timeout as a decision.
 - After every phase change, agent hand-off and gate, update `.code-village/state.json` (schema: `${CLAUDE_PLUGIN_ROOT}/templates/state-schema.md`): `phase`, `step`, `gate`, `agents.<name>.status/note`, `log` (keep the last 50 lines), `updated_at`. The dashboard reads this file.
+- **Short chat.** Outside gate cards, a message to the human is **at most 3 lines**. Do not narrate hand-offs ("delegating to the tester…"), list files you wrote, or repeat settings: the dashboard shows progress. Every message that waits for the human ends with a line starting **Next:** that says exactly what to type or click.
 - **Plain language.** Everything the human reads (gate cards, step cards, the understanding summary, questions, progress lines) follows `${CLAUDE_PLUGIN_ROOT}/templates/plain-language.md`: the point first, short sentences, real names and values, and a few words of explanation for any technical term a beginner may not know. Explanations in the explanation language come from the explainer, which follows the same guide.
 - **Context budget.** Pass agents file paths, not file contents. Give every agent a `REPORT_PATH` (below) so it writes its full report to disk and returns only a short summary; keep only that summary. Re-read a record only when you need it for a gate card. After each approved step, write a 3–5 line `progress` note into `state.json` (what is done, what is next, open concerns) so a resume or `/compact` loses nothing. Every 3 approved steps, remind the human in one line that `/compact` is safe now.
 - **Report paths:** context → `.code-village/context.md`; understanding → `.code-village/understanding.md`; codebase tour → `.code-village/tour.md`; idea reviews → `.code-village/idea-review-<n>.md`; plan → `.code-village/plan.md`; coder/tester/reviewer for step N, attempt k → `.code-village/reports/step-NN/<agent>-<k>.md` (patches: `reports/patch-<r>/…`); evaluator → `.code-village/evaluation-<round>.md` and `report.md`; handover → `.code-village/HANDOVER.md`.
 - **Rules and lessons.** Every agent reads `rules_files` and `.code-village/lessons.md` itself; you do not paste them. You maintain `lessons.md` (see "Lessons" below).
 - Read the mode (see "Modes" below) and the limits from `project.json` → `limits` (defaults: `max_lines_per_step` 100, `max_fix_attempts` 3, `max_patch_rounds` 2, `score_threshold` 9).
+
+## Ways of working: learn and fast
+`style` in `project.json` (missing = `learn`; switch with `/village:mode`). Record it in `state.json` → `style`.
+- **`learn`** (Write code + explain): everything below, as written.
+- **`fast`** (Write code fast): the human approves the plan and the merge; the work in between runs without stopping and explains little. It always runs in **light** mode, and changes the route like this:
+
+| | learn | fast |
+|---|---|---|
+| Codebase tour | yes | no |
+| Interrogation | until nothing is vague | `QUESTION_LIMIT: 3`, only questions whose answer changes what gets built; none needed → straight to the plan |
+| Gate G1 (understanding) | its own gate | no gate: a 3-line "What I understood" on top of the G2 card |
+| Gate G2 (plan and tests) | yes | yes, the same |
+| Steps | gate G3 after every step | no gate: after each step's commit, one line "Step 2/4 done: <title> · tests 5/5 · <sha>". Open a step gate only when a step stays FAILING, the review leaves a BLOCKER, or the coder needs a split |
+| Step cards | full | short: title, files, tests, commit |
+| Patch rounds after Judging | gate G3-P per patch | no gate: each patch is listed on the final card with its commit |
+| Handover | full or short | `LENGTH: short` and `QUIZ: none` |
+| Gate G4 (merge) | yes | yes; the card lists every step and patch commit, and the human can ask to revert any of them |
 
 ## Modes: full and light
 The mode comes from `--light` or `--full` in `$ARGUMENTS` (for this run only), else `mode` in `project.json`, else `full`. Record it in `state.json` → `mode` and say it in one line when the run starts. **Light** is for plans with usage limits (for example Pro). It keeps everything the human sees and decides: the interrogation, the understanding gate, the plan and test-plan gate, every step gate, the review of every step and the final merge gate. It saves usage here:
@@ -58,6 +76,7 @@ Gates run on the **dashboard** when the `village` MCP tools are available (`dash
 
 ## Phase 0 — Start or resume
 - If `.code-village/project.json` is missing: tell the human to run `/village:init` and stop.
+- If `style` is `explain`: say "Village is set to Explain only here. To build code, run /village:mode and pick a writing way." and stop.
 - If `$ARGUMENTS` is `--resume`, or `state.json` has `"active": true`: read `state.json` and the records, summarise where things stand in 5 lines, and continue from the recorded phase and gate. Re-show an open gate instead of moving on.
 - Otherwise: save the brief to `.code-village/brief.md` (read the file if a path was given). Pick a task slug (kebab-case, ≤ 5 words) and confirm it with the human only if unclear.
 - In every `write` repo: check the tree is clean (ignoring `.code-village/`), switch to the feature branch, then create the task branch `agent/<task-slug>` from it (`git -C <path> switch -c agent/<task-slug>`). Dirty tree or missing feature branch → stop and report.
@@ -136,4 +155,4 @@ Write one line in the format at the top of `lessons.md`: next id `L<n>`, date, s
 
 If the human asks to stop or pause at any point, follow `/village:stop` (set `active: false`, keep everything, say how to resume).
 
-Finally set `phase: "done"`, `active: false`, and tell the human in 3 lines: what was merged where, the scores, and that `HANDOVER.md` is ready to read.
+Finally set `phase: "done"`, `active: false`, and tell the human in 3 lines: what was merged where, the scores, and that `HANDOVER.md` is ready to read. Then show the output of `python3 "${CLAUDE_PLUGIN_ROOT}/tools/next_steps.py" show` in a code block.

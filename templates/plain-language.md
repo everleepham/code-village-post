@@ -4,6 +4,13 @@ Everything the human reads is written for **a beginner or junior developer** who
 
 The goal: the human understands on the first read, without searching for a word.
 
+## Short messages
+
+The human reads the chat between other work. In the chat (not in records and cards):
+- At most 3 lines per message outside gate cards and explanations they asked for.
+- No lists of files written, settings chosen or agents called. The dashboard and `/village:status` show those.
+- When the human has to act, end with **Next:** and the exact command or click.
+
 ## Order
 
 1. **What it means for you**: the result or the decision, in one or two sentences.
