@@ -2,6 +2,17 @@
 
 Village follows [Semantic Versioning](https://semver.org/). Before 1.0, a minor version can change how a run works.
 
+## 0.10.0 — 2026-12-11
+
+### Added
+- **Three ways of working**, picked at `/village:init` and switched with the new `/village:mode`: **Write code + explain** (the full route, every step approved), **Write code fast** (you approve the plan and the merge; the steps run, are tested, reviewed and committed without stopping, and stop only when something fails), and **Explain only** (no code changes).
+- **A "Next" card** at the end of `/village:init`, `/village:mode`, `/village:status` and every finished task: the way of working, where things stand and the exact command to type next. Every Claude Code session in a Village repo opens with a one-line reminder of it.
+- `/village:explain` works without `/village:init`: it sets the repo up for explaining only, read-only, without questions.
+
+### Changed
+- `/village:init` asks one question first (how you want to work), then at most four, with the detected answers suggested; everything else takes its default. It no longer lists the files it created or the settings it chose.
+- Village keeps chat messages to three lines outside letters and explanations, without narrating agent hand-offs, and ends every message that waits for you with **Next:**.
+
 ## 0.9.1 — 2026-12-11
 
 ### Fixed
