@@ -8,7 +8,9 @@ disable-model-invocation: true
 
 Request: `$ARGUMENTS`. No arguments or `list` → run `python3 "${CLAUDE_PLUGIN_ROOT}/tools/explain.py" list` and stop.
 
-This command **never changes code**. While it runs, the guard blocks every write outside `.code-village/` and every git command that changes a repo. Everything here is in plain language (`${CLAUDE_PLUGIN_ROOT}/templates/plain-language.md`) and in the explanation language (`language.explain` in `.code-village/project.json`, English if missing). `.code-village/project.json` must exist; if not, ask the human to run `/village:init` first.
+This command **never changes code**. While it runs, the guard blocks every write outside `.code-village/` and every git command that changes a repo. Everything here is in plain language (`${CLAUDE_PLUGIN_ROOT}/templates/plain-language.md`) and in the explanation language (`language.explain` in `.code-village/project.json`, English if missing). If `.code-village/project.json` is missing, do not send the human to `/village:init`: run `python3 "${CLAUDE_PLUGIN_ROOT}/tools/next_steps.py" explain-setup --language "<the language the human wrote the request in, e.g. English or Tiếng Việt>"`. It sets this repo up for explaining only, read-only, and keeps the folder out of git. Say it in one line and go on.
+
+**Be short in the chat.** One line when the selection is found, nothing while the explainer works, and the result in step 4. No lists of files you wrote.
 
 Tools: `E="${CLAUDE_PLUGIN_ROOT}/tools/explain.py"`, `M="${CLAUDE_PLUGIN_ROOT}/tools/map.py"`.
 
@@ -25,7 +27,7 @@ Turn the request into a selection and record it with `python3 "$E" select <slug>
 - **A flow** ("the sync inventory flow", "how an order reaches the warehouse", "what happens after login"), above all one that may cross repos: `python3 "$E" select <slug> --flow "<short name, e.g. sync inventory>"`. Do not trace it yourself: the explainer follows it through every listed repo and adds each repo's files.
 - **Several repos** in `project.json`: for a person, add `--all-repos` (each repo where they have commits gets its own part) unless they named one repo (`--repo <name>`). For a pull request, fetch it in its own repo (`git -C <repo path> fetch origin pull/N/head:refs/village/pr-N`) and add `--repo <name>`. A part from another repo can be added later with `--add --repo <name>`.
 
-Tell the human the selection in a line per repo (for example "shop-api: 3 commits by Alice Nguyen, 4 files, +120 −8"), or for a flow "Tracing the sync inventory flow across shop-api, inventory-worker and warehouse-sync". If nothing matches, say why and ask how to find it; do not guess. If the flow clearly continues into a repo that is not in `project.json`, say so: `/village:init` can add it (read-only is enough).
+Tell the human the selection in a line per repo (for example "shop-api: 3 commits by Alice Nguyen, 4 files, +120 −8"), or for a flow "Tracing the sync inventory flow across shop-api, inventory-worker and warehouse-sync". If nothing matches, say why and ask how to find it; do not guess. If the flow clearly continues into a repo that is not in `project.json`, ask for its folder and add it to `repos` with `"access": "read"` (name = folder name), then go on.
 
 ## 3. Explain
 Delegate to `village:explainer` with `MODE: explain`, the slug, the selection line, the explanation language, and the record paths. It draws the map, fills the domain panel, writes the node notes and `explanation.md`, and runs `python3 "$E" validate <slug>`.
@@ -34,5 +36,6 @@ Delegate to `village:explainer` with `MODE: explain`, the slug, the selection li
 1. In the chat: the explanation's **In short** section, then the map as Mermaid: `python3 "$M" --map .code-village/explain/<slug>/map.json mermaid`, then one line on the technology panel ("This code is about <topic>; it uses <features>").
 2. The dashboard: call `dashboard_url` (village MCP) with `explain: "<slug>"` and give the link exactly as returned, so it opens on the split screen: the explanation and code on the left, the map on the right (their parts in colour), and the technology panel in the top corner.
 3. `python3 "$E" finish <slug>`: read-only mode ends.
+4. End with one line: "Ask about any part: /village:ask <question> · explain something else: /village:explain <what>".
 
 The human can ask follow-up questions in the chat or with `/village:ask`; answer from `.code-village/explain/<slug>/` and the code, through the explainer, and log them in `.code-village/qa-log.md` with phase `explain`.
