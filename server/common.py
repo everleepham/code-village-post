@@ -60,8 +60,8 @@ def base_url() -> str:
     return f"http://127.0.0.1:{port()}"
 
 
-def dashboard_url(token: str, root: Optional[str] = None) -> str:
-    url = f"{base_url()}/?t={token}"
+def dashboard_url(token: str, root: Optional[str] = None, explain: str = "") -> str:
+    url = f"{base_url()}/?t={token}" + (f"&view=explain&slug={explain}" if explain else "")
     return url + (f"#p-{project_id(root)}" if root else "")
 
 

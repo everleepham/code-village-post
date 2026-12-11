@@ -31,7 +31,7 @@ Delegate to `village:explainer` with `MODE: explain`, the slug, the selection li
 
 ## 4. Show
 1. In the chat: the explanation's **In short** section, then the map as Mermaid: `python3 "$M" --map .code-village/explain/<slug>/map.json mermaid`, then one line on the technology panel ("This code is about <topic>; it uses <features>").
-2. The dashboard: call `dashboard_url` (village MCP) and give the link with `?view=explain&slug=<slug>` added, so it opens on the split screen: the explanation and code on the left, the map on the right (their parts in colour), and the technology panel in the top corner.
+2. The dashboard: call `dashboard_url` (village MCP) with `explain: "<slug>"` and give the link exactly as returned, so it opens on the split screen: the explanation and code on the left, the map on the right (their parts in colour), and the technology panel in the top corner.
 3. `python3 "$E" finish <slug>`: read-only mode ends.
 
 The human can ask follow-up questions in the chat or with `/village:ask`; answer from `.code-village/explain/<slug>/` and the code, through the explainer, and log them in `.code-village/qa-log.md` with phase `explain`.

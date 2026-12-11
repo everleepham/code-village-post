@@ -37,8 +37,9 @@ QUESTION = {
 TOOLS = [
     {
         "name": "dashboard_url",
-        "description": "Start the Village dashboard if needed, register this project, and return the URL to show the human. Call once at the start of a run.",
-        "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+        "description": "Start the Village dashboard if needed, register this project, and return the URL to show the human. Call once at the start of a run. With explain=<slug> the URL opens that /village:explain explanation.",
+        "inputSchema": {"type": "object", "properties": {"explain": {"type": "string", "pattern": "^[a-z0-9-]{1,40}$", "description": "Slug of a /village:explain explanation to open"}},
+                        "additionalProperties": False},
     },
     {
         "name": "gate_open",
@@ -106,11 +107,14 @@ def _hub() -> None:
         raise RuntimeError("the Village hub did not start; see ~/.code-village/hub.log. Run this gate in the chat instead.")
 
 
-def tool_dashboard_url(_args: dict) -> Any:
+def tool_dashboard_url(args: dict) -> Any:
+    explain = args.get("explain") or ""
+    if explain and not re.fullmatch(r"[a-z0-9-]{1,40}", str(explain)):
+        raise ValueError("explain must be a slug: lowercase letters, digits and dashes")
     _hub()
     root = project_root()
     reg = common.call("POST", "/api/projects/register", {"root": root})
-    return {"url": common.dashboard_url(common.load_or_create_token(), root), "project_id": reg.get("id")}
+    return {"url": common.dashboard_url(common.load_or_create_token(), root, explain=explain), "project_id": reg.get("id")}
 
 
 def tool_gate_open(args: dict) -> Any:

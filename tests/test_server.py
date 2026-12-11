@@ -283,6 +283,10 @@ class McpTests(HubTestCase):
             err, url = call(3, "dashboard_url", {})
             self.assertFalse(err, url)
             self.assertIn(f"127.0.0.1:{self.port}/?t=", url["url"])
+            err, url = call(8, "dashboard_url", {"explain": "alice-dlq"})
+            self.assertFalse(err, url)
+            self.assertRegex(url["url"], r"/\?t=[^#&]+&view=explain&slug=alice-dlq#p-[0-9a-f]{10}$")
+            self.assertTrue(call(9, "dashboard_url", {"explain": "../x"})[0])
             err, opened = call(4, "gate_open", {"kind": "final", "title": "Merge?", "summary": "scores", "choices": ["approve", "changes", "stop"]})
             self.assertFalse(err, opened)
             gid = opened["gate_id"]
