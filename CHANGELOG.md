@@ -2,6 +2,11 @@
 
 Village follows [Semantic Versioning](https://semver.org/). Before 1.0, a minor version can change how a run works.
 
+## 0.9.1 — 2026-12-11
+
+### Fixed
+- After a plugin update, the dashboard kept running the old version's hub (it lives for up to 8 idle hours). The new version now asks the old hub to stop and starts its own, unless a letter is waiting on the dashboard, in which case it switches once the letter is answered. Hubs from 0.9.0 and earlier cannot be asked: stop them once with `pkill -f "village.*server/hub.py"` (the dashboard link says so when it happens).
+
 ## 0.9.0 — 2026-12-11
 
 ### Added

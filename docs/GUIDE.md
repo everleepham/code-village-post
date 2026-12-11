@@ -169,3 +169,5 @@ VILLAGE_PORT=7790 python3 server/hub.py    # the link is printed on stderr
 ```
 
 `ui/dashboard/index.html` (3D) and `ui/dashboard/paper.html` (paper) are the pages the hub serves.
+
+After a plugin update, the first Village command replaces the old version's hub with the new one, unless a letter is waiting on the dashboard (then it switches once the letter is answered). A hub from 0.9.0 or earlier cannot be replaced this way; stop it once with `pkill -f "village.*server/hub.py"`.

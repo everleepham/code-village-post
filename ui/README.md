@@ -16,7 +16,8 @@ The token arrives once in the link (`?t=…`), is kept in `sessionStorage` for t
 
 | Method | Path | Purpose |
 |---|---|---|
-| GET | `/api/health` | liveness |
+| GET | `/api/health` | liveness: `{ok, version, busy}`, `busy` while a gate is open |
+| POST | `/api/shutdown` | stop this hub so a newer version can start; refused (409) while a gate is open |
 | GET | `/api/projects` | registered projects with phase, step and whether a gate is open |
 | GET | `/api/projects/<id>` | state, repos, open gate (with chat), Q&A log, step cards, report |
 | GET | `/api/projects/<id>/map` | the code map (`.code-village/map.json`), or an empty one |
