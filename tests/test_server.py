@@ -256,6 +256,27 @@ class ExplainEndpointTests(HubTestCase):
         self.assertEqual(self.raw("GET", f"/api/projects/{self.pid}/code?repo=jetstream-lib&path=src/consumer.ts&mode=diff&explain=ghost")[0], 404)
 
 
+class ExplainSeveralReposTests(HubTestCase):
+    def test_each_repo_gets_the_diff_of_its_own_commits(self):
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        from test_explain import make_flow_demo
+        root = os.path.realpath(tempfile.mkdtemp(prefix=".cvp-exr-", dir=os.path.expanduser("~")))
+        self.addCleanup(shutil.rmtree, root, True)
+        make_flow_demo(root)
+        tool = lambda *a: subprocess.run([sys.executable, os.path.join(ROOT, "tools", "explain.py"), "--dir", root, *a], check=True, capture_output=True)
+        tool("start", "alice", "--request", "what did @alicen change")
+        tool("select", "alice", "--author", "alicen", "--all-repos")
+        pid = self.raw("POST", "/api/projects/register", {"root": root})[1]["id"]
+        listed = self.raw("GET", f"/api/projects/{pid}/explains")[1]["explains"][0]
+        self.assertEqual(listed["repos"], ["shop-api", "inventory-worker"])
+        body = self.raw("GET", f"/api/projects/{pid}/explains/alice")[1]
+        self.assertEqual([p["repo"] for p in body["selection"]["parts"]], ["shop-api", "inventory-worker"])
+        diff = lambda repo, path: self.raw("GET", f"/api/projects/{pid}/code?repo={repo}&path={path}&mode=diff&explain=alice")[1]["text"]
+        self.assertIn("+// retry when the stock is locked", diff("shop-api", "src/orders/checkout.ts"))
+        self.assertIn("+// retry when the stock is locked", diff("inventory-worker", "consumer/reserve.go"))
+        self.assertEqual(diff("warehouse-sync", "sync/push.py"), "")
+
+
 class McpTests(HubTestCase):
     def rpc(self, proc, message):
         proc.stdin.write(json.dumps(message) + "\n")

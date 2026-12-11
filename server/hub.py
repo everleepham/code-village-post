@@ -207,7 +207,8 @@ class Hub:
             sel = _read_json(os.path.join(base, slug, "selection.json"))
             if sel and self._explain_dir(root, slug):
                 out.append({"slug": slug, "request": sel.get("request", ""), "who": sel.get("who", ""), "created": sel.get("created", ""),
-                            "commits": len(sel.get("commits") or []), "files": len(sel.get("files") or []), "active": slug == active})
+                            "commits": len(sel.get("commits") or []), "files": len(sel.get("files") or []), "active": slug == active,
+                            "kind": sel.get("kind", ""), "repos": sel.get("repos") or ([sel["repo"]] if sel.get("repo") else [])})
         out.sort(key=lambda e: e["created"], reverse=True)
         return 200, {"explains": out}
 
@@ -225,7 +226,7 @@ class Hub:
         except OSError:
             pass
         sel = _read_json(os.path.join(path, "selection.json")) or {}
-        return 200, {"slug": slug, "selection": {k: sel.get(k) for k in ("request", "who", "kind", "repo", "commits", "files", "created")},
+        return 200, {"slug": slug, "selection": {k: sel.get(k) for k in ("request", "who", "kind", "flow", "repo", "repos", "parts", "commits", "files", "created")},
                      "map": _read_json(os.path.join(path, "map.json")) or {"tasks": [], "current_task": None, "nodes": [], "edges": []},
                      "domain": _read_json(os.path.join(path, "domain.json")) or {}, "notes": _read_json(os.path.join(path, "notes.json")) or {},
                      "explanation": text}
@@ -254,7 +255,7 @@ class Hub:
         if mode == "diff":
             slug = (q.get("explain") or [""])[0]
             if slug:
-                return self._explain_diff(root, slug, repo_path, rel)
+                return self._explain_diff(root, slug, repo.get("name", ""), repo_path, rel)
             return 200, {"mode": "diff", "path": rel, "text": self._diff(root, repo_path, rel, target)}
         try:
             if os.path.getsize(target) > MAX_CODE:
@@ -275,13 +276,22 @@ class Hub:
         except (OSError, subprocess.SubprocessError):
             return 1, ""
 
-    def _explain_diff(self, root: str, slug: str, repo_path: str, rel: str) -> Tuple[int, dict]:
-        """What the explained commits changed in one file: base..head from selection.json, never from the URL."""
+    def _explain_diff(self, root: str, slug: str, repo_name: str, repo_path: str, rel: str) -> Tuple[int, dict]:
+        """What the explained commits changed in one file of one repo.
+
+        base..head come from that repo's part in selection.json, never from the URL; a repo
+        with no explained commits (a neighbour, or a flow explained as it is today) has no diff.
+        """
         path = self._explain_dir(root, slug)
         sel = _read_json(os.path.join(path, "selection.json")) if path else None
         if not sel:
             return 404, {"error": "unknown explanation"}
-        base, head = sel.get("base") or "", sel.get("head") or ""
+        parts = [p for p in sel.get("parts") or [] if isinstance(p, dict)]
+        if parts:
+            part = next((p for p in parts if p.get("repo") == repo_name), {})
+        else:  # written before selections had parts: one repo
+            part = sel if sel.get("repo") in (None, "", repo_name) else {}
+        base, head = part.get("base") or "", part.get("head") or ""
         if not (re.fullmatch(r"[0-9a-f]{7,64}", base) and re.fullmatch(r"[0-9a-f]{7,64}", head)):
             return 200, {"mode": "diff", "path": rel, "text": ""}
         code, text = self._git(repo_path, "diff", "--no-color", "--no-ext-diff", base, head, "--", rel)
