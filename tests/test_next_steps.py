@@ -42,7 +42,9 @@ class NextStepsTests(unittest.TestCase):
     def test_learn_shows_the_missing_branch_then_start(self):
         self.project(style="learn")
         card = self.run_tool("show").stdout
-        self.assertTrue(card.startswith("Village · Write code + explain · automation"))
+        with open(os.path.join(ROOT, ".claude-plugin", "plugin.json")) as f:
+            version = json.load(f)["version"]
+        self.assertTrue(card.startswith(f"Village {version} · Write code + explain · automation"), card)
         self.assertIn("1. git switch -c feature/automation dev", card)
         self.assertIn("2. /village:start <what you want built>", card)
         subprocess.run(["git", "-C", self.root, "branch", "feature/automation"], check=True)
@@ -81,7 +83,7 @@ class NextStepsTests(unittest.TestCase):
         self.assertEqual(self.run_tool("set-style", "explain", "--write", "worker").returncode, 2)
         self.assertIn("/village:explain the <name> flow", self.run_tool("set-style", "explain").stdout)
         hook = json.loads(self.run_tool("hook", stdin="{}").stdout)
-        self.assertIn("Village (Explain only): next, /village:explain <what>", hook["systemMessage"])
+        self.assertRegex(hook["systemMessage"], r"^Village \d+\.\d+\.\d+ \(Explain only\): next, /village:explain <what>")
 
     def test_explain_setup_needs_no_questions(self):
         out = self.run_tool("explain-setup", "--language", "Tiếng Việt")

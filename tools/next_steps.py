@@ -34,6 +34,12 @@ class NextError(Exception):
     pass
 
 
+def plugin_version():
+    """The installed plugin's version, from .claude-plugin/plugin.json next to this tool."""
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    return str(_read(os.path.join(here, ".claude-plugin", "plugin.json"), {}).get("version") or "?")
+
+
 def find_root(start=None):
     """The nearest folder holding .code-village/, or None."""
     current = os.path.realpath(start or os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd())
@@ -84,14 +90,14 @@ def _branch_exists(path, branch):
 def card(root):
     """The short card: way of working, where things stand, the exact next command."""
     if not root:
-        return ("Village is not set up in this repo.\n"
+        return (f"Village {plugin_version()} is installed but not set up in this repo.\n"
                 "Next: /village:init   (about a minute; it asks how you want to work)")
     project = _read(os.path.join(root, ".code-village", "project.json"), {})
     state = _read(os.path.join(root, ".code-village", "state.json"), {})
     style = style_of(project)
     repos = [r for r in project.get("repos", []) if isinstance(r, dict)]
     names = [r.get("name") or r.get("path") for r in repos]
-    lines = [f"Village · {STYLES[style]} · {', '.join(names) or os.path.basename(root)}"]
+    lines = [f"Village {plugin_version()} · {STYLES[style]} · {', '.join(names) or os.path.basename(root)}"]
 
     if style == "explain":
         lines += ["Next, ask about any part of the code:",
@@ -148,7 +154,7 @@ def hook_line(root):
             return f"Village: a letter is waiting for you in task '{state.get('task', '?')}'. /village:dashboard to answer it, /village:status for where things stand."
         return f"Village: task '{state.get('task', '?')}' stopped midway. /village:start --resume to continue, /village:stop to end it."
     nxt = "/village:explain <what>" if style == "explain" else "/village:start <what you want built>"
-    return f"Village ({STYLES[style]}): next, {nxt}. /village:mode to change how it works."
+    return f"Village {plugin_version()} ({STYLES[style]}): next, {nxt}. /village:mode to change how it works."
 
 
 def set_style(root, style, write=()):
