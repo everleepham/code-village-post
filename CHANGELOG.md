@@ -2,6 +2,11 @@
 
 Village follows [Semantic Versioning](https://semver.org/). Before 1.0, a minor version can change how a run works.
 
+## 0.10.2 — 2026-12-11
+
+### Added
+- The Next card (`/village:status`, `/village:mode`, the end of `/village:init`) and the reminder at the start of a session show the installed version, for example `Village 0.10.2 · Explain only · automation`.
+
 ## 0.10.1 — 2026-12-11
 
 ### Fixed
