@@ -31,6 +31,8 @@ from typing import Dict, List, Optional, Tuple
 
 KINDS = ("module", "api", "db", "queue", "external")
 MAX_NODES = 80
+MAX_STEP = 40      # numbered steps of a flow, on its edges
+LANE_COL, LANE_MAIN, LANE_SIDE = 250, 150, 240  # swimlane layout: column width, lane height without and with side parts
 NODE_W, NODE_H = 180, 90  # spacing box used to keep nodes apart
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}$")
 
@@ -107,6 +109,8 @@ def validate(data: dict) -> None:
             raise MapError(f"edge {e['from']} -> {e['to']} points to a missing node")
         if e.get("label"):
             check_label(e["label"], 2, 14, f"label of edge {e['from']} -> {e['to']}")
+        if e.get("step") is not None and not (isinstance(e["step"], int) and 1 <= e["step"] <= MAX_STEP):
+            raise MapError(f"step of edge {e['from']} -> {e['to']} must be a number from 1 to {MAX_STEP}")
 
 
 def node_by_id(data: dict, nid: str) -> Optional[dict]:
@@ -290,15 +294,22 @@ def cmd_node(data: dict, a) -> str:
 def cmd_edge(data: dict, a) -> str:
     need(data, a.src); need(data, a.dst)
     label = check_label(a.label, 2, 14, "edge label") if a.label else None
+    if a.step is not None and not 1 <= a.step <= MAX_STEP:
+        raise MapError(f"--step must be a number from 1 to {MAX_STEP}")
     e = next((x for x in data["edges"] if x["from"] == a.src and x["to"] == a.dst), None)
     if e:
         if label:
             e["label"] = label
+        if a.step is not None:
+            e["step"] = a.step
         if not a.planned:
             e["planned"] = False
         return f"updated edge {a.src} -> {a.dst}"
-    data["edges"].append({"from": a.src, "to": a.dst, "label": label, "planned": bool(a.planned),
-                          "added_by": None if a.existing else current(data)})
+    edge = {"from": a.src, "to": a.dst, "label": label, "planned": bool(a.planned),
+            "added_by": None if a.existing else current(data)}
+    if a.step is not None:
+        edge["step"] = a.step
+    data["edges"].append(edge)
     place(data, auto=True)
     return f"added edge {a.src} -> {a.dst}"
 
@@ -333,7 +344,82 @@ def cmd_drop(data: dict, a) -> str:
     return f"dropped {a.id}"
 
 
+def lane_layout(data: dict) -> int:
+    """One horizontal lane per repo, the flow read left to right by its numbered steps.
+
+    Lanes come in the order the flow first reaches them (parts outside the listed repos,
+    such as a broker or a database, share one lane). A step into the lane just above or
+    below drops straight into it; any other step moves one column right, so no line runs
+    through another part. Parts that are not on the flow (neighbours) sit on a second row
+    of their repo's lane, away from the lines.
+    """
+    nodes, edges = data["nodes"], data["edges"]
+    if not nodes:
+        return 0
+    repo_of = {n["id"]: n.get("repo") or "" for n in nodes}
+    stepped = sorted((e for e in edges if e.get("step")), key=lambda e: e["step"])
+    order: List[str] = []
+    for e in stepped:
+        for nid in (e["from"], e["to"]):
+            if nid not in order:
+                order.append(nid)
+    lanes: List[str] = []
+    for nid in order + [n["id"] for n in nodes]:
+        if repo_of[nid] not in lanes:
+            lanes.append(repo_of[nid])
+    lane = {r: i for i, r in enumerate(lanes)}
+    preds: Dict[str, List[str]] = {}
+    for e in stepped:
+        preds.setdefault(e["to"], []).append(e["from"])
+    col: Dict[str, int] = {}
+    last = {r: -1 for r in lanes}
+    for nid in order:
+        c = last[repo_of[nid]] + 1
+        for p in preds.get(nid, []):
+            if p in col:
+                adjacent = abs(lane[repo_of[p]] - lane[repo_of[nid]]) == 1
+                c = max(c, col[p] + (0 if adjacent else 1))
+        col[nid] = c
+        last[repo_of[nid]] = c
+    # a straight drop between two lanes passes the second row of the upper one: keep that spot free
+    blocked = {(min(lane[repo_of[e["from"]]], lane[repo_of[e["to"]]]), col[e["from"]]) for e in stepped
+               if col.get(e["from"]) == col.get(e["to"]) and repo_of[e["from"]] != repo_of[e["to"]]}
+    flow_lanes = {lane[repo_of[x]] for x in col}
+    main = {(lane[repo_of[x]], c) for x, c in col.items()}
+    second: Dict[str, Tuple[int, int, int]] = {}
+    for n in nodes:
+        nid = n["id"]
+        if nid in col:
+            continue
+        li = lane[repo_of[nid]]
+        near = [col[m] for e in edges for m in ((e["to"],) if e["from"] == nid else (e["from"],) if e["to"] == nid else ()) if m in col]
+        start = min(near) if near else last[repo_of[nid]] + 1
+        row = 1 if li in flow_lanes else 0  # a lane with no flow part uses its first row
+        used = {(l2, c2, r2) for l2, c2, r2 in second.values()}
+        for off in (0, 1, -1, 2, -2, 3, -3, 4, 5, 6, 7, 8):
+            c = start + off
+            if c < 0 or (li, c, row) in used or (row == 1 and (li, c) in blocked) or (row == 0 and (li, c) in main):
+                continue
+            break
+        second[nid] = (li, c, row)
+    out, top = [], 40
+    for r in lanes:
+        h = LANE_SIDE if any(v[0] == lane[r] and v[2] == 1 for v in second.values()) else LANE_MAIN
+        for n in nodes:
+            if repo_of[n["id"]] != r:
+                continue
+            c, row = (col[n["id"]], 0) if n["id"] in col else second[n["id"]][1:]
+            n["x"], n["y"] = 160 + c * LANE_COL, top + 75 + row * 90
+        out.append({"repo": r, "label": r or "outside the repos", "y": top, "h": h})
+        top += h + 16
+    data["lanes"] = out
+    return len(nodes)
+
+
 def cmd_layout(data: dict, a) -> str:
+    if a.lanes:
+        return f"placed {lane_layout(data)} node(s) in {len(data['lanes'])} lane(s)"
+    data.pop("lanes", None)
     if a.reset:
         for n in data["nodes"]:
             n.pop("x", None); n.pop("y", None)
@@ -392,19 +478,30 @@ def cmd_mermaid(data: dict, a) -> str:
         nodes = [n for n in nodes if n["id"] in keep]
     ids = {n["id"] for n in nodes}
     out = ["flowchart LR"]
-    for n in nodes:
-        o, c = SHAPES[n["kind"]]
-        label = n["label"].replace('"', "'")
-        cls = "now" if n.get("added_by") == task else ("earlier" if n.get("added_by") else "existing")
-        out.append(f'  {n["id"].replace("-", "_")}{o}"{label}"{c}:::{cls}')
-        if task in n.get("changed_by", []):
-            out.append(f'  class {n["id"].replace("-", "_")} changed')
-        if n.get("planned"):
-            out.append(f'  class {n["id"].replace("-", "_")} planned')
-    for e in data["edges"]:
+    repos = sorted({n.get("repo") or "" for n in nodes})
+    groups = [(r, [n for n in nodes if (n.get("repo") or "") == r]) for r in repos] if len(repos) > 1 else [("", nodes)]
+    for repo, members in groups:
+        pad = "  "
+        if repo:  # several repos: one box per repo
+            out.append(f'  subgraph {re.sub(r"[^A-Za-z0-9_]", "_", repo)}["{repo}"]')
+            pad = "    "
+        for n in members:
+            o, c = SHAPES[n["kind"]]
+            label = n["label"].replace('"', "'")
+            cls = "now" if n.get("added_by") == task else ("earlier" if n.get("added_by") else "existing")
+            out.append(f'{pad}{n["id"].replace("-", "_")}{o}"{label}"{c}:::{cls}')
+            if task in n.get("changed_by", []):
+                out.append(f'{pad}class {n["id"].replace("-", "_")} changed')
+            if n.get("planned"):
+                out.append(f'{pad}class {n["id"].replace("-", "_")} planned')
+        if repo:
+            out.append("  end")
+    for e in sorted(data["edges"], key=lambda x: x.get("step") or MAX_STEP + 1):
         if e["from"] in ids and e["to"] in ids:
             arrow = "-.->" if e.get("planned") else "-->"
-            lab = f'|{e["label"]}|' if e.get("label") else ""
+            # "1. x" would read as a Markdown list in Mermaid, so the step number uses a dot in the middle
+            text = " · ".join(t for t in (str(e["step"]) if e.get("step") else "", e.get("label") or "") if t)
+            lab = (f'|"{text}"|' if e.get("step") else f"|{text}|") if text else ""
             out.append(f'  {e["from"].replace("-", "_")} {arrow}{lab} {e["to"].replace("-", "_")}')
     out += ["  classDef existing fill:#fffaf1,stroke:#2f3b5c,color:#2f3b5c",
             "  classDef earlier fill:#c9b6f2,stroke:#2f3b5c,color:#2f3b5c",
@@ -426,9 +523,11 @@ def main(argv: Optional[List[str]] = None) -> int:
     s.add_argument("--existing", action="store_true", help="part of the code before this task")
     s = sub.add_parser("edge"); s.add_argument("src"); s.add_argument("dst"); s.add_argument("--label")
     s.add_argument("--planned", action="store_true"); s.add_argument("--existing", action="store_true")
+    s.add_argument("--step", type=int, help="number of this step in a flow (1, 2, 3...), drawn on the edge")
     for name in ("built", "changed", "drop"):
         sub.add_parser(name).add_argument("id")
     s = sub.add_parser("layout"); s.add_argument("--reset", action="store_true")
+    s.add_argument("--lanes", action="store_true", help="one lane per repo, the flow left to right by its --step numbers")
     for name in ("summary", "show", "validate"):
         sub.add_parser(name)
     s = sub.add_parser("mermaid"); s.add_argument("--task"); s.add_argument("--task-only", action="store_true")
