@@ -32,6 +32,72 @@ def make_demo(root):
         json.dump({"project": "jetstream-lib", "repos": [{"name": "jetstream-lib", "path": ".", "access": "write"}]}, f)
 
 
+FLOW_REPOS = {
+    "shop-api": {"src/orders/checkout.ts": "export async function checkout(order) {\n  await publish('inventory.reserve', order.items);\n}\n",
+                 "src/events/publisher.ts": "export const publish = (subject, data) => nats.publish(subject, data);\n"},
+    "inventory-worker": {"consumer/reserve.go": "package consumer\n\nfunc Reserve(items []Item) { store.Decrement(items); warehouse.Push(items) }\n",
+                         "store/stock.go": "package store\n\nfunc Decrement(items []Item) {}\n"},
+    "warehouse-sync": {"api/stock_handler.py": "def put_stock(request):\n    push(request.json)\n",
+                       "sync/push.py": "def push(items):\n    erp.update(items)\n"},
+}
+
+
+def make_flow_demo(root):
+    """Three repos side by side under one project; Alice changed two of them."""
+    for name, files in FLOW_REPOS.items():
+        repo = os.path.join(root, name)
+        git = lambda *a, who=("-c", "user.name=Bob Tran", "-c", "user.email=bob@x"): subprocess.run(["git", "-C", repo, *who, *a], check=True, capture_output=True)
+        os.makedirs(repo)
+        git("init", "-q", "-b", "main")
+        for rel, text in files.items():
+            os.makedirs(os.path.dirname(os.path.join(repo, rel)), exist_ok=True)
+            with open(os.path.join(repo, rel), "w") as f:
+                f.write(text)
+        git("add", "-A"); git("commit", "-qm", "feat: first version")
+        if name != "warehouse-sync":
+            first = next(iter(files))
+            with open(os.path.join(repo, first), "a") as f:
+                f.write("// retry when the stock is locked\n")
+            git("commit", "-qam", f"fix({name}): retry when the stock is locked", who=ALICE)
+    os.makedirs(os.path.join(root, ".code-village"))
+    with open(os.path.join(root, ".code-village", "project.json"), "w") as f:
+        json.dump({"project": "shop", "repos": [{"name": n, "path": n, "access": "read"} for n in FLOW_REPOS]}, f)
+
+
+def build_flow_explanation(root, slug="sync-inventory"):
+    """make_flow_demo, then a finished explanation of the sync inventory flow across its three repos."""
+    make_flow_demo(root)
+    def run(tool, *a):
+        subprocess.run([sys.executable, os.path.join(ROOT, "tools", tool), "--dir", root, *a], check=True, capture_output=True)
+    E = lambda *a: run("explain.py", *a)
+    M = lambda *a: run("map.py", "--map", f".code-village/explain/{slug}/map.json", *a)
+    E("start", slug, "--request", "explain the sync inventory flow")
+    E("select", slug, "--flow", "sync inventory")
+    for repo, paths in (("shop-api", ["src/orders/checkout.ts", "src/events/publisher.ts"]), ("inventory-worker", ["consumer/reserve.go"]),
+                        ("warehouse-sync", ["api/stock_handler.py", "sync/push.py"])):
+        E("select", slug, "--flow", "sync inventory", "--add", "--repo", repo, *sum((["--path", p] for p in paths), []))
+    M("begin-task", slug)
+    for nid, label, kind, repo, files in (("checkout", "Checkout", "api", "shop-api", "src/orders/checkout.ts"),
+                                          ("publisher", "Event publisher", "module", "shop-api", "src/events/publisher.ts"),
+                                          ("reserve", "Reserve consumer", "module", "inventory-worker", "consumer/reserve.go"),
+                                          ("stock-api", "Stock endpoint", "api", "warehouse-sync", "api/stock_handler.py"),
+                                          ("push", "ERP push", "module", "warehouse-sync", "sync/push.py")):
+        M("node", nid, "--label", label, "--kind", kind, "--repo", repo, "--files", files, "--why", "On the flow")
+    M("node", "stock-db", "--label", "Stock table", "--kind", "db", "--repo", "inventory-worker", "--files", "store/stock.go", "--why", "Keeps stock counts", "--existing")
+    M("node", "nats", "--label", "NATS", "--kind", "queue", "--why", "Carries the events", "--existing")
+    for a, b, label, step in (("checkout", "publisher", "reserve", 1), ("publisher", "nats", "publishes", 2), ("nats", "reserve", "delivers", 3),
+                              ("reserve", "stock-api", "PUT /stock", 4), ("stock-api", "push", "queues", 5)):
+        M("edge", a, b, "--label", label, "--step", str(step))
+    M("edge", "reserve", "stock-db", "--label", "decrements", "--existing")
+    M("layout", "--lanes")
+    E("domain", slug, "--topic", "Inventory sync", "--what", "Keeping the stock count the same in every service.")
+    E("feature", slug, "--id", "events", "--name", "Events", "--plain", "A service announces what happened.", "--nodes", "publisher,nats,reserve", "--focus")
+    E("note", slug, "--node", "reserve", "--text", "Takes the items out of stock, then tells the warehouse.")
+    with open(os.path.join(root, ".code-village", "explain", slug, "explanation.md"), "w") as f:
+        f.write("## In short\nAn order changes the stock count in three repos.\n")
+    E("finish", slug)
+
+
 class ExplainToolTests(unittest.TestCase):
     def setUp(self):
         self.root = os.path.realpath(tempfile.mkdtemp(prefix=".cvp-explain-", dir=os.path.expanduser("~")))
@@ -107,6 +173,90 @@ class ExplainToolTests(unittest.TestCase):
         domain = self.read("domain.json")
         self.assertEqual(domain["features"][0], {"id": "max-deliver", "name": "Max deliveries", "plain": "Counts deliveries.", "nodes": ["consumer"], "focus": True})
         self.assertIn("alice-dlq: x (2 commits)", self.explain("list").stdout)
+
+
+class SeveralReposTests(unittest.TestCase):
+    def setUp(self):
+        self.root = os.path.realpath(tempfile.mkdtemp(prefix=".cvp-flow-", dir=os.path.expanduser("~")))
+        self.addCleanup(shutil.rmtree, self.root, True)
+        make_flow_demo(self.root)
+
+    def run_tool(self, tool, *args):
+        return subprocess.run([sys.executable, os.path.join(ROOT, "tools", tool), "--dir", self.root, *args], capture_output=True, text=True)
+
+    def selection(self, slug):
+        with open(os.path.join(self.root, ".code-village", "explain", slug, "selection.json")) as f:
+            return json.load(f)
+
+    def test_a_person_across_every_repo(self):
+        self.run_tool("explain.py", "start", "alice", "--request", "what did @alicen change")
+        out = self.run_tool("explain.py", "select", "alice", "--author", "alicen", "--all-repos")
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertIn("shop-api: 1 commit(s) by Alice Nguyen", out.stdout)
+        self.assertIn("inventory-worker: 1 commit(s)", out.stdout)
+        self.assertNotIn("warehouse-sync", out.stdout)
+        sel = self.selection("alice")
+        self.assertEqual(sel["repos"], ["shop-api", "inventory-worker"])
+        self.assertEqual({c["repo"] for c in sel["commits"]}, {"shop-api", "inventory-worker"})
+        self.assertEqual(sel["who"], "Alice Nguyen")
+        self.assertIn("try --all-repos", self.run_tool("explain.py", "select", "alice", "--author", "alicen", "--repo", "warehouse-sync").stderr)
+        self.assertIn("not in .code-village/project.json", self.run_tool("explain.py", "select", "alice", "--repo", "nope").stderr)
+
+    def test_a_flow_across_three_repos(self):
+        E = lambda *a: self.run_tool("explain.py", *a)
+        E("start", "sync-inventory", "--request", "explain the sync inventory flow")
+        self.assertIn("no paths yet", E("select", "sync-inventory", "--flow", "sync inventory").stdout)
+        for repo, paths in (("shop-api", ["src/orders/checkout.ts", "src/events"]), ("inventory-worker", ["consumer/reserve.go"]),
+                            ("warehouse-sync", ["api/stock_handler.py", "sync/push.py"])):
+            out = E("select", "sync-inventory", "--flow", "sync inventory", "--add", "--repo", repo, *sum((["--path", p] for p in paths), []))
+            self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertIn("not found in shop-api: src/nope.ts", E("select", "sync-inventory", "--flow", "sync inventory", "--add", "--repo", "shop-api", "--path", "src/nope.ts").stderr)
+        sel = self.selection("sync-inventory")
+        self.assertEqual((sel["kind"], sel["flow"], sel["repos"]), ("flow", "sync inventory", ["shop-api", "inventory-worker", "warehouse-sync"]))
+        self.assertEqual(sel["commits"], [])
+
+        M = lambda *a: self.run_tool("map.py", "--map", ".code-village/explain/sync-inventory/map.json", *a)
+        M("begin-task", "sync-inventory")
+        for nid, label, repo, files in (("checkout", "Checkout", "shop-api", "src/orders/checkout.ts"), ("publisher", "Event publisher", "shop-api", "src/events/publisher.ts"),
+                                        ("reserve", "Reserve consumer", "inventory-worker", "consumer/reserve.go"),
+                                        ("stock-api", "Stock endpoint", "warehouse-sync", "api/stock_handler.py"), ("push", "ERP push", "warehouse-sync", "sync/push.py")):
+            self.assertEqual(M("node", nid, "--label", label, "--kind", "module", "--repo", repo, "--files", files, "--why", "On the flow").returncode, 0)
+        M("node", "stock-db", "--label", "Stock table", "--kind", "db", "--repo", "inventory-worker", "--files", "store/stock.go", "--why", "Keeps stock counts", "--existing")
+        M("node", "nats", "--label", "NATS", "--kind", "queue", "--why", "Carries the events", "--existing")
+        for a, b, label, step in (("checkout", "publisher", "reserve stock", 1), ("publisher", "nats", "publishes", 2), ("nats", "reserve", "delivers", 3),
+                                  ("reserve", "stock-api", "PUT /stock", 4), ("stock-api", "push", "pushes", 5)):
+            self.assertEqual(M("edge", a, b, "--label", label, "--step", str(step)).returncode, 0)
+        M("edge", "reserve", "stock-db", "--label", "decrements", "--existing")
+        self.assertIn("must be a number", M("edge", "push", "nats", "--step", "99").stderr)
+        out = M("layout", "--lanes")
+        self.assertIn("in 4 lane(s)", out.stdout)
+        with open(os.path.join(self.root, ".code-village", "explain", "sync-inventory", "map.json")) as f:
+            m = json.load(f)
+        # lanes in the order the flow reaches them: NATS sits between the shop and the worker
+        self.assertEqual([l["label"] for l in m["lanes"]], ["shop-api", "outside the repos", "inventory-worker", "warehouse-sync"])
+        pos = {n["id"]: (n["x"], n["y"]) for n in m["nodes"]}
+        lane_of = lambda nid: next(i for i, l in enumerate(m["lanes"]) if l["y"] <= pos[nid][1] <= l["y"] + l["h"])
+        self.assertEqual([lane_of(n) for n in ("checkout", "publisher", "reserve", "stock-db", "stock-api", "push", "nats")], [0, 0, 2, 2, 3, 3, 1])
+        # the flow reads left to right: every step ends at or right of where it starts
+        for e in m["edges"]:
+            if e.get("step"):
+                self.assertLessEqual(pos[e["from"]][0], pos[e["to"]][0], e)
+        self.assertEqual(len(set(pos.values())), len(pos), "no two parts share a spot")
+        # no part sits on a straight drop between two lanes
+        for e in m["edges"]:
+            if e.get("step") and pos[e["from"]][0] == pos[e["to"]][0]:
+                y1, y2 = sorted((pos[e["from"]][1], pos[e["to"]][1]))
+                self.assertFalse([n for n, (x, y) in pos.items() if x == pos[e["from"]][0] and y1 < y < y2], e)
+        mermaid = M("mermaid").stdout
+        self.assertIn('subgraph inventory_worker["inventory-worker"]', mermaid)
+        self.assertIn('reserve -->|"4 · PUT /stock"| stock_api', mermaid)
+
+        E("domain", "sync-inventory", "--topic", "Inventory sync", "--what", "Keeping stock counts the same in the shop, the worker and the warehouse.")
+        with open(os.path.join(self.root, ".code-village", "explain", "sync-inventory", "explanation.md"), "w") as f:
+            f.write("## In short\nAn order reserves stock in three places.\n")
+        self.assertEqual(E("validate", "sync-inventory").stdout.strip(), "OK")
+        M("node", "orphan", "--label", "Orphan", "--kind", "module", "--files", "x.go", "--why", "No repo")
+        self.assertIn("node orphan: has files but --repo is missing", E("validate", "sync-inventory").stdout)
 
 
 if __name__ == "__main__":

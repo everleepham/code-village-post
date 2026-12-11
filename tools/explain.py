@@ -9,7 +9,9 @@ Each explanation lives in .code-village/explain/<slug>/:
   explanation.md  the written explanation (by the explainer)
 
     explain.py start <slug> --request "<the human's words>"       marks the session active (read-only mode)
-    explain.py select <slug> [--author NAME] [--since "30 days ago"] [--pr N] [--range A..B] [--path P ...] [--repo NAME]
+    explain.py select <slug> [--author NAME] [--since "30 days ago"] [--pr N] [--range A..B] [--path P ...]
+                             [--repo NAME | --all-repos] [--flow "sync inventory"] [--add]
+        one part per repo; --add adds a repo's part instead of starting over, so a selection can span repos
     explain.py domain <slug> --topic "NATS JetStream" --what "<plain explanation>" [--link "Title|https://..."]
     explain.py feature <slug> --id durable-consumers --name "Durable consumers" --plain "<plain>" [--nodes a,b] [--focus]
     explain.py note <slug> --node <map node id> --text "<plain note>" [--features id,id]
@@ -103,15 +105,16 @@ def start(root, slug, request):
     return f"explaining {slug}: read-only mode is on (nothing outside .code-village/ can change until 'finish')"
 
 
-def select(root, slug, author="", since="", pr="", rng="", paths=(), repo_name=""):
-    path = folder(root, slug)
-    repos = _repos(root)
-    repo = next((r for r in repos if r.get("name") == repo_name), repos[0]) if repo_name else repos[0]
-    repo_path = os.path.realpath(os.path.join(root, os.path.expanduser(repo.get("path", "."))))
+def _repo_path(root, repo):
+    return os.path.realpath(os.path.join(root, os.path.expanduser(repo.get("path", "."))))
+
+
+def _pick_commits(repo_path, author="", since="", pr="", rng="", paths=()):
+    """The commits of one repo that match; returns (kind, who, commits, base, head, files)."""
     args = ["log", "--no-merges", f"--max-count={MAX_COMMITS}", "--format=%H%x1f%h%x1f%an%x1f%ae%x1f%ad%x1f%s", "--date=short"]
     who, kind = "", "paths"
     if pr:
-        # a GitHub pull request fetched locally as pr/<n> (see the skill), or its merge commit's second parent
+        # a GitHub pull request fetched locally as refs/village/pr-<n> (see the skill)
         ref = f"refs/village/pr-{int(pr)}"
         base = _git(repo_path, "merge-base", "HEAD", ref).strip()
         args.append(f"{base}..{ref}")
@@ -127,9 +130,7 @@ def select(root, slug, author="", since="", pr="", rng="", paths=(), repo_name="
             raise ExplainError("author: a name, an email or a GitHub login")
         args += ["--regexp-ignore-case", "--fixed-strings", f"--author={pattern}"]
         kind, who = ("author" if kind == "paths" else kind), (who or author)
-        if since:
-            args.append(f"--since={since}")
-    elif since:
+    if since:
         args.append(f"--since={since}")
     if paths:
         args += ["--"] + list(paths)
@@ -138,29 +139,94 @@ def select(root, slug, author="", since="", pr="", rng="", paths=(), repo_name="
     if author and kind == "author" and commits:
         # the names git knows them by read better in the legend than the login that found them
         who = ", ".join(sorted({c["author"] for c in commits})[:3])
-    if not commits and kind != "paths":
-        raise ExplainError("no commits match: check the name (git log uses the author's name or email, not always the GitHub login) or widen --since")
-    files = {}
+    files, base, newest = {}, "", ""
     if commits:
         oldest, newest = commits[-1]["sha"], commits[0]["sha"]
         parent = _git(repo_path, "rev-list", "--parents", "-n", "1", oldest).split()
         base = parent[1] if len(parent) > 1 else _git(repo_path, "hash-object", "-t", "tree", "/dev/null").strip()
         stat = _git(repo_path, "diff", "--numstat", base, newest, *(["--"] + list(paths) if paths else []))
         for line in stat.splitlines():
-            parts = line.split("\t")
-            if len(parts) == 3:
-                files[parts[2]] = {"added": int(parts[0]) if parts[0].isdigit() else 0, "deleted": int(parts[1]) if parts[1].isdigit() else 0}
+            cols = line.split("\t")
+            if len(cols) == 3:
+                files[cols[2]] = {"added": int(cols[0]) if cols[0].isdigit() else 0, "deleted": int(cols[1]) if cols[1].isdigit() else 0}
+    return kind, who, commits, base, newest, files
+
+
+def select(root, slug, author="", since="", pr="", rng="", paths=(), repo_name="", flow="", add=False, all_repos=False):
+    """Record what is explained. Each repo gets its own part (commits, base..head, files).
+
+    Without --add the selection starts over; with --add this repo's part is added or replaced,
+    so a flow or a person's work can span several repos. --all-repos looks in every listed repo.
+    """
+    path = folder(root, slug)
+    repos = _repos(root)
+    if flow:
+        flow = _limit("topic", flow)
+        if pr or rng or author:
+            raise ExplainError("a flow is explained as the code is today: give --path, not commits")
+    if all_repos:
+        if paths or pr:
+            raise ExplainError("--all-repos looks for commits (--author, --since, --range) in every repo; give paths per repo with --add --repo")
+        chosen = repos
+    elif repo_name:
+        chosen = [r for r in repos if r.get("name") == repo_name]
+        if not chosen:
+            raise ExplainError(f"repo '{repo_name}' is not in .code-village/project.json (listed: {', '.join(r.get('name', '?') for r in repos)})")
     else:
-        base, newest = "", ""
-        for p in paths:
-            files[p] = {"added": 0, "deleted": 0}
+        chosen = repos[:1]
+    if flow and not paths:
+        # name the flow first; the explainer traces it and adds each repo's paths with --add
+        sel = _read(os.path.join(path, "selection.json"), {"slug": slug})
+        if not add:
+            sel.update({"parts": [], "repos": [], "repo": "", "base": "", "head": "", "commits": [], "files": []})
+        sel.update({"kind": "flow", "flow": flow, "who": flow})
+        _write(os.path.join(path, "selection.json"), sel)
+        return f"flow '{flow}': no paths yet; add each repo's part with: select {slug} --flow \"{flow}\" --add --repo <name> --path <path>"
+    new_parts, kind, who = [], "paths", ""
+    for repo in chosen:
+        repo_path = _repo_path(root, repo)
+        if flow:
+            missing = [p for p in paths if not os.path.exists(os.path.join(repo_path, p))]
+            if missing:
+                raise ExplainError(f"not found in {repo.get('name')}: {', '.join(missing)}")
+            k, w, commits, base, head, files = "flow", flow, [], "", "", {p: {"added": 0, "deleted": 0} for p in paths}
+        else:
+            k, w, commits, base, head, files = _pick_commits(repo_path, author, since, pr, rng, paths)
+            if not commits and k == "paths":
+                files = {p: {"added": 0, "deleted": 0} for p in paths}
+        if not commits and not files and not flow:
+            continue
+        kind, who = k, w
+        new_parts.append({"repo": repo.get("name"), "kind": k, "base": base, "head": head,
+                          "commits": [{**c, "repo": repo.get("name")} for c in commits],
+                          "files": [{"path": f, "repo": repo.get("name"), **v} for f, v in sorted(files.items())]})
+    if not new_parts or (kind != "paths" and kind != "flow" and not any(p["commits"] for p in new_parts)):
+        where = "any listed repo" if all_repos else f"repo {chosen[0].get('name')}"
+        raise ExplainError(f"no commits match in {where}: check the name (git log uses the author's name or email, not always "
+                           "the GitHub login), widen --since, or try --all-repos")
     sel = _read(os.path.join(path, "selection.json"), {"slug": slug})
-    sel.update({"kind": kind, "who": who or (", ".join(paths) if paths else ""), "repo": repo.get("name"), "base": base, "head": newest,
-                "commits": commits, "files": [{"path": k, **v} for k, v in sorted(files.items())]})
+    keep = [p for p in sel.get("parts", []) if add and p.get("repo") not in {n["repo"] for n in new_parts}]
+    parts = keep + new_parts
+    first = parts[0]
+    flow = flow or (sel.get("flow") if add else "")
+    if kind == "author":
+        # every author found in every part, by the names git knows them by
+        who = ", ".join(sorted({c["author"] for p in parts for c in p["commits"]})[:3])
+    sel.update({"kind": "flow" if flow else kind, "who": flow or who or ", ".join(f["path"] for p in parts for f in p["files"])[:120],
+                "flow": flow, "parts": parts, "repos": [p["repo"] for p in parts],
+                # the first part also sits at the top for one-repo readers (and older dashboards)
+                "repo": first["repo"], "base": first["base"], "head": first["head"],
+                "commits": [c for p in parts for c in p["commits"]], "files": [f for p in parts for f in p["files"]]})
     _write(os.path.join(path, "selection.json"), sel)
-    authors = sorted({c["author"] for c in commits})
-    return (f"{len(commits)} commit(s) by {', '.join(authors) or 'anyone'}, {len(files)} file(s), "
-            f"+{sum(f['added'] for f in files.values())} -{sum(f['deleted'] for f in files.values())}" + (f", base {base[:9]}" if base else ""))
+    lines = []
+    for p in parts:
+        add_n, del_n = sum(f["added"] for f in p["files"]), sum(f["deleted"] for f in p["files"])
+        if p["commits"]:
+            authors = sorted({c["author"] for c in p["commits"]})
+            lines.append(f"{p['repo']}: {len(p['commits'])} commit(s) by {', '.join(authors)}, {len(p['files'])} file(s), +{add_n} -{del_n}, base {p['base'][:9]}")
+        else:
+            lines.append(f"{p['repo']}: {len(p['files'])} path(s){' in the ' + flow + ' flow' if flow else ''}, as the code is today")
+    return "\n".join(lines)
 
 
 def domain(root, slug, topic, what, links=()):
@@ -219,9 +285,20 @@ def validate(root, slug):
     sel = _read(os.path.join(base, "selection.json"), None)
     if not sel:
         problems.append("selection.json is missing: run 'select'")
-    nodes = {n["id"] for n in _read(os.path.join(base, "map.json"), {}).get("nodes", [])}
+    the_map = _read(os.path.join(base, "map.json"), {})
+    nodes = {n["id"] for n in the_map.get("nodes", [])}
     if not nodes:
         problems.append("map.json has no nodes: draw the map with tools/map.py --map")
+    if sel and sel.get("kind") == "flow" and not any(p.get("files") for p in sel.get("parts", [])):
+        problems.append("the flow has no paths yet: select <slug> --flow ... --add --repo <name> --path <path>, once per repo")
+    names = [r.get("name") for r in _repos(root)]
+    if len(names) > 1:
+        # several repos: the dashboard needs each node's repo to show its code
+        for n in the_map.get("nodes", []):
+            if n.get("files") and n.get("repo") not in names:
+                problems.append(f"node {n['id']}: has files but --repo is {n.get('repo') or 'missing'} (one of: {', '.join(names)})")
+    if sel and sel.get("kind") == "flow" and the_map.get("edges") and not any(e.get("step") for e in the_map["edges"]):
+        problems.append("number the flow's steps on its edges: map.py --map ... edge <a> <b> --label ... --step <n>")
     dom = _read(os.path.join(base, "domain.json"), {})
     for f in dom.get("features", []):
         problems += [f"feature {f['id']}: unknown node {n}" for n in f.get("nodes", []) if n not in nodes]
@@ -251,6 +328,9 @@ def main(argv=None):
     s = sub.add_parser("select"); s.add_argument("slug")
     s.add_argument("--author", default=""); s.add_argument("--since", default=""); s.add_argument("--pr", default="")
     s.add_argument("--range", default=""); s.add_argument("--path", action="append", default=[]); s.add_argument("--repo", default="")
+    s.add_argument("--flow", default="", help="name of a flow to explain as the code is today, e.g. 'sync inventory'")
+    s.add_argument("--add", action="store_true", help="add or replace this repo's part instead of starting over")
+    s.add_argument("--all-repos", action="store_true", help="look for the commits in every repo of project.json")
     s = sub.add_parser("domain"); s.add_argument("slug"); s.add_argument("--topic", required=True); s.add_argument("--what", required=True)
     s.add_argument("--link", action="append", default=[])
     s = sub.add_parser("feature"); s.add_argument("slug"); s.add_argument("--id", required=True); s.add_argument("--name", required=True)
@@ -266,7 +346,7 @@ def main(argv=None):
         if a.cmd == "start":
             print(start(root, a.slug, a.request))
         elif a.cmd == "select":
-            print(select(root, a.slug, a.author, a.since, a.pr, a.range, a.path, a.repo))
+            print(select(root, a.slug, a.author, a.since, a.pr, a.range, a.path, a.repo, a.flow, a.add, a.all_repos))
         elif a.cmd == "domain":
             print(domain(root, a.slug, a.topic, a.what, a.link))
         elif a.cmd == "feature":
