@@ -87,8 +87,8 @@ The single source of truth for where a run stands. The Postmaster (the `/village
 | `lessons.md` | Postmaster | lessons learned from change requests, reverts, review findings and scores; every agent reads it |
 | `qa-log.md` | Postmaster | every question the human asked and the answer |
 | `decisions.md` | Postmaster | every gate decision with the human's words |
-| `explain/<slug>/selection.json` | `/village:explain` (through `tools/explain.py`) | what is explained: the request, whose commits, base and head, files with lines added and deleted |
-| `explain/<slug>/map.json` | explainer (through `tools/map.py --map`) | the map of the explained part and what it connects to |
+| `explain/<slug>/selection.json` | `/village:explain` (through `tools/explain.py`) | what is explained: the request, `kind` (author, pr, range, paths or flow) and `flow`, and one entry in `parts` per repo with its commits, base and head, and files with lines added and deleted |
+| `explain/<slug>/map.json` | explainer (through `tools/map.py --map`) | the map of the explained part and what it connects to; a flow has numbered `step`s on its edges and `lanes`, one per repo |
 | `explain/<slug>/domain.json`, `notes.json` | explainer (through `tools/explain.py`) | the technology behind it with its features (and which ones this code uses); a short note per part |
 | `explain/<slug>/explanation.md` | explainer | the written explanation, in the explanation language |
 | `explain/ACTIVE` | `/village:explain` | the slug being explained; while it exists the guard keeps the project read-only |

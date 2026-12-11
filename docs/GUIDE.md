@@ -61,6 +61,29 @@ It finds the commits (a GitHub login is matched through the author's name or the
 
 The panel in the top corner explains the **technology behind it** in plain words. In a library for NATS JetStream, for example, it says what JetStream is, lists its main features (streams, consumers, acknowledgements, max deliveries…) and marks with ✓ the ones the explained code uses. Click a feature to read what it does and to fade every part that does not use it. Each part of the map has a short note; its diff shows only what the explained commits changed, not later work. **Overview** shows the full explanation: in short, who changed what, how it connects, the technology behind it, why it was probably done this way, what is worth checking, new words and sources.
 
+#### A flow across several repos
+
+![A flow across three repos](explain-flow.png)
+
+Ask for a flow by name and Village follows it from start to end, through every repo listed in `.code-village/project.json`:
+
+```
+/village:explain the sync inventory flow
+/village:explain how an order reaches the warehouse
+```
+
+The explainer starts at the flow's entry point and follows the calls. When the flow leaves a repo (an HTTP call, a published message, a shared table) it finds the receiving side in the other repos and keeps going. The map then holds **only that flow**:
+
+- **One lane per repo.** Brokers, databases and outside services the flow passes through share one more lane.
+- **The steps are numbered on the lines** in the order they happen, so the flow reads left to right, stepping down into the next repo.
+- **A few neighbours in grey** show where the flow plugs into the rest.
+
+Click a part to read its file in its own repo. The explanation follows the same numbered steps and says what travels between the repos. It also says which repo owns the data, and what happens when a hop fails or runs twice.
+
+To trace a flow, every repo it passes through must be listed in `project.json` (read-only access is enough). If it reaches a repo that is not listed, the explanation says so.
+
+A person's work across repos works the same way. `/village:explain the part @alice just added` looks in every listed repo, and each part's diff shows only the commits in its own repo.
+
 Nothing in the code changes. While the explanation is being written, the guard refuses code edits, commits and new branches; it lifts when the explanation is finished (`.code-village/explain/ACTIVE` is removed). Explanations stay in `.code-village/explain/` and can be reopened from the map's menu. `/village:explain list` lists them.
 
 ## The route
