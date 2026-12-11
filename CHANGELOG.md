@@ -2,6 +2,17 @@
 
 Village follows [Semantic Versioning](https://semver.org/). Before 1.0, a minor version can change how a run works.
 
+## 0.9.0 — 2026-12-11
+
+### Added
+- **Explain a flow across repos**: `/village:explain the sync inventory flow` follows one flow from start to end through every repo in `project.json`, as the code is today. The map holds only that flow: one lane per repo (plus one for brokers, databases and outside services), the steps numbered on the lines in the order they happen, and a few neighbours in grey where the flow plugs in. The explanation walks the same numbered steps, says what travels between repos and where it can break.
+- **A person's work across repos**: `/village:explain the part @alice just added` looks in every listed repo and keeps each repo's commits apart.
+- `explain.py select` takes `--flow`, `--add` (add a repo's part) and `--all-repos`; `map.py edge --step` numbers a step and `map.py layout --lanes` lays a map out in lanes; Mermaid diagrams group parts by repo.
+- The MCP tool `dashboard_url` takes `explain` and returns a link that opens that explanation.
+
+### Fixed
+- In an explanation that spans repos, each part's diff comes from the commits in its own repo; a part in a repo without explained commits opens on its file instead of an empty diff.
+
 ## 0.8.0 — 2026-12-10
 
 ### Added

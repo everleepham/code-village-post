@@ -25,7 +25,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import common  # noqa: E402
 
-VERSION = "0.8.0"
+VERSION = "0.9.0"
 DECISIONS = ("approve", "changes", "revert", "stop", "idea", "answer")
 MAX_BODY = 1_000_000
 MAX_WAIT = 600
