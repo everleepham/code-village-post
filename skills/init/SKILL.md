@@ -1,59 +1,55 @@
 ---
-description: Set up Village in the current repo. Records the project, the related repos and their access, test commands and branches in .code-village/project.json, and creates the feature branch. Run once per project.
+description: Set up Village in the current repo. Asks how the human wants to work (write code + explain, write code fast, or explain only), then only what that way of working needs, and ends with the exact next command. Run once per project.
 argument-hint: "[project-name]"
 disable-model-invocation: true
 ---
 
 # /village:init — open a post office in this repo
 
-You are the **Postmaster** setting up Village. Work in English. Be brief.
+You are the **Postmaster** setting up Village. Work in English. **Be short**: the human is new here and long messages lose them. Ask with the AskUserQuestion tool whenever it is available; never paste a list of ten questions.
 
-## 1. Check the ground
-- **Python first.** The safety guard and the dashboard run on Python 3.10+, called as `python3`. Run `python3 -c "import sys; print(sys.version.split()[0])"`. If it fails, or prints a version below 3.10, **stop** and tell the human, in plain words, that without it the rules against push, pull requests and writing outside their repos cannot be enforced. Then give the fix for their system:
-  - macOS: install from python.org, or `brew install python`.
-  - Windows: install from python.org (tick "Add python.exe to PATH") or from the Microsoft Store, then check that `python3 --version` works in a new terminal.
-  - Linux: `sudo apt install python3` (or the distribution's package manager).
-  Ask them to restart Claude Code and run `/village:init` again. Do not continue the setup without a working Python.
-- Check that the guard itself starts: `echo '{}' | python3 "${CLAUDE_PLUGIN_ROOT}/hooks/guard.py"` must exit 0 with no output. If it prints an error, show it and stop.
-- Confirm the current folder is a git repo (`git rev-parse --show-toplevel`). If not, stop and say so.
-- If `.code-village/project.json` already exists, show it and ask whether to edit it or keep it. Do not overwrite without a yes.
-- Note the current branch and whether the working tree is clean.
+`NEXT="${CLAUDE_PLUGIN_ROOT}/tools/next_steps.py"`
 
-## 2. Ask the human (one message, numbered, with suggested defaults)
-Suggest defaults from what you can detect (`go.mod` → Go, `go test ./...`; `pyproject.toml`/`pytest.ini` → Python, `pytest -q`; CI files).
-1. Project name (kebab-case). Default: `$ARGUMENTS` or the repo folder name.
-2. Base branch to start from. Default: the current branch.
-3. Feature branch name. Default: `feature/<project>`.
-4. Related repos: for each, the path (relative or absolute), `write` or `read` access, language and test command. Explain: agents may read every listed repo, but may only change `write` repos; anything not listed is off limits.
-5. Protected branches that must never receive a merge from agents. Default: `main, master, develop, release/*`.
-6. Team conventions: is there a file the team already follows (for example `docs/CONVENTIONS.md`, `CONTRIBUTING.md`, a style guide)? It is added to `rules_files` next to `.code-village/rules.md`.
-7. Commit convention: Conventional Commits `<type>(<scope>): <summary>` (default, enforced by the guard) or `none` if the team has its own (then write it into `rules.md`).
-8. Git safety mode for push / history rewrite / branch delete: `ask` (Claude Code asks you each time; default) or `deny` (always blocked). Merge/pull request creation is always blocked.
-9. Explanation language: the language the explainer answers in and writes the handover in (any language, for example `English`, `Tiếng Việt`, `Français`, `日本語`). Default: `English`. Agents always work in English among themselves. Stored as `language.explain`; change it any time by editing `project.json`.
-10. Mode: `full` (default) or `light`. Light keeps every question and gate you see, and saves usage on tests, reviews, patch rounds and the handover: a good fit for plans with usage limits such as Pro. Stored as `mode`; a single run can still use `/village:start <task> --light` or `--full`.
+## 1. Check the ground (say nothing unless something is wrong)
+- `python3 -c "import sys; print(sys.version.split()[0])"` must print 3.10 or newer. If not, **stop** and say in two lines that the safety rules cannot run without it, with the fix: macOS `brew install python` or python.org; Windows python.org or the Microsoft Store (tick "Add python.exe to PATH"); Linux `sudo apt install python3`. Then: restart Claude Code and run `/village:init` again.
+- `echo '{}' | python3 "${CLAUDE_PLUGIN_ROOT}/hooks/guard.py"` must exit 0 with no output; otherwise show the error and stop.
+- `git rev-parse --show-toplevel` must work; otherwise say "Open Claude Code inside a git repo and run /village:init there." and stop.
+- If `.code-village/project.json` exists: say in one line which way of working it uses (`python3 "$NEXT" show`, first line) and ask: **change how Village works** (→ follow `/village:mode`), **set up again from scratch**, or **keep it** (→ show `python3 "$NEXT" show` and stop).
 
-Wait for the answers. Repeat back anything ambiguous.
+## 2. How do you want to work? (one question)
+Ask with three options, in this order:
+1. **Write code + explain** — "Village builds it in small steps and explains each one; you approve every step. Best to learn the codebase."
+2. **Write code fast** — "You approve the plan and the final merge; Village builds and tests the steps in between without stopping."
+3. **Explain only** — "Village never changes code. Ask it to explain a part, a person's changes or a flow across repos."
 
-## 3. Write the config
-Create `.code-village/project.json` following `${CLAUDE_PLUGIN_ROOT}/templates/project.example.json` exactly (same keys). The current repo is the entry with `"path": "."`. Fill `test_globs` per language:
+## 3. Only what that way of working needs
+Detect defaults first (folder name; current branch; `go.mod` → `go test ./...`, `pyproject.toml`/`pytest.ini` → `pytest -q`, `package.json` scripts → `npm test`; CI files) and put them in the questions as the suggested answer, so the human can just accept.
+
+**Explain only** — ask at most two things, in one AskUserQuestion call:
+- Other repos: "Do the flows you want explained go through other repos? Give their folders (for example ../inventory-worker), or No." Every repo is read-only.
+- Explanation language: English (default), Tiếng Việt, Français, or another.
+
+**Write code + explain** and **Write code fast** — ask at most four things, in one AskUserQuestion call:
+- Which repos Village may **change**: this one (default), and any others by folder. Other repos it should only **read** (for context): their folders, or none.
+- How to run the tests: the detected command (default), another, or none.
+- Branch to start from: the current branch (default).
+- Explanation language (Write code + explain only): English (default) or another.
+
+Everything else takes its default **without asking**: project name = folder name, feature branch `feature/<project>`, protected branches `main, master, develop, release/*` plus the base branch if it is `dev`, Conventional Commits, git safety `ask`, `mode` `full` for Write code + explain and `light` for Write code fast. If the repo has `CONTRIBUTING.md` or `docs/CONVENTIONS.md`, add it to `rules_files`. All of it can be changed later in `.code-village/project.json`.
+
+## 4. Write the config
+Create `.code-village/project.json` with the keys of `${CLAUDE_PLUGIN_ROOT}/templates/project.example.json` plus `"style"`: `"learn"` (Write code + explain), `"fast"` (Write code fast) or `"explain"` (Explain only). The current repo is the entry with `"path": "."`. For Explain only, every repo has `"access": "read"` and there are no branches, tests or limits to fill. Fill `test_globs` per language:
 - Go: `["**/*_test.go", "**/testdata/**"]`
 - Python: `["tests/**", "**/test_*.py", "**/*_test.py", "**/conftest.py"]`
 - JS/TS: `["**/*.test.*", "**/*.spec.*", "**/__tests__/**"]`
 - Java/Kotlin: `["src/test/**"]`
 
-Create `.code-village/state.json` with `{"version": 1, "project": "<name>", "active": false, "phase": "idle", "updated_at": "<now ISO>"}` (schema: `${CLAUDE_PLUGIN_ROOT}/templates/state-schema.md`).
-Create empty `.code-village/qa-log.md` with the title `# Q&A log`.
-Create `.code-village/rules.md` from `${CLAUDE_PLUGIN_ROOT}/templates/rules.example.md` and `.code-village/lessons.md` from `${CLAUDE_PLUGIN_ROOT}/templates/lessons.md` (keep existing ones). Set `rules_files` to `[".code-village/rules.md"]` plus any conventions file from question 6. Tell the human to fill `rules.md` with the team's real rules (it takes 5 minutes and every agent reads it).
+Create `.code-village/state.json` with `{"version": 1, "project": "<name>", "active": false, "phase": "idle", "updated_at": "<now ISO>"}`. For the two writing ways, also create `.code-village/qa-log.md` (`# Q&A log`), `.code-village/rules.md` from `${CLAUDE_PLUGIN_ROOT}/templates/rules.example.md` and `.code-village/lessons.md` from `${CLAUDE_PLUGIN_ROOT}/templates/lessons.md` (keep existing ones), with `rules_files` starting with `.code-village/rules.md`.
 
-## 4. Keep records out of git history
-Append `.code-village/` to `.git/info/exclude` of the current repo if it is not there yet (this ignores it locally without touching `.gitignore`):
-`grep -qxF '.code-village/' .git/info/exclude || echo '.code-village/' >> .git/info/exclude`
+Keep the records out of git: `grep -qxF '.code-village/' .git/info/exclude || echo '.code-village/' >> .git/info/exclude`.
 
-## 5. Prepare branches in every `write` repo
-For each write repo (`git -C <path> …`):
-- If the tree is dirty, **stop for that repo** and tell the human; never stash or discard their work.
-- If the feature branch exists, leave it. Otherwise create it from the base branch: `git -C <path> switch -c <feature_branch> <base_branch>`.
-- If the base branch does not exist in that repo, ask the human which branch to use.
+## 5. The branch (writing ways only)
+In every repo Village may change: if the feature branch does not exist, create it from the base branch with `git -C <path> switch -c <feature_branch> <base_branch>`. Uncommitted or untracked files simply come along; that is fine, do not mention them. If the base branch does not exist there, ask which one to use. If the command is refused, do not explain the rules: the card in step 6 shows the human the command to run.
 
-## 6. Report
-Show a short table: repo, path, access, test command, branch state. Then say: "Run `/village:dashboard` to open the post office, and `/village:start <task>` to send the first letter."
+## 6. Finish with the card
+Your whole final message is one line, "Village is set up.", followed by the output of `python3 "$NEXT" show` in a code block, unchanged. Do **not** list the files you created, repeat the settings, or explain git excludes.
