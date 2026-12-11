@@ -22,9 +22,10 @@ Turn the request into a selection and record it with `python3 "$E" select <slug>
 - **A pull request** (`PR #123`): `git fetch origin pull/123/head:refs/village/pr-123`, then `--pr 123`.
 - **A range** (`v1.2..HEAD`, `main..feature-x`): `--range A..B`.
 - **A place or an idea** (`src/payments`, "how retries work"): find the folders or files with Grep/Glob and pass each with `--path`. No commits are needed: the explanation covers the code as it is today.
-- Several repos in `project.json`: add `--repo <name>` for the repo the request is about.
+- **A flow** ("the sync inventory flow", "how an order reaches the warehouse", "what happens after login"), above all one that may cross repos: `python3 "$E" select <slug> --flow "<short name, e.g. sync inventory>"`. Do not trace it yourself: the explainer follows it through every listed repo and adds each repo's files.
+- **Several repos** in `project.json`: for a person, add `--all-repos` (each repo where they have commits gets its own part) unless they named one repo (`--repo <name>`). For a pull request, fetch it in its own repo (`git -C <repo path> fetch origin pull/N/head:refs/village/pr-N`) and add `--repo <name>`. A part from another repo can be added later with `--add --repo <name>`.
 
-Tell the human the selection in one line (for example "3 commits by Alice Nguyen in the last 30 days, 4 files, +120 −8"). If nothing matches, say why and ask how to find it; do not guess.
+Tell the human the selection in a line per repo (for example "shop-api: 3 commits by Alice Nguyen, 4 files, +120 −8"), or for a flow "Tracing the sync inventory flow across shop-api, inventory-worker and warehouse-sync". If nothing matches, say why and ask how to find it; do not guess. If the flow clearly continues into a repo that is not in `project.json`, say so: `/village:init` can add it (read-only is enough).
 
 ## 3. Explain
 Delegate to `village:explainer` with `MODE: explain`, the slug, the selection line, the explanation language, and the record paths. It draws the map, fills the domain panel, writes the node notes and `explanation.md`, and runs `python3 "$E" validate <slug>`.

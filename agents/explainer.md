@@ -61,6 +61,7 @@ Read the selected commits (`git show <sha>`, `git diff <base> <head>`), the file
    - The existing parts the selection talks to, about 10–15 in all: `python3 "$M" --map "$MAP" node <id> --label … --kind … --repo … --files … --why … --existing`, and their edges with `--existing`.
    - What the selection **added**: `node` without `--existing` (it is drawn in the explained colour). What it **changed** in an existing part: `python3 "$M" --map "$MAP" changed <id>`. New connections: `edge <a> <b> --label …` without `--existing`.
    - With only paths (no commits): draw the parts of those paths as added (they are the focus) and their neighbours as existing.
+   - Several repos (`project.json` lists more than one): every node with files gets `--repo <name>`, or the dashboard cannot show its code. When the selection spans more than one repo, lay it out with `layout --lanes` (one lane per repo).
    - `python3 "$M" --map "$MAP" layout`, then `validate`.
 2. **The technology panel**: what the code is about. For a library or an integration, that is the technology (for example NATS JetStream, Kafka, Stripe, OAuth); otherwise the business domain (for example refunds).
    - `python3 "$E" domain <slug> --topic "<name>" --what "<4–6 plain sentences: what it is, what problem it solves, an everyday comparison>" --link "Official docs|https://…"` (only links you are sure of).
@@ -75,6 +76,18 @@ Read the selected commits (`git show <sha>`, `git diff <base> <head>`), the file
    - **Worth checking or asking the author**: risks, edge cases, open questions.
    - **New words**, then **Sources** with `path:line` and commit shas.
 5. `python3 "$E" validate <slug>` must print OK. Reply with only `REPORT: .code-village/explain/<slug>/explanation.md` and one line.
+
+### A flow (`selection.json` has `"kind": "flow"`)
+The human wants one flow from start to end, often across repos, and **only** that flow.
+- **Trace it.** Start at its entry point (a route, a UI action, a scheduled job, a consumer) in the repo the request names, or the most likely one. Follow the calls. When it leaves a repo (an HTTP or gRPC client, a published message, a shared table, a file or queue), find the receiving side in the other repos of `project.json` by route path, subject or topic, table name or message type, and keep going until the flow ends. A hop into something that is not a listed repo (a broker, a database, a vendor, a repo nobody listed) is an `external`, `queue` or `db` node with `--existing` and no `--repo`; if it looks like an unlisted repo of the team, say so under **Worth checking** (`/village:init` can add it).
+- **Record each repo's part**: `python3 "$E" select <slug> --flow "<name>" --add --repo <repo> --path <file> --path <file>`, once per repo, with the files on the flow.
+- **The map holds only the flow**: its parts without `--existing`, each with `--repo`; brokers and databases it passes through with `--existing`; at most 4 neighbours with `--existing` where they help the human see where the flow plugs in; about 14 nodes at most. Draw the edges in flow order with `--step 1`, `--step 2`… and a 1–2 word label for what travels (`PUT /stock`, `publishes`, `inventory.reserve` is too long: say `reserve event`). Then `layout --lanes` and `validate`.
+- **The technology panel**: the business domain of the flow (for example inventory sync), or its main transport if the flow is mostly about it (for example NATS JetStream). Mark with `--focus` the features the flow relies on.
+- **`explanation.md`** for a flow replaces "Who changed what" and "How it connects" with:
+  - **The flow, step by step**: numbered exactly like the steps on the map; each step names its repo, and every hop between repos says what travels (route, subject or topic, the main fields) and who waits for whom.
+  - **Where each repo comes in**: one line per repo, what it owns in this flow and which repo is the source of truth for the data.
+  - **Where it can break**: what happens when a hop fails or runs twice, retries, ordering, and how the repos get back in line.
+  Keep **In short**, **The technology behind it**, **Worth checking**, **New words** and **Sources** (`repo/path:line`).
 
 ## MODE: handover
 Write the handover booklet in the explanation language using `${CLAUDE_PLUGIN_ROOT}/templates/handover.md` as the outline. Write it to `.code-village/HANDOVER.md` yourself, then reply with only `REPORT: .code-village/HANDOVER.md` and a 5-line summary. It must let the human explain this feature to a colleague without opening the chat: the architecture of what changed, a flow diagram (Mermaid), every step and why, key decisions and rejected alternatives, how to run and test, the final scores, known risks, and a short self-check quiz (5 questions with answers at the end). With `LENGTH: short`, keep the summary, the diagram, the key decisions and how to run and test, and write 3 quiz questions. For the architecture diagram, use the code map: `python3 "${CLAUDE_PLUGIN_ROOT}/tools/map.py" mermaid --task-only` (this task and its neighbours) and, if the map is small, the whole map with `python3 "${CLAUDE_PLUGIN_ROOT}/tools/map.py" mermaid`. In MODE: answer, you may point to map nodes by their label when it helps the human see where something sits.
