@@ -13,6 +13,7 @@ import urllib.error
 import urllib.request
 from typing import Any, Optional
 
+VERSION = "0.9.1"  # keep in step with .claude-plugin/plugin.json
 DEFAULT_PORT = 7788
 HERE = os.path.dirname(os.path.abspath(__file__))
 PLUGIN_ROOT = os.path.dirname(HERE)
@@ -78,17 +79,61 @@ def call(method: str, path: str, body: Any = None, timeout: float = 10.0) -> Any
         return json.loads(response.read().decode("utf-8") or "null")
 
 
-def hub_alive() -> bool:
+def hub_info() -> Optional[dict]:
+    """The running hub's health answer ({ok, version, busy}), or None when no hub answers."""
     try:
-        return bool(call("GET", "/api/health", timeout=1.5).get("ok"))
+        info = call("GET", "/api/health", timeout=1.5)
+        return info if isinstance(info, dict) and info.get("ok") else None
     except (OSError, ValueError, urllib.error.URLError):
+        return None
+
+
+def hub_alive() -> bool:
+    return hub_info() is not None
+
+
+def _version_tuple(text: Any) -> tuple:
+    try:
+        return tuple(int(x) for x in str(text).split("."))
+    except ValueError:
+        return (0,)
+
+
+# (version, why) when an older hub keeps running: "busy" (a gate is open) or "old" (it predates /api/shutdown).
+STALE_HUB: Optional[tuple] = None
+
+
+def _replace_older_hub(info: dict) -> bool:
+    """Ask an older hub to stop so this version's can start. False when it has to keep running."""
+    global STALE_HUB
+    if info.get("busy"):
+        STALE_HUB = (str(info.get("version")), "busy")  # a gate is open: replace it once the run moves on
         return False
+    try:
+        call("POST", "/api/shutdown", {}, timeout=3)
+    except urllib.error.HTTPError:
+        STALE_HUB = (str(info.get("version")), "old")  # 0.9.0 and earlier have no /api/shutdown
+        return False
+    except (OSError, ValueError):
+        pass  # it may have stopped before answering
+    deadline = time.time() + 5
+    while time.time() < deadline and hub_alive():
+        time.sleep(0.2)
+    return not hub_alive()
 
 
 def ensure_hub(wait_seconds: float = 6.0) -> bool:
-    """Start the hub in the background if it is not running. Returns True when it answers."""
-    if hub_alive():
-        return True
+    """Start the hub in the background if it is not running. Returns True when it answers.
+
+    After a plugin update the hub of the old version may still be running (it lives for
+    hours); it is replaced by this version's hub unless it is busy with an open gate.
+    """
+    global STALE_HUB
+    info = hub_info()
+    if info is not None:
+        if _version_tuple(info.get("version")) >= _version_tuple(VERSION) or not _replace_older_hub(info):
+            return True
+    STALE_HUB = None
     load_or_create_token()
     log = open(os.path.join(village_home(), "hub.log"), "ab")
     kwargs = {"stdout": log, "stderr": log, "stdin": subprocess.DEVNULL, "close_fds": True}

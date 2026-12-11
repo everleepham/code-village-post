@@ -277,6 +277,54 @@ class ExplainSeveralReposTests(HubTestCase):
         self.assertEqual(diff("warehouse-sync", "sync/push.py"), "")
 
 
+class HubUpgradeTests(unittest.TestCase):
+    """After a plugin update, the old version's hub (still running for hours) is replaced."""
+
+    def setUp(self):
+        self.home = tempfile.mkdtemp(prefix="cvp-up-")
+        self.addCleanup(shutil.rmtree, self.home, True)
+        saved = {k: os.environ.get(k) for k in ("VILLAGE_HOME", "VILLAGE_PORT")}
+        self.addCleanup(lambda: [os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v) for k, v in saved.items()])
+        self.port = free_port()
+        os.environ["VILLAGE_HOME"], os.environ["VILLAGE_PORT"] = self.home, str(self.port)
+        import common
+        import hub
+        self.common, self.hubmod = common, hub
+        self.old = hub.serve(self.port, self.home, common.load_or_create_token())
+        self.old.hub.version = "0.1.0"
+        threading.Thread(target=self.old.serve_forever, daemon=True).start()
+        common.STALE_HUB = None
+
+    def test_an_idle_older_hub_is_replaced(self):
+        self.assertEqual(self.common.hub_info()["version"], "0.1.0")
+        self.assertTrue(self.common.ensure_hub())
+        try:
+            self.assertEqual(self.common.hub_info()["version"], self.common.VERSION)
+            self.assertIsNone(self.common.STALE_HUB)
+        finally:
+            self.common.call("POST", "/api/shutdown", {})  # the hub ensure_hub started, in its own process
+        deadline = time.time() + 5
+        while self.common.hub_alive() and time.time() < deadline:
+            time.sleep(0.1)
+        self.assertFalse(self.common.hub_alive())
+
+    def test_a_hub_with_a_letter_waiting_keeps_running(self):
+        root = tempfile.mkdtemp(prefix="cvp-up-proj-")
+        self.addCleanup(shutil.rmtree, root, True)
+        os.makedirs(os.path.join(root, ".code-village"))
+        with open(os.path.join(root, ".code-village", "project.json"), "w") as f:
+            json.dump({"project": "p", "repos": []}, f)
+        self.common.call("POST", "/api/gates", {"project_root": root, "kind": "final", "title": "Merge?", "summary": "s", "choices": ["approve"]})
+        self.assertTrue(self.common.hub_info()["busy"])
+        with self.assertRaises(Exception) as refused:
+            self.common.call("POST", "/api/shutdown", {})
+        self.assertEqual(getattr(refused.exception, "code", None), 409)
+        self.assertTrue(self.common.ensure_hub())
+        self.assertEqual(self.common.hub_info()["version"], "0.1.0")
+        self.assertEqual(self.common.STALE_HUB, ("0.1.0", "busy"))
+        self.old.hub.stop()
+
+
 class McpTests(HubTestCase):
     def rpc(self, proc, message):
         proc.stdin.write(json.dumps(message) + "\n")

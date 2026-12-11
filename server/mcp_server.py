@@ -20,7 +20,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import common  # noqa: E402
 
-SERVER_INFO = {"name": "village-post", "version": "0.9.0"}
+SERVER_INFO = {"name": "village-post", "version": common.VERSION}
 DEFAULT_PROTOCOL = "2025-06-18"
 
 CHOICES = {"type": "array", "items": {"type": "string", "enum": ["approve", "changes", "revert", "stop", "idea"]}}
@@ -114,7 +114,13 @@ def tool_dashboard_url(args: dict) -> Any:
     _hub()
     root = project_root()
     reg = common.call("POST", "/api/projects/register", {"root": root})
-    return {"url": common.dashboard_url(common.load_or_create_token(), root, explain=explain), "project_id": reg.get("id")}
+    out = {"url": common.dashboard_url(common.load_or_create_token(), root, explain=explain), "project_id": reg.get("id")}
+    if common.STALE_HUB:
+        old, why = common.STALE_HUB
+        out["note"] = (f"The dashboard is still served by Village {old}; this plugin is {common.VERSION}. Tell the human: "
+                       + ("it switches by itself once the letter waiting on the dashboard is answered." if why == "busy" else
+                          "that version cannot be stopped from here, so run  pkill -f \"village.*server/hub.py\"  once, then open the dashboard again."))
+    return out
 
 
 def tool_gate_open(args: dict) -> Any:

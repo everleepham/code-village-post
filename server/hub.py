@@ -25,7 +25,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import common  # noqa: E402
 
-VERSION = "0.9.0"
+VERSION = common.VERSION
 DECISIONS = ("approve", "changes", "revert", "stop", "idea", "answer")
 MAX_BODY = 1_000_000
 MAX_WAIT = 600
@@ -96,6 +96,8 @@ class Hub:
         self.gates: Dict[str, Dict[str, Any]] = {}
         self.projects: Dict[str, str] = {}
         self.last_seen = time.time()
+        self.version = VERSION
+        self.stop = lambda: None  # serve() sets it to stop the server
         data = _read_json(self.registry_path) or {}
         for root in data.get("projects", []):
             if os.path.isfile(os.path.join(root, ".code-village", "project.json")):
@@ -499,7 +501,9 @@ def make_handler(hub: Hub, token: str, port: int):
                 except OSError:
                     return self._send(404, {"error": f"{name} is missing from the plugin"})
             if path == "/api/health":
-                return self._send(200, {"ok": True, "version": VERSION})
+                with hub.lock:
+                    busy = any(g["status"] == "open" for g in hub.gates.values())
+                return self._send(200, {"ok": True, "version": hub.version, "busy": busy})
             if path == "/api/projects":
                 return self._send(200, {"projects": hub.list_projects()})
             m = re.fullmatch(r"/api/projects/([0-9a-f]{10})", path)
@@ -536,6 +540,14 @@ def make_handler(hub: Hub, token: str, port: int):
             body = self._body()
             if body is None:
                 return
+            if self.path == "/api/shutdown":
+                # a newer plugin version replaces this hub; never while a gate waits for the human
+                with hub.lock:
+                    if any(g["status"] == "open" for g in hub.gates.values()):
+                        return self._send(409, {"error": "a gate is open; try again when it is answered"})
+                self._send(200, {"ok": True, "stopping": hub.version})
+                threading.Thread(target=hub.stop, daemon=True).start()
+                return None
             if self.path == "/api/projects/register":
                 return self._send(*hub.register(body.get("root", "")))
             if self.path == "/api/gates":
@@ -554,6 +566,11 @@ def serve(port: int, home: str, token: str) -> ThreadingHTTPServer:
     server = ThreadingHTTPServer(("127.0.0.1", port), make_handler(hub, token, port))
     server.daemon_threads = True
     server.hub = hub  # type: ignore[attr-defined]
+
+    def stop() -> None:
+        server.shutdown()
+        server.server_close()  # free the port for the hub that replaces this one
+    hub.stop = stop
     return server
 
 
