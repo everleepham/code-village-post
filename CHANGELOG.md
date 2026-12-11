@@ -2,6 +2,11 @@
 
 Village follows [Semantic Versioning](https://semver.org/). Before 1.0, a minor version can change how a run works.
 
+## 0.10.1 — 2026-12-11
+
+### Fixed
+- `/village:explain` made the whole repo read-only, so another Claude Code session working on the same repo could not change code until the explanation finished. The lock now belongs to the session that explains (`.code-village/explain/locks/<session id>.json`); other sessions are never blocked. A lock left by an interrupted explanation lapses after 2 hours. On Claude Code older than 2.1.9 (no session id for skills) it holds every session, for at most 30 minutes.
+
 ## 0.10.0 — 2026-12-11
 
 ### Added
