@@ -16,7 +16,7 @@ def evaluate(event: dict, project_dir: Optional[str] = None, branch_of=git_rules
     tool = event.get("tool_name", "")
     tool_input = event.get("tool_input") or {}
     cwd = event.get("cwd") or os.getcwd()
-    village = config.load(cwd, project_dir)
+    village = config.load(cwd, project_dir, event.get("session_id") or "")
     if village is None:
         return None  # not a Village project: stay out of the way
 

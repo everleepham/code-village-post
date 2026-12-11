@@ -118,13 +118,13 @@ class ExplainToolTests(unittest.TestCase):
         with open(os.path.join(self.dir, name)) as f:
             return json.load(f)
 
-    def test_start_and_finish_toggle_read_only_mode(self):
-        marker = os.path.join(self.root, ".code-village", "explain", "ACTIVE")
-        self.assertEqual(self.explain("start", "alice-dlq", "--request", "explain what @alicen added").returncode, 0)
-        with open(marker) as f:
-            self.assertEqual(f.read(), "alice-dlq")
+    def test_start_and_finish_lock_and_free_the_session(self):
+        lock = os.path.join(self.root, ".code-village", "explain", "locks", "3f1c2a9e-0b7d-4c55.json")
+        self.assertEqual(self.explain("start", "alice-dlq", "--request", "explain what @alicen added", "--session", "3f1c2a9e-0b7d-4c55").returncode, 0)
+        with open(lock) as f:
+            self.assertEqual(json.load(f)["slug"], "alice-dlq")
         self.explain("finish", "alice-dlq")
-        self.assertFalse(os.path.exists(marker))
+        self.assertFalse(os.path.exists(lock))
 
     def test_select_by_login_finds_only_their_commits(self):
         self.explain("start", "alice-dlq", "--request", "explain what @alicen added")

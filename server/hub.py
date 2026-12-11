@@ -198,18 +198,16 @@ class Hub:
         if not root:
             return 404, {"error": "unknown project"}
         base = os.path.join(root, ".code-village", "explain")
-        active = ""
-        try:
-            with open(os.path.join(base, "ACTIVE"), encoding="utf-8") as handle:
-                active = handle.read().strip()
-        except OSError:
-            pass
+        # an explanation is in progress while a session still holds a lock for it (locks lapse after 2 hours)
+        locks, now = os.path.join(base, "locks"), time.time()
+        active = {lock.get("slug") for lock in (_read_json(os.path.join(locks, n)) or {} for n in (os.listdir(locks) if os.path.isdir(locks) else []))
+                  if isinstance(lock.get("since"), (int, float)) and now - lock["since"] < 2 * 3600}
         out = []
         for slug in os.listdir(base) if os.path.isdir(base) else []:
             sel = _read_json(os.path.join(base, slug, "selection.json"))
             if sel and self._explain_dir(root, slug):
                 out.append({"slug": slug, "request": sel.get("request", ""), "who": sel.get("who", ""), "created": sel.get("created", ""),
-                            "commits": len(sel.get("commits") or []), "files": len(sel.get("files") or []), "active": slug == active,
+                            "commits": len(sel.get("commits") or []), "files": len(sel.get("files") or []), "active": slug in active,
                             "kind": sel.get("kind", ""), "repos": sel.get("repos") or ([sel["repo"]] if sel.get("repo") else [])})
         out.sort(key=lambda e: e["created"], reverse=True)
         return 200, {"explains": out}

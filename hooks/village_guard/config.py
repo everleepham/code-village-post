@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import json
 import os
+import re
+import time
 from dataclasses import dataclass, field
 from typing import List, Optional
 
@@ -72,7 +74,7 @@ def _read_json(path: str) -> dict:
         return {}
 
 
-def load(cwd: str, project_dir: Optional[str]) -> Optional[Village]:
+def load(cwd: str, project_dir: Optional[str], session_id: str = "") -> Optional[Village]:
     root = find_root(cwd, project_dir)
     if root is None:
         return None
@@ -108,17 +110,31 @@ def load(cwd: str, project_dir: Optional[str]) -> Optional[Village]:
         block_outside=bool(scope_cfg.get("block_outside_repos", True)),
         commit_convention="none" if git_cfg.get("commit_convention") == "none" else "conventional",
         active=bool(state.get("active", False)),
-        explaining=_explaining(root),
+        explaining=_explaining(root, session_id),
     )
 
 
-def _explaining(root: str) -> str:
-    """The slug in .code-village/explain/ACTIVE while /village:explain runs, else ""."""
-    try:
-        with open(os.path.join(root, VILLAGE_DIR, "explain", "ACTIVE"), encoding="utf-8") as handle:
-            return handle.read().strip()[:60] or "explain"
-    except OSError:
-        return ""
+EXPLAIN_LOCK_HOURS = 2      # a lock left by an interrupted explanation stops counting after this
+EXPLAIN_ANY_MINUTES = 30    # a lock without a session (old Claude Code) holds every session, so it lapses sooner
+
+
+def _explaining(root: str, session_id: str = "") -> str:
+    """The slug this session is explaining with /village:explain, else "".
+
+    Each explanation locks only the Claude Code session that runs it
+    (.code-village/explain/locks/<session id>.json), so other sessions on the
+    same repo keep working. A lock named "any" holds every session.
+    """
+    folder = os.path.join(root, VILLAGE_DIR, "explain", "locks")
+    now = time.time()
+    names = ([session_id] if session_id and re.fullmatch(r"[A-Za-z0-9_-]{8,80}", session_id) else []) + ["any"]
+    for name in names:
+        lock = _read_json(os.path.join(folder, name + ".json"))
+        since = lock.get("since") if isinstance(lock.get("since"), (int, float)) else 0
+        limit = EXPLAIN_ANY_MINUTES * 60 if name == "any" else EXPLAIN_LOCK_HOURS * 3600
+        if lock.get("slug") and now - since < limit:
+            return str(lock["slug"])[:60]
+    return ""
 
 
 def repo_for(village: Village, path: str) -> Optional[Repo]:

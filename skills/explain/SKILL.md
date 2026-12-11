@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 Request: `$ARGUMENTS`. No arguments or `list` → run `python3 "${CLAUDE_PLUGIN_ROOT}/tools/explain.py" list` and stop.
 
-This command **never changes code**. While it runs, the guard blocks every write outside `.code-village/` and every git command that changes a repo. Everything here is in plain language (`${CLAUDE_PLUGIN_ROOT}/templates/plain-language.md`) and in the explanation language (`language.explain` in `.code-village/project.json`, English if missing). If `.code-village/project.json` is missing, do not send the human to `/village:init`: run `python3 "${CLAUDE_PLUGIN_ROOT}/tools/next_steps.py" explain-setup --language "<the language the human wrote the request in, e.g. English or Tiếng Việt>"`. It sets this repo up for explaining only, read-only, and keeps the folder out of git. Say it in one line and go on.
+This command **never changes code**. While it runs, the guard blocks, in this session only, every write outside `.code-village/` and every git command that changes a repo. Everything here is in plain language (`${CLAUDE_PLUGIN_ROOT}/templates/plain-language.md`) and in the explanation language (`language.explain` in `.code-village/project.json`, English if missing). If `.code-village/project.json` is missing, do not send the human to `/village:init`: run `python3 "${CLAUDE_PLUGIN_ROOT}/tools/next_steps.py" explain-setup --language "<the language the human wrote the request in, e.g. English or Tiếng Việt>"`. It sets this repo up for explaining only, read-only, and keeps the folder out of git. Say it in one line and go on.
 
 **Be short in the chat.** One line when the selection is found, nothing while the explainer works, and the result in step 4. No lists of files you wrote.
 
@@ -16,7 +16,9 @@ Tools: `E="${CLAUDE_PLUGIN_ROOT}/tools/explain.py"`, `M="${CLAUDE_PLUGIN_ROOT}/t
 
 ## 1. Start
 Pick a short slug from the request (`alice-dlq`, `pr-123`, `payments-module`), then:
-`python3 "$E" start <slug> --request "<the human's words>"`
+`python3 "$E" start <slug> --request "<the human's words>" --session "${CLAUDE_SESSION_ID}"`
+
+Only this Claude Code session becomes read-only; other sessions on the same repo keep working.
 
 ## 2. Find what to explain
 Turn the request into a selection and record it with `python3 "$E" select <slug> …`:

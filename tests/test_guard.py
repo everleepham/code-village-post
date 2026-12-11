@@ -2,6 +2,7 @@
 
 import json
 import os
+import time
 import shutil
 import subprocess
 import sys
@@ -56,8 +57,10 @@ class Base(unittest.TestCase):
         with open(os.path.join(self.main, ".code-village", "state.json"), "w") as f:
             json.dump({"version": 1, "active": active}, f)
 
-    def run_tool(self, tool, tool_input, cwd=None, agent=None):
+    def run_tool(self, tool, tool_input, cwd=None, agent=None, session=None):
         event = {"tool_name": tool, "tool_input": tool_input, "cwd": cwd or self.main}
+        if session:
+            event["session_id"] = session
         if agent:
             event["agent_type"] = agent
         return evaluate(event, project_dir=self.main, branch_of=lambda _d: self.branch)
@@ -294,27 +297,51 @@ class GuardEntryPointTests(Base):
 
 
 class ExplainModeTests(Base):
-    """While /village:explain runs (.code-village/explain/ACTIVE exists), nothing changes code."""
+    """/village:explain locks only the session that explains; other sessions keep working."""
 
-    def setUp(self):
-        super().setUp()
-        os.makedirs(os.path.join(self.main, ".code-village", "explain"), exist_ok=True)
-        with open(os.path.join(self.main, ".code-village", "explain", "ACTIVE"), "w") as f:
-            f.write("alice-dlq")
+    ME, OTHER = "3f1c2a9e-0b7d-4c55-9e21-7a0e6b1d2c3f", "8a2b4c6d-1e3f-4a5b-8c7d-9e0f1a2b3c4d"
 
-    def test_code_writes_are_denied_records_are_not(self):
-        out = self.run_tool("Write", {"file_path": os.path.join(self.main, "src", "a.go"), "content": "x"})
+    def explain(self, *args):
+        return subprocess.run([sys.executable, os.path.join(ROOT, "tools", "explain.py"), "--dir", self.main, *args],
+                              capture_output=True, text=True, check=True).stdout
+
+    def write_code(self, session):
+        return self.run_tool("Write", {"file_path": os.path.join(self.main, "src", "a.go"), "content": "x"}, session=session)
+
+    def test_only_the_explaining_session_is_read_only(self):
+        self.assertIn("read-only for this session", self.explain("start", "alice-dlq", "--request", "x", "--session", self.ME))
+        out = self.write_code(self.ME)
         self.assertEqual(self.decision(out), "deny")
-        self.assertIn("only explains", out["hookSpecificOutput"]["permissionDecisionReason"])
+        self.assertIn("other sessions can still change code", out["hookSpecificOutput"]["permissionDecisionReason"])
         record = os.path.join(self.main, ".code-village", "explain", "alice-dlq", "notes.json")
-        self.assertIsNone(self.run_tool("Write", {"file_path": record, "content": "{}"}))
+        self.assertIsNone(self.run_tool("Write", {"file_path": record, "content": "{}"}, session=self.ME))
+        self.assertIsNone(self.write_code(self.OTHER), "another Claude Code session on the same repo keeps coding")
+        self.assertIsNone(self.bash("git commit -m 'feat(x): y'", session=self.OTHER))
 
     def test_git_writes_are_denied_reads_are_not(self):
+        self.explain("start", "alice-dlq", "--request", "x", "--session", self.ME)
         for command in ("git commit -m 'feat(x): y'", "git checkout -b x", "git branch new-one", "git reset --hard"):
-            self.assertEqual(self.decision(self.bash(command)), "deny", command)
+            self.assertEqual(self.decision(self.bash(command, session=self.ME)), "deny", command)
         for command in ("git log --author=alice", "git branch -a", "git branch", "git diff HEAD~1", "git fetch origin pull/1/head:refs/village/pr-1"):
-            self.assertIsNone(self.bash(command), command)
+            self.assertIsNone(self.bash(command, session=self.ME), command)
 
-    def test_finishing_lifts_read_only_mode(self):
-        os.remove(os.path.join(self.main, ".code-village", "explain", "ACTIVE"))
-        self.assertIsNone(self.run_tool("Write", {"file_path": os.path.join(self.main, "src", "a.go"), "content": "x"}))
+    def test_finishing_lifts_the_lock(self):
+        self.explain("start", "alice-dlq", "--request", "x", "--session", self.ME)
+        self.explain("finish", "alice-dlq")
+        self.assertIsNone(self.write_code(self.ME))
+
+    def test_a_forgotten_lock_lapses(self):
+        self.explain("start", "alice-dlq", "--request", "x", "--session", self.ME)
+        lock = os.path.join(self.main, ".code-village", "explain", "locks", self.ME + ".json")
+        with open(lock, "w") as f:
+            json.dump({"slug": "alice-dlq", "since": time.time() - 3 * 3600}, f)
+        self.assertIsNone(self.write_code(self.ME), "an explanation interrupted hours ago no longer locks")
+
+    def test_without_a_session_id_every_session_is_locked_for_a_while(self):
+        out = self.explain("start", "alice-dlq", "--request", "x", "--session", "${CLAUDE_SESSION_ID}")
+        self.assertIn("every session on this repo (for at most 30 minutes)", out)
+        self.assertEqual(self.decision(self.write_code(self.OTHER)), "deny")
+        lock = os.path.join(self.main, ".code-village", "explain", "locks", "any.json")
+        with open(lock, "w") as f:
+            json.dump({"slug": "alice-dlq", "since": time.time() - 31 * 60}, f)
+        self.assertIsNone(self.write_code(self.OTHER))

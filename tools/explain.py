@@ -8,7 +8,7 @@ Each explanation lives in .code-village/explain/<slug>/:
   notes.json      one plain note per map node, shown when the human clicks the node
   explanation.md  the written explanation (by the explainer)
 
-    explain.py start <slug> --request "<the human's words>"       marks the session active (read-only mode)
+    explain.py start <slug> --request "<the human's words>" --session <id>   locks that session only (read-only mode)
     explain.py select <slug> [--author NAME] [--since "30 days ago"] [--pr N] [--range A..B] [--path P ...]
                              [--repo NAME | --all-repos] [--flow "sync inventory"] [--add]
         one part per repo; --add adds a repo's part instead of starting over, so a selection can span repos
@@ -27,6 +27,7 @@ import json
 import os
 import re
 import subprocess
+import time
 import sys
 
 SLUG = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}$")
@@ -94,15 +95,26 @@ def _git(repo_path, *args):
 
 
 # --------------------------------------------------------------------------- commands
-def start(root, slug, request):
+SESSION = re.compile(r"[A-Za-z0-9_-]{8,80}")
+
+
+def _locks(root):
+    return os.path.join(root, ".code-village", "explain", "locks")
+
+
+def start(root, slug, request, session=""):
+    """Record the request and lock this Claude Code session (only it) into read-only mode."""
     path = folder(root, slug)
     os.makedirs(path, exist_ok=True)
     sel = _read(os.path.join(path, "selection.json"), {})
     sel.update({"slug": slug, "request": _limit("request", request), "created": sel.get("created") or _dt.datetime.now().isoformat(timespec="minutes")})
     _write(os.path.join(path, "selection.json"), sel)
-    with open(os.path.join(root, ".code-village", "explain", "ACTIVE"), "w", encoding="utf-8") as handle:
-        handle.write(slug)
-    return f"explaining {slug}: read-only mode is on (nothing outside .code-village/ can change until 'finish')"
+    # without a session id (Claude Code older than 2.1.9) the lock holds every session, for 30 minutes
+    name = session if SESSION.fullmatch(session or "") else "any"
+    os.makedirs(_locks(root), exist_ok=True)
+    _write(os.path.join(_locks(root), name + ".json"), {"slug": slug, "since": time.time()})
+    who = "this session" if name != "any" else "every session on this repo (for at most 30 minutes)"
+    return f"explaining {slug}: read-only for {who} until 'finish'"
 
 
 def _repo_path(root, repo):
@@ -273,9 +285,11 @@ def note(root, slug, node, text, features=""):
 
 
 def finish(root, slug):
-    marker = os.path.join(root, ".code-village", "explain", "ACTIVE")
-    if os.path.isfile(marker):
-        os.remove(marker)
+    """Lift every lock taken for this explanation."""
+    folder_ = _locks(root)
+    for name in os.listdir(folder_) if os.path.isdir(folder_) else []:
+        if name.endswith(".json") and _read(os.path.join(folder_, name), {}).get("slug") == slug:
+            os.remove(os.path.join(folder_, name))
     return f"{slug}: read-only mode is off"
 
 
@@ -325,6 +339,7 @@ def main(argv=None):
     ap.add_argument("--dir")
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("start"); s.add_argument("slug"); s.add_argument("--request", required=True)
+    s.add_argument("--session", default="", help="the Claude Code session id: only that session becomes read-only")
     s = sub.add_parser("select"); s.add_argument("slug")
     s.add_argument("--author", default=""); s.add_argument("--since", default=""); s.add_argument("--pr", default="")
     s.add_argument("--range", default=""); s.add_argument("--path", action="append", default=[]); s.add_argument("--repo", default="")
@@ -344,7 +359,7 @@ def main(argv=None):
     try:
         root = os.path.realpath(a.dir) if a.dir else find_root()
         if a.cmd == "start":
-            print(start(root, a.slug, a.request))
+            print(start(root, a.slug, a.request, a.session))
         elif a.cmd == "select":
             print(select(root, a.slug, a.author, a.since, a.pr, a.range, a.path, a.repo, a.flow, a.add, a.all_repos))
         elif a.cmd == "domain":

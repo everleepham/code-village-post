@@ -83,7 +83,7 @@ def check_file_write(village: Village, raw_path: str, cwd: str, agent_type: Opti
         return []  # records and reports: every agent may write here
     if village.explaining:
         return deny(f"/village:explain only explains: it does not change code ({raw_path}). "
-                    "Finish or stop the explanation first (rm .code-village/explain/ACTIVE)")
+                    "This session is explaining; other sessions can still change code. Finish the explanation first")
     if who in READ_ONLY_AGENTS:
         return deny(f"the {who} agent is read-only: it may write only its report under .code-village/")
 
