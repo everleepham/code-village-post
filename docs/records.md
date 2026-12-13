@@ -14,6 +14,7 @@ Village writes everything down in `.code-village/` in your main repo, so you can
 | `qa-log.md` | Postmaster | every question you asked and its answer |
 | `decisions.md` | Postmaster | every letter you answered, with your words |
 | `map.json` | context, planner, coder | the code map; it grows across tasks |
+| `anatomy.json` | explainer | the [anatomy](dashboard.md#the-anatomy) of what the tasks changed: symbols with file and lines, and their links |
 
 ## One task
 
@@ -44,6 +45,7 @@ Each `/village:explain` gets a folder `explain/<slug>/`:
 | `map.json` | the map of the explained part and what it connects to; a flow also has numbered steps and one lane per repo |
 | `domain.json` | the technology panel: what it is, its features, and which ones this code uses |
 | `notes.json` | a short note per part of the map |
+| `anatomy.json` | the functions, interfaces and structs inside the explained part, and how they connect |
 | `explanation.md` | the written explanation, in your language |
 
 `explain/locks/<session id>.json` keeps one Claude Code session read-only while it explains. See [Explain only](explain.md#nothing-changes-only-in-this-session).

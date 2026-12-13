@@ -41,6 +41,21 @@ Press **Code map** in either view for a split screen: the code on the left, a sm
 
 The map is kept in `.code-village/map.json` and grows across tasks. The handover puts this task's part of it in a Mermaid diagram.
 
+## The anatomy
+
+![The anatomy: one card per file, its functions, interfaces and structs, and how they call each other](anatomy.png)
+
+The code map shows the big parts. **Anatomy** opens them up: press it above the map to see the functions, methods, interfaces, structs and classes inside, and how they connect.
+
+- **One card per file**, listing its symbols with their line numbers. A badge says what each one is: **fn** function or method, **I** interface, **S** struct, **C** class, **T** type.
+- **Arrows** between them: a solid line **calls** (labelled with the method when the call goes through an interface, for example `Decrement()`), a dashed teal line **implements**, a dotted line **uses** (a field or parameter of that type). Callers sit on the left, what they call on the right; an interface sits left of the structs that implement it.
+- **Hover a row** to light up its links and the symbols at the other end; everything else fades.
+- **Click a row** to open its file on the left at that line, with the whole function highlighted, its signature and a short note.
+- Symbols added or changed by the task (or by the commits being explained) are marked **new** or **changed**.
+- Clicked a part on the map first? The anatomy opens on that part and what it touches. The menu at the top switches between parts.
+
+Every symbol and line comes from the code itself. A small parser reads Python exactly, and Go and TypeScript or JavaScript carefully. The agents only choose which symbols matter and check the links, so nothing on the anatomy is made up. In Write code + explain, the explainer draws the anatomy of what the task changed at handover; `/village:explain` always draws one.
+
 ## The explain view
 
 `/village:explain` opens its own map, with the explained part in teal and a panel on the technology behind it. See [Explain only](explain.md#what-you-get).

@@ -27,7 +27,7 @@ agents/           the seven agents
 hooks/            the safety guard (Python) and the start-of-session checks
 server/           the MCP server Claude talks to, and the hub behind the dashboard
 ui/dashboard/     the dashboard pages: 3D globes, paper view, code map
-tools/            small command-line tools the agents use: the code map, explanations, quality checks…
+tools/            small command-line tools the agents use: the code map, the anatomy, explanations, quality checks…
 templates/        the checklists, rubric, card and handover outlines the agents follow
 ```
 

@@ -37,6 +37,10 @@ A code map of the repo where **that part is teal**: new parts filled, changed pa
 - **Their part only** fades everything not next to it.
 - The menu at the top switches between your task map and every explanation you made.
 
+### The anatomy
+
+Press **Anatomy** above the map to open the explained part up: one card per file with its functions, methods, interfaces and structs, and arrows for who calls whom, which struct implements which interface, and which type uses which. What the explained commits added or changed is marked **new** or **changed**. Click a symbol to read its code at that line. See [The anatomy](dashboard.md#the-anatomy).
+
 ### The technology panel
 
 The panel in the top corner explains the **technology behind it** in plain words. In a library for NATS JetStream, for example, it says what JetStream is, lists its main features (streams, consumers, acknowledgements, max deliveries…) and marks with ✓ the ones the explained code uses.
