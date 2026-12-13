@@ -248,6 +248,20 @@ class ExplainEndpointTests(HubTestCase):
         self.assertEqual(self.raw("GET", f"/api/projects/{self.pid}/explains/nobody")[0], 404)
         self.assertEqual(self.raw("GET", f"/api/projects/{self.pid}/explains/..%2Fx")[0], 404)
 
+    def test_the_anatomy_rides_along_with_both_maps(self):
+        tool = lambda *a: subprocess.run([sys.executable, os.path.join(ROOT, "tools", "anatomy.py"), "--dir", self.repo, *a], check=True, capture_output=True)
+        tool("--anatomy", ".code-village/explain/alice-dlq/anatomy.json", "add", "src/dlq.ts:toDlq", "src/consumer.ts:consume", "--node", "dlq")
+        tool("--anatomy", ".code-village/explain/alice-dlq/anatomy.json", "auto")
+        body = self.raw("GET", f"/api/projects/{self.pid}/explains/alice-dlq")[1]
+        syms = {s["name"]: s for s in body["map"]["anatomy"]["symbols"]}
+        self.assertEqual(set(syms), {"toDlq", "consume"})
+        self.assertEqual(syms["toDlq"]["status"], "new")
+        self.assertNotIn("calls", syms["consume"], "the parser's working lists stay on disk")
+        self.assertEqual([(e["from"].split(":")[-1], e["kind"], e["to"].split(":")[-1]) for e in body["map"]["anatomy"]["edges"]], [("consume", "calls", "toDlq")])
+        self.assertEqual(self.raw("GET", f"/api/projects/{self.pid}/map")[1]["anatomy"], {"symbols": [], "edges": []})
+        tool("add", "src/dlq.ts:toDlq")
+        self.assertEqual(len(self.raw("GET", f"/api/projects/{self.pid}/map")[1]["anatomy"]["symbols"]), 1)
+
     def test_diff_covers_only_the_explained_commits(self):
         status, body = self.raw("GET", f"/api/projects/{self.pid}/code?repo=jetstream-lib&path=src/consumer.ts&mode=diff&explain=alice-dlq")
         self.assertEqual(status, 200)

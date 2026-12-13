@@ -42,6 +42,7 @@ STATIC = {  # the only files the hub serves; nothing is looked up from the reque
     "/app.css": ("app.css", "text/css; charset=utf-8"),
     "/globe.js": ("globe.js", "text/javascript; charset=utf-8"),
     "/map.js": ("map.js", "text/javascript; charset=utf-8"),
+    "/anatomy.js": ("anatomy.js", "text/javascript; charset=utf-8"),
     "/map.css": ("map.css", "text/css; charset=utf-8"),
     "/paper.js": ("paper.js", "text/javascript; charset=utf-8"),
     "/vendor/three.min.js": ("vendor/three.min.js", "text/javascript; charset=utf-8"),
@@ -86,6 +87,17 @@ def explain_language(project: dict) -> str:
     lang = project.get("language") if isinstance(project, dict) else None
     value = lang.get("explain") if isinstance(lang, dict) else None
     return str(value).strip()[:40] if isinstance(value, str) and value.strip() else "English"
+
+
+ANATOMY_KEYS = ("id", "repo", "file", "name", "short", "kind", "line", "end", "signature", "container", "node", "note", "status")
+
+
+def _anatomy(path: str) -> dict:
+    """The parts of anatomy.json the dashboard draws (not the parser's working lists)."""
+    data = _read_json(path) or {}
+    symbols = [{k: s.get(k) for k in ANATOMY_KEYS} for s in data.get("symbols", []) if isinstance(s, dict)]
+    edges = [{k: e.get(k) for k in ("from", "to", "kind", "label", "line")} for e in data.get("edges", []) if isinstance(e, dict)]
+    return {"symbols": symbols, "edges": edges}
 
 
 class Hub:
@@ -183,8 +195,10 @@ class Hub:
         root = self.projects.get(pid)
         if not root:
             return 404, {"error": "unknown project"}
-        data = _read_json(os.path.join(root, ".code-village", "map.json"))
-        return 200, data or {"version": 1, "tasks": [], "current_task": None, "nodes": [], "edges": []}
+        data = _read_json(os.path.join(root, ".code-village", "map.json")) or {"version": 1, "tasks": [], "current_task": None, "nodes": [], "edges": []}
+        # the anatomy (functions, interfaces, structs and how they connect) rides along with the map
+        data["anatomy"] = _anatomy(os.path.join(root, ".code-village", "anatomy.json"))
+        return 200, data
 
     def _explain_dir(self, root: str, slug: str) -> Optional[str]:
         if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,39}", slug or ""):
@@ -227,7 +241,8 @@ class Hub:
             pass
         sel = _read_json(os.path.join(path, "selection.json")) or {}
         return 200, {"slug": slug, "selection": {k: sel.get(k) for k in ("request", "who", "kind", "flow", "repo", "repos", "parts", "commits", "files", "created")},
-                     "map": _read_json(os.path.join(path, "map.json")) or {"tasks": [], "current_task": None, "nodes": [], "edges": []},
+                     "map": {**(_read_json(os.path.join(path, "map.json")) or {"tasks": [], "current_task": None, "nodes": [], "edges": []}),
+                             "anatomy": _anatomy(os.path.join(path, "anatomy.json"))},
                      "domain": _read_json(os.path.join(path, "domain.json")) or {}, "notes": _read_json(os.path.join(path, "notes.json")) or {},
                      "explanation": text}
 
