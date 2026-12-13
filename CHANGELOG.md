@@ -2,6 +2,13 @@
 
 Village follows [Semantic Versioning](https://semver.org/). Before 1.0, a minor version can change how a run works.
 
+## 0.11.0 — 2026-12-13
+
+### Added
+- **The anatomy**: an **Anatomy** button above the code map opens the parts up into their functions, methods, interfaces, structs and classes, one card per file, with arrows for who calls whom (through which interface method), which struct implements which interface, and which type uses which. Hover a symbol to follow its links; click it to read its code at that line. Symbols added or changed by the task, or by the commits being explained, are marked.
+- `tools/anatomy.py` reads the symbols from the code itself (Python with its own parser; Go and TypeScript/JavaScript by careful text parsing; other languages by file and line), finds call, implements, embeds and uses links between the ones an agent picks, and refuses symbols or calls that are not in the code.
+- `/village:explain` always draws an anatomy; in Write code + explain, the explainer draws one for what the task changed at handover.
+
 ## 0.10.2 — 2026-12-11
 
 ### Added
