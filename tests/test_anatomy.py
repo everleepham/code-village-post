@@ -63,6 +63,29 @@ func (w *Worker) Reserve(ctx context.Context, items []store.Item) error {
 func decode(b []byte) []store.Item { return nil }
 ''',
 }
+NATS = {
+    "cmd/main.go": '''package main
+
+func main() {
+	nc, _ := nats.Connect(os.Getenv("NATS_URL"))
+	js, _ := jetstream.New(nc)
+	_ = SetupStream(js)
+	_ = Publish(js, "orders.created")
+}
+''',
+    "cmd/stream.go": '''package main
+
+func SetupStream(js jetstream.JetStream) error {
+	_, err := js.CreateStream(ctx, jetstream.StreamConfig{Name: "ORDERS", Subjects: []string{"orders.>"}})
+	return err
+}
+
+func Publish(js jetstream.JetStream, subject string) error {
+	_, err := js.Publish(ctx, subject, nil)
+	return err
+}
+''',
+}
 PY = '''from typing import Protocol
 
 
@@ -243,6 +266,82 @@ class ToolTests(unittest.TestCase):
         self.assertIn("Worker.Reserve [changed]", out)
         self.assertIn("backoff [new]", out)
         self.assertNotIn("decode [", out)
+
+
+class SimulationTests(unittest.TestCase):
+    """A run plays what the code does, through what it really uses, and stops where the code stops."""
+
+    def setUp(self):
+        self.root = os.path.realpath(tempfile.mkdtemp(prefix="cvp-sim-"))
+        self.addCleanup(shutil.rmtree, self.root, True)
+        for rel, text in NATS.items():
+            os.makedirs(os.path.dirname(os.path.join(self.root, rel)), exist_ok=True)
+            with open(os.path.join(self.root, rel), "w") as f:
+                f.write(text)
+        os.makedirs(os.path.join(self.root, ".code-village"))
+        with open(os.path.join(self.root, ".code-village", "project.json"), "w") as f:
+            json.dump({"project": "p", "repos": [{"name": "p", "path": ".", "access": "read"}]}, f)
+        self.A("add", "cmd/main.go:main", "cmd/stream.go:SetupStream", "cmd/stream.go:Publish")
+        self.A("auto")
+
+    def A(self, *args):
+        return subprocess.run([sys.executable, os.path.join(ROOT, "tools", "anatomy.py"), "--dir", self.root, *args], capture_output=True, text=True)
+
+    def test_a_service_needs_a_line_of_code_that_uses_it(self):
+        self.assertEqual(self.A("service", "NATS server", "--evidence", "cmd/main.go:4", "--match", "nats.Connect", "--what", "broker").returncode, 0)
+        out = self.A("service", "stream ORDERS", "--evidence", "cmd/main.go:4", "--what", "stream")
+        self.assertIn("does not mention 'stream ORDERS'", out.stderr)
+        self.assertEqual(self.A("service", "stream ORDERS", "--evidence", "cmd/stream.go:4", "--match", "ORDERS", "--what", "stream").returncode, 0)
+        self.assertIn("--what must be one of", self.A("service", "x", "--evidence", "cmd/main.go:4", "--match", "nats", "--what", "cloud").stderr)
+
+    def test_a_run_follows_the_code_and_stops_where_it_stops(self):
+        self.A("service", "NATS server", "--evidence", "cmd/main.go:4", "--match", "nats.Connect", "--what", "broker")
+        self.A("service", "stream ORDERS", "--evidence", "cmd/stream.go:4", "--match", "ORDERS", "--what", "stream")
+        self.assertEqual(self.A("run", "order", "--title", "An order is published").returncode, 0)
+        steps = [
+            ["--at", "main", "--kind", "start", "--text", "The app starts."],
+            ["--at", "main", "--kind", "send", "--to", "NATS server", "--line", "4", "--carries", "CONNECT", "--text", "It connects to NATS."],
+            ["--at", "main", "--kind", "call", "--to", "SetupStream", "--text", "It makes sure the stream exists."],
+            ["--at", "SetupStream", "--kind", "send", "--to", "stream ORDERS", "--line", "4", "--text", "It creates ORDERS."],
+            ["--at", "SetupStream", "--kind", "return", "--to", "main", "--text", "Back in main."],
+            ["--at", "main", "--kind", "call", "--to", "Publish", "--text", "It publishes an order."],
+            ["--at", "Publish", "--kind", "send", "--to", "stream ORDERS", "--line", "9", "--carries", "orders.created", "--text", "The stream keeps it."],
+            ["--at", "stream ORDERS", "--kind", "stop", "--text", "Nothing in this code reads ORDERS: there is no consumer."],
+        ]
+        for st in steps:
+            out = self.A("step", "order", *st)
+            self.assertEqual(out.returncode, 0, (st, out.stderr))
+        with open(os.path.join(self.root, ".code-village", "anatomy.json")) as f:
+            run = json.load(f)["runs"][0]
+        self.assertEqual([x["kind"] for x in run["steps"]], ["start", "send", "call", "send", "return", "call", "send", "stop"])
+        self.assertEqual(run["steps"][2]["line"], 6, "a call step finds the line of the call")
+        self.assertEqual(self.A("validate").stdout.strip(), "OK")
+        self.assertIn("already stopped", self.A("step", "order", "--at", "main", "--kind", "do", "--text", "x").stderr)
+
+    def test_parts_the_code_does_not_have_are_refused(self):
+        self.A("service", "stream ORDERS", "--evidence", "cmd/stream.go:4", "--match", "ORDERS", "--what", "stream")
+        self.A("run", "order", "--title", "An order")
+        out = self.A("step", "order", "--at", "stream ORDERS", "--kind", "send", "--to", "OrderConsumer", "--text", "A consumer reads it.")
+        self.assertIn("do not add one; end the run with a stop step", out.stderr)
+        self.assertIn("SetupStream does not call Publish", self.A("step", "order", "--at", "SetupStream", "--kind", "call", "--to", "Publish", "--text", "x").stderr)
+        self.assertIn("outside SetupStream", self.A("step", "order", "--at", "SetupStream", "--kind", "do", "--line", "9", "--text", "x").stderr)
+        self.assertIn("goes through something", self.A("step", "order", "--at", "SetupStream", "--kind", "send", "--to", "Publish", "--text", "x").stderr)
+        self.assertIn("leave out --to", self.A("step", "order", "--at", "main", "--kind", "stop", "--to", "Publish", "--text", "x").stderr)
+
+    def test_removing_a_symbol_drops_its_steps_and_validate_notices_moved_evidence(self):
+        self.A("service", "stream ORDERS", "--evidence", "cmd/stream.go:4", "--match", "ORDERS", "--what", "stream")
+        self.A("run", "order", "--title", "An order")
+        self.A("step", "order", "--at", "main", "--kind", "call", "--to", "Publish", "--text", "x")
+        self.A("remove", "cmd/stream.go:Publish")
+        with open(os.path.join(self.root, ".code-village", "anatomy.json")) as f:
+            self.assertEqual(json.load(f)["runs"][0]["steps"], [])
+        self.assertIn("run order: no steps", self.A("validate").stdout)
+        path = os.path.join(self.root, "cmd", "stream.go")
+        with open(path) as f:
+            text = f.read()
+        with open(path, "w") as f:
+            f.write(text.replace('"ORDERS"', '"SALES"').replace("orders.>", "sales.>"))  # the match ignores case
+        self.assertIn("no longer mentions ORDERS", self.A("validate").stdout)
 
 
 if __name__ == "__main__":

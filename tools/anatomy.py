@@ -19,6 +19,15 @@ itself (file and line checked), so an agent can only draw what really exists.
     validate                                 every symbol still exists where it says; every edge has both ends
     show                                     the symbols and edges, as text
 
+  Outside the code, and a simulation of the code running:
+    service NAME --evidence path:LINE [--match TEXT] [--what broker|stream|subject|queue|topic|database|api|service]
+                                             something outside the code (a NATS server, a stream, a table), only
+                                             if that line of code uses it (it must contain TEXT, default NAME)
+    run ID --title TEXT                      start (or restart) a simulation of one real case
+    step RUN --at REF --kind K --text TEXT [--to REF] [--line N] [--carries TEXT]
+                                             one step: start, do, call, return, send, receive or stop
+                                             (stop: the code goes no further, say what is missing; nothing is added)
+
 FILE defaults to .code-village/anatomy.json. For /village:explain use
 .code-village/explain/<slug>/anatomy.json: symbols the explained commits added or changed
 are then marked by themselves. Elsewhere --diff-base REF marks what changed since REF.
@@ -41,6 +50,9 @@ import sys
 from typing import Dict, List, Optional, Tuple
 
 MAX_SYMBOLS = 60
+MAX_RUNS, MAX_STEPS = 5, 40
+STEP_KINDS = ("start", "do", "call", "return", "send", "receive", "stop")
+SERVICE_WHAT = ("broker", "stream", "subject", "queue", "topic", "database", "api", "service")
 KINDS = ("func", "method", "interface", "struct", "class", "type")
 EDGE_KINDS = ("calls", "implements", "uses", "embeds", "inherits")
 LANG = {".py": "python", ".go": "go", ".ts": "ts", ".tsx": "ts", ".js": "ts", ".jsx": "ts", ".mjs": "ts", ".cjs": "ts"}
@@ -477,6 +489,8 @@ def _changed_lines(p: Project, repo_name: str, repo_path: str, rel: str, diff_ba
     """Added line ranges in this file: from the explained commits, or since --diff-base."""
     args = None
     sel = _read(os.path.join(os.path.dirname(p.path), "selection.json"), {})
+    if sel and sel.get("kind") not in ("author", "pr", "range"):
+        return None  # a folder or a flow, explained as it is today: nothing is new
     if sel:
         parts = sel.get("parts") or ([sel] if sel.get("base") else [])
         part = next((x for x in parts if x.get("repo") in (repo_name, None, "") or len(parts) == 1), None)
@@ -673,6 +687,119 @@ def _go_methods(p: Project, struct: dict) -> set:
     return found
 
 
+def service(p: Project, name: str, evidence: str, match="", what="service", repo="", node="", note="") -> str:
+    """Something outside the code (a broker, a stream, a database), backed by the line that uses it."""
+    if not name or len(name) > 40:
+        raise AnatomyError("NAME: 1 to 40 characters, e.g. \"NATS server\" or \"stream ORDERS\"")
+    if what not in SERVICE_WHAT:
+        raise AnatomyError(f"--what must be one of {', '.join(SERVICE_WHAT)}")
+    if ":" not in evidence:
+        raise AnatomyError("--evidence path:LINE, the line of code that connects to it, creates it or uses it")
+    rel, _, line_text = evidence.rpartition(":")
+    if not line_text.isdigit():
+        raise AnatomyError("--evidence path:LINE, with a line number")
+    repo_name, repo_path = p.repo(repo)
+    full = p.file(repo_path, rel)
+    with open(full, encoding="utf-8", errors="replace") as handle:
+        text = handle.read().splitlines()
+    line = int(line_text)
+    token = (match or name).strip()
+    if not (1 <= line <= len(text)) or token.lower() not in text[line - 1].lower():
+        raise AnatomyError(f"{rel}:{line} does not mention '{token}': a service comes into the anatomy only where the code uses it "
+                           "(give --match with a word from that line, such as the subject, stream or URL variable)")
+    sid = f"{repo_name + ':' if repo_name else ''}service:{name}"
+    entry = {"id": sid, "repo": repo_name, "file": rel, "name": name, "short": name, "kind": "service", "what": what, "match": token,
+             "line": line, "end": line, "signature": text[line - 1].strip()[:140], "container": "", "node": node or None,
+             "note": note or None, "status": ""}
+    existing = next((x for x in p.data["symbols"] if x["id"] == sid), None)
+    if existing:
+        existing.update(entry)
+    else:
+        p.data["symbols"].append(entry)
+    p.save()
+    return f"service {name}: {rel}:{line}"
+
+
+def _run(p: Project, run_id: str) -> dict:
+    run = next((r for r in p.data.get("runs", []) if r["id"] == run_id), None)
+    if not run:
+        raise AnatomyError(f"no run '{run_id}': start it with run {run_id} --title ...")
+    return run
+
+
+def start_run(p: Project, run_id: str, title: str) -> str:
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,30}", run_id or ""):
+        raise AnatomyError("run ID: lowercase letters, digits and dashes")
+    if not title or len(title) > 80:
+        raise AnatomyError("--title: 1 to 80 characters, the case it plays (e.g. \"An order is reserved\")")
+    runs = [r for r in p.data.setdefault("runs", []) if r["id"] != run_id]
+    if len(runs) >= MAX_RUNS:
+        raise AnatomyError(f"at most {MAX_RUNS} runs")
+    runs.append({"id": run_id, "title": title, "steps": []})
+    p.data["runs"] = runs
+    p.save()
+    return f"run {run_id}: {title}"
+
+
+def _has_edge(p: Project, a: str, b: str, kinds=("calls",)) -> bool:
+    return any(e["from"] == a and e["to"] == b and e["kind"] in kinds for e in p.data["edges"])
+
+
+def check_step(p: Project, step: dict) -> Optional[str]:
+    """Why this step does not match the code, or None."""
+    ids = {s["id"]: s for s in p.data["symbols"]}
+    at, to, kind = ids.get(step.get("at")), ids.get(step.get("to")) if step.get("to") else None, step.get("kind")
+    if kind not in STEP_KINDS:
+        return f"kind must be one of {', '.join(STEP_KINDS)}"
+    if not at:
+        return f"'{step.get('at')}' is not in the anatomy: only symbols and services that exist in the code can take part"
+    if step.get("to") and not to:
+        return f"'{step.get('to')}' is not in the anatomy: do not add what the code does not have; end with a stop step instead"
+    line = step.get("line")
+    if line and at["kind"] != "service" and not (at["line"] <= line <= at["end"]):
+        return f"line {line} is outside {at['name']} ({at['file']}:{at['line']}-{at['end']})"
+    if kind in ("call", "return", "send", "receive") and not to:
+        return f"a {kind} step needs --to"
+    if kind in ("start", "do", "stop") and to:
+        return f"a {kind} step happens in one place: leave out --to"
+    if kind == "call" and to["kind"] != "service" and not _has_edge(p, at["id"], to["id"]):
+        return f"{at['name']} does not call {to['name']} in the anatomy: link it first (link checks the code)"
+    if kind == "return" and not _has_edge(p, to["id"], at["id"]):
+        return f"{at['name']} returns to {to['name']}, but {to['name']} does not call it in the anatomy"
+    if kind in ("send", "receive") and "service" not in (at["kind"], to["kind"]) and not _has_edge(p, at["id"], to["id"], EDGE_KINDS) \
+            and not _has_edge(p, to["id"], at["id"], EDGE_KINDS):
+        return f"a message between {at['name']} and {to['name']} goes through something: name the service (broker, stream…) it passes"
+    if not step.get("text") or len(step["text"]) > 200:
+        return "--text: 1 to 200 characters, what happens in plain words"
+    if step.get("carries") and len(step["carries"]) > 60:
+        return "--carries: at most 60 characters"
+    return None
+
+
+def add_step(p: Project, run_id: str, at: str, kind: str, text: str, to="", line=0, carries="") -> str:
+    run = _run(p, run_id)
+    if len(run["steps"]) >= MAX_STEPS:
+        raise AnatomyError(f"at most {MAX_STEPS} steps in a run")
+    try:
+        a = p.find(at)
+        b = p.find(to) if to else None
+    except AnatomyError as exc:
+        raise AnatomyError(f"{exc}. Only what exists in the code can take part: if the code has no such part, "
+                           "do not add one; end the run with a stop step that says what is missing")
+    step = {"at": a["id"], "to": b["id"] if b else None, "kind": kind, "text": text.strip(), "line": line or None, "carries": carries.strip() or None}
+    if kind == "call" and not line and b:
+        names = b.get("methods", []) if b["kind"] in ("interface", "struct", "class") else [b["short"]]
+        step["line"] = _call_line(p, a, names) or None
+    problem = check_step(p, step)
+    if problem:
+        raise AnatomyError(problem)
+    if run["steps"] and run["steps"][-1]["kind"] == "stop":
+        raise AnatomyError("this run already stopped: a stop step is the last one")
+    run["steps"].append(step)
+    p.save()
+    return f"{run_id} step {len(run['steps'])}: {kind} {a['name']}" + (f" -> {b['name']}" if b else "")
+
+
 def unlink(p: Project, src: str, dst: str) -> str:
     a, b = p.find(src), p.find(dst)
     before = len(p.data["edges"])
@@ -685,6 +812,8 @@ def remove(p: Project, ref: str) -> str:
     s = p.find(ref)
     p.data["symbols"] = [x for x in p.data["symbols"] if x["id"] != s["id"]]
     p.data["edges"] = [e for e in p.data["edges"] if s["id"] not in (e["from"], e["to"])]
+    for run in p.data.get("runs", []):
+        run["steps"] = [x for x in run["steps"] if s["id"] not in (x.get("at"), x.get("to"))]
     p.save()
     return f"removed {s['id']}"
 
@@ -708,7 +837,10 @@ def validate(p: Project) -> List[str]:
             problems.append(f"{s['id']}: {exc}"); continue
         with open(full, encoding="utf-8", errors="replace") as handle:
             text = handle.read().splitlines()
-        if not (1 <= s["line"] <= len(text)) or s["short"].lstrip("#") not in text[s["line"] - 1]:
+        if s["kind"] == "service":
+            if not (1 <= s["line"] <= len(text)) or str(s.get("match", s["name"])).lower() not in text[s["line"] - 1].lower():
+                problems.append(f"{s['id']}: {s['file']}:{s['line']} no longer mentions {s.get('match', s['name'])} (add the service again)")
+        elif not (1 <= s["line"] <= len(text)) or s["short"].lstrip("#") not in text[s["line"] - 1]:
             problems.append(f"{s['id']}: line {s['line']} no longer defines {s['short']} (add it again to refresh)")
         if s.get("node") is not None and not isinstance(s.get("node"), str):
             problems.append(f"{s['id']}: node must be a map node id")
@@ -719,6 +851,13 @@ def validate(p: Project) -> List[str]:
             problems.append(f"edge {e['from']} -> {e['to']}: unknown kind {e['kind']}")
     if len(p.data["symbols"]) > MAX_SYMBOLS:
         problems.append(f"more than {MAX_SYMBOLS} symbols")
+    for run in p.data.get("runs", []):
+        if not run.get("steps"):
+            problems.append(f"run {run['id']}: no steps")
+        for i, step in enumerate(run.get("steps", []), 1):
+            problem = check_step(p, step)
+            if problem:
+                problems.append(f"run {run['id']} step {i}: {problem}")
     return problems
 
 
@@ -747,6 +886,11 @@ def main(argv=None) -> int:
     s = sub.add_parser("note"); s.add_argument("ref"); s.add_argument("--text", required=True)
     sub.add_parser("validate")
     sub.add_parser("show")
+    s = sub.add_parser("service"); s.add_argument("name"); s.add_argument("--evidence", required=True); s.add_argument("--match", default="")
+    s.add_argument("--what", default="service"); s.add_argument("--repo", default=""); s.add_argument("--node", default=""); s.add_argument("--note", default="")
+    s = sub.add_parser("run"); s.add_argument("id"); s.add_argument("--title", required=True)
+    s = sub.add_parser("step"); s.add_argument("run"); s.add_argument("--at", required=True); s.add_argument("--kind", required=True, choices=STEP_KINDS)
+    s.add_argument("--text", required=True); s.add_argument("--to", default=""); s.add_argument("--line", type=int, default=0); s.add_argument("--carries", default="")
     a = parser.parse_args(argv)
     try:
         p = Project(project_root(a.dir), a.anatomy)
@@ -770,6 +914,12 @@ def main(argv=None) -> int:
             return 1 if problems else 0
         elif a.cmd == "show":
             print(show(p))
+        elif a.cmd == "service":
+            print(service(p, a.name, a.evidence, a.match, a.what, a.repo, a.node, a.note))
+        elif a.cmd == "run":
+            print(start_run(p, a.id, a.title))
+        elif a.cmd == "step":
+            print(add_step(p, a.run, a.at, a.kind, a.text, a.to, a.line, a.carries))
     except AnatomyError as exc:
         print(f"anatomy: {exc}", file=sys.stderr)
         return 2
