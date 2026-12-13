@@ -39,7 +39,7 @@ A code map of the repo where **that part is teal**: new parts filled, changed pa
 
 ### The anatomy
 
-Press **Anatomy** above the map to open the explained part up: one card per file with its functions, methods, interfaces and structs, and arrows for who calls whom, which struct implements which interface, and which type uses which. What the explained commits added or changed is marked **new** or **changed**. Click a symbol to read its code at that line. See [The anatomy](dashboard.md#the-anatomy).
+Press **Anatomy** above the map to open the explained part up: one card per file with its functions, methods, interfaces and structs, and arrows for who calls whom, which struct implements which interface, and which type uses which. What the explained commits added or changed is marked **new** or **changed**. Click a symbol to read its code at that line. Press **▶ Simulate** to watch one real case run through them step by step, stopping where the code stops. See [The anatomy](dashboard.md#the-anatomy) and [Simulate](dashboard.md#simulate).
 
 ### The technology panel
 
