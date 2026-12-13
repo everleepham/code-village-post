@@ -80,7 +80,7 @@ pre.mv-src .hunk{color:var(--mute);background:var(--soft)}
 
 /* anatomy: one card per file, its symbols, and the links between them */
 .mv-anat{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--bg)}
-.an-bar{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px dashed color-mix(in srgb,var(--ink) 20%,transparent)}
+.an-bar{display:flex;align-items:center;gap:10px;padding:10px 64px 10px 14px;border-bottom:1px dashed color-mix(in srgb,var(--ink) 20%,transparent)}
 .an-count{font:700 12px var(--mono);color:var(--mute)}
 .an-scroll{flex:1;overflow:auto;cursor:grab;position:relative}.an-scroll.drag{cursor:grabbing}
 .an-canvas{position:relative;transform-origin:0 0}
@@ -116,3 +116,36 @@ pre.mv-src .hunk{color:var(--mute);background:var(--soft)}
 .an-legend .an-hint{color:var(--mute)}
 .an-empty{padding:40px;color:var(--mute)}
 pre.mv-src div.hl{background:color-mix(in srgb,var(--mustard) 30%,transparent)}
+
+/* anatomy: things outside the code, and the simulation */
+.an-card.outside{border-style:dashed;background:color-mix(in srgb,var(--paper) 70%,var(--soft))}
+.b-service{background:#3d4a6b}
+.an-runs{margin-left:auto;display:flex;gap:8px;align-items:center}
+.an-play{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+/* docked under the bar, so it never covers the cards */
+.an-sim{flex:none;margin:10px 64px 0 14px;background:var(--paper);border:2px solid var(--ink);border-radius:14px;padding:10px 16px;box-shadow:0 8px 20px rgba(47,59,92,.14)}
+.an-sim.stop{border:2px dashed #c8402f}
+.an-sim-top{display:flex;align-items:center;gap:10px;font-size:13px}.an-sim-top b{font:700 14px Nunito,sans-serif}.an-sim-top span{color:var(--mute)}
+.an-sim-ctl{margin-left:auto;display:flex;gap:4px}
+.an-sim-ctl button{width:32px;height:30px;border:1.5px solid color-mix(in srgb,var(--ink) 30%,transparent);border-radius:8px;background:var(--paper);color:var(--ink);font-size:13px;cursor:pointer}
+.an-sim-ctl button:disabled{opacity:.35;cursor:default}
+.an-sim-what{margin:8px 0 2px;display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:14px}
+.an-sim-what code{font:600 13px var(--mono);background:var(--soft);border-radius:6px;padding:1px 6px}
+.an-sim-what .k{font:700 11.5px Nunito,sans-serif;color:#fff;border-radius:999px;padding:1px 9px;text-transform:uppercase;letter-spacing:.04em}
+.an-sim-what .k-stop{background:transparent;color:#c8402f;border:1.5px dashed #c8402f}
+.an-sim-what .carry{font:700 12px var(--mono);background:#ffe1a8;color:#2f3b5c;border-radius:6px;padding:1px 7px}
+.an-sim-text{margin:4px 0 0;font-size:14.5px;line-height:1.5}
+.an-sim-where{margin:4px 0 0;font:12px var(--mono);color:var(--mute)}
+.an-canvas.simming .an-row{opacity:.38}
+.an-canvas.simming .an-row.sim-done{opacity:.75}
+.an-canvas.simming .an-row.sim-at,.an-canvas.simming .an-row.sim-to{opacity:1;box-shadow:inset 0 0 0 2px var(--ink);background:color-mix(in srgb,var(--mustard) 34%,var(--paper))}
+.an-canvas.simming .an-row.sim-stop{box-shadow:inset 0 0 0 2px #c8402f;background:color-mix(in srgb,#e8604f 14%,var(--paper))}
+.an-canvas.simming .an-edge{opacity:.15}
+.an-simpath{fill:none;stroke-width:3;stroke-dasharray:6 6;opacity:.85}
+.an-token circle{stroke:var(--paper);stroke-width:3}
+.an-token text{font:700 12px var(--mono);fill:var(--ink);stroke:var(--paper);stroke-width:4px;paint-order:stroke}
+.an-pulse{transform-box:fill-box;transform-origin:center;animation:anPulse 1.1s ease-in-out infinite}
+.an-pulse.stop{stroke:#c8402f;stroke-width:2.5;stroke-dasharray:4 3}
+@keyframes anPulse{50%{transform:scale(1.5);opacity:.5}}
+@media (prefers-reduced-motion:reduce){.an-pulse{animation:none}}
+pre.mv-src div.hl2{background:color-mix(in srgb,var(--mustard) 62%,transparent);box-shadow:inset 3px 0 0 var(--ink)}

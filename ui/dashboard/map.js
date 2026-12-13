@@ -54,6 +54,7 @@ const isFlow = () => sel().kind === 'flow';
 const who = () => isFlow() ? `the ${sel().flow || sel().who} flow` : (sel().who || 'this selection');
 /* did the explained commits touch this node's repo? A flow, or a neighbour repo, has no diff */
 const hasCommits = repo => {
+  if (sel().kind === 'paths') return false;  /* a folder, explained as it is today */
   const parts = sel().parts;
   if (!parts || !parts.length) return (sel().commits || []).length > 0;
   const p = parts.find(x => x.repo === repo) || (!repo && parts.length === 1 ? parts[0] : null);
@@ -211,7 +212,7 @@ const showFile = async (n, file) => {
       $('mvInfo').textContent = r.text ? `+${add} −${del} ${ex ? 'in these commits' : 'in this task'}` : 'no changes yet';
       $('mvSrc').innerHTML = r.text ? renderCode(r.text, true) : `<div class="mv-empty" style="display:block">${ex ? 'These commits did not change this file.' : 'No changes in this file yet.'}</div>`;
     } else {
-      $('mvInfo').textContent = canDiff ? '' : ex ? (isFlow() || !hasCommits(n.repo) && (isNow(n) || changedNow(n)) ? 'as the code is today' : 'not changed by these commits') : 'not changed by this task';
+      $('mvInfo').textContent = canDiff ? '' : ex ? (isFlow() || sel().kind === 'paths' || !hasCommits(n.repo) && (isNow(n) || changedNow(n)) ? 'as the code is today' : 'not changed by these commits') : 'not changed by this task';
       $('mvSrc').innerHTML = renderCode(r.text, false);
     }
   } catch (e) { $('mvSrc').innerHTML = `<div class="mv-empty" style="display:block">${esc(e.message)}</div>`; }
@@ -249,7 +250,9 @@ const drawAnatomy = (refit) => {
     changedWord: ex ? `changed by ${who_}` : 'changed in this task',
     nodeLabel: id => ((data.nodes || []).find(n => n.id === id) || {}).label || id,
     empty: 'No anatomy for this map yet.',
-    onPick: pickSymbol,
+    onPick: sym => pickSymbol(sym),
+    // the simulation: the code on the left follows each step to its line
+    onStep: (st, at) => pickSymbol(at, st.line || at.line),
   });
 };
 const setAnat = on => {
@@ -261,11 +264,11 @@ const setAnat = on => {
   $('mvReplay').hidden = anat || !!ex;
   $('mvLegend').hidden = anat; $('mvHint').hidden = anat;
   $('mvDomain').hidden = anat || !(ex && ex.domain && ex.domain.topic);
-  if (anat) drawAnatomy(true); else fit();
+  if (anat) drawAnatomy(true); else { if (AN()) AN().stop(); fit(); }
 };
 $('mvAnat').onclick = () => setAnat(!anat);
-const pickSymbol = async sym => {
-  const kinds = {func: 'function', method: 'method', interface: 'interface', struct: 'struct', class: 'class', type: 'type'};
+const pickSymbol = async (sym, line) => {
+  const kinds = {func: 'function', method: 'method', interface: 'interface', struct: 'struct', class: 'class', type: 'type', service: 'outside the code'};
   const tag = sym.status ? `<span class="mv-badge new" style="background:${NOW()}">${sym.status === 'new' ? 'new' : 'changed'}</span>` : '';
   $('mvName').innerHTML = `${esc(sym.name)} <span class="mv-badge">${esc(kinds[sym.kind] || sym.kind)}</span> ${tag}`;
   $('mvWhy').textContent = `${sym.repo ? sym.repo + ' · ' : ''}${sym.file}:${sym.line}`;
@@ -276,8 +279,12 @@ const pickSymbol = async sym => {
   selected = null; mode = 'file';
   await showFile({repo: sym.repo, files: [sym.file], changed_by: []}, sym.file);
   const rows = [...$('mvSrc').querySelectorAll('div[data-n]')];
-  rows.forEach(r => { const n = +r.dataset.n; r.classList.toggle('hl', n >= sym.line && n <= (sym.end || sym.line)); });
-  const first = rows.find(r => +r.dataset.n === sym.line);
+  rows.forEach(r => {
+    const n = +r.dataset.n;
+    r.classList.toggle('hl', n >= sym.line && n <= (sym.end || sym.line));
+    r.classList.toggle('hl2', !!line && n === line);
+  });
+  const first = rows.find(r => +r.dataset.n === (line || sym.line));
   if (first) first.scrollIntoView({block: 'center'});
 };
 
