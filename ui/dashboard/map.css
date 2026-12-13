@@ -77,3 +77,42 @@ pre.mv-src .hunk{color:var(--mute);background:var(--soft)}
 .mv-lane text{font:800 13px 'Baloo 2',system-ui,sans-serif;letter-spacing:.02em}
 .mv-step text{font:800 12px Nunito,sans-serif;fill:#fff;stroke:none;paint-order:normal}
 .mv-node text.mv-rtag{font:700 11.5px Nunito,sans-serif}
+
+/* anatomy: one card per file, its symbols, and the links between them */
+.mv-anat{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--bg)}
+.an-bar{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px dashed color-mix(in srgb,var(--ink) 20%,transparent)}
+.an-count{font:700 12px var(--mono);color:var(--mute)}
+.an-scroll{flex:1;overflow:auto;cursor:grab;position:relative}.an-scroll.drag{cursor:grabbing}
+.an-canvas{position:relative;transform-origin:0 0}
+.an-svg{position:absolute;inset:0;overflow:visible;pointer-events:none}
+.an-edge path{fill:none;stroke:color-mix(in srgb,var(--ink) 55%,transparent);stroke-width:1.6;transition:opacity .15s}
+.an-edge.k-implements path{stroke:#2a9d8f}.an-edge.k-uses path{stroke:color-mix(in srgb,var(--ink) 40%,transparent)}
+.an-edge text{font:700 11.5px Nunito,sans-serif;fill:var(--ink);stroke:var(--bg);stroke-width:4px;paint-order:stroke;transition:opacity .15s}
+.an-canvas.lit .an-edge{opacity:.12}.an-canvas.lit .an-edge.on{opacity:1}.an-canvas.lit .an-edge.on path{stroke-width:2.6}
+.an-card{position:absolute;background:var(--paper);border:2px solid color-mix(in srgb,var(--ink) 22%,transparent);border-radius:12px;box-shadow:0 6px 16px rgba(47,59,92,.12);overflow:hidden}
+.an-card header{height:40px;display:flex;align-items:center;gap:4px;padding:0 12px;border-bottom:1px dashed color-mix(in srgb,var(--ink) 22%,transparent);font:13px var(--mono);white-space:nowrap;overflow:hidden}
+.an-card header .dir{color:var(--mute);overflow:hidden;text-overflow:ellipsis;direction:rtl;min-width:0}
+.an-card header b{font-weight:700;flex:none}
+.an-card header .rp{font:700 11px Nunito,sans-serif;background:var(--soft);border-radius:6px;padding:1px 6px;margin-right:4px;flex:none}
+.an-row{display:flex;align-items:center;gap:8px;width:100%;height:30px;padding:0 10px 0 9px;border:0;border-left:3px solid transparent;background:none;text-align:left;font:13px var(--mono);color:var(--ink);cursor:pointer;transition:opacity .15s,background-color .15s}
+.an-row:hover,.an-row:focus-visible{background:var(--soft);outline:none}
+.an-row.on{background:color-mix(in srgb,var(--mustard) 26%,var(--paper))}
+.an-row.s-new{border-left-color:var(--now);background:color-mix(in srgb,var(--now) 12%,transparent)}
+.an-row.s-changed{border-left-color:var(--now)}
+.an-canvas.lit .an-row{opacity:.4}.an-canvas.lit .an-row.near,.an-canvas.lit .an-row.on{opacity:1}
+.an-row .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.an-row .nm i{font-style:normal;color:var(--mute)}
+.an-row .ln{font-size:11.5px;color:var(--mute)}
+.an-row em{font:700 10.5px Nunito,sans-serif;font-style:normal;color:#fff;border-radius:999px;padding:0 7px;white-space:nowrap;max-width:110px;overflow:hidden;text-overflow:ellipsis}
+.an-row em.ch{background:transparent!important;border:1.5px solid}
+.b{display:inline-flex;align-items:center;justify-content:center;flex:none;width:22px;height:18px;border-radius:5px;font:700 11px var(--mono);color:#fff;background:#5b8bd9}
+.b-func,.b-method{background:#5b8bd9}.b-interface{background:#2a9d8f}.b-struct{background:#c98a1b}.b-class{background:#8a5cc2}.b-type{background:#6b6f86}
+.an-legend{position:absolute;left:12px;bottom:12px;background:var(--paper);border:2px solid color-mix(in srgb,var(--ink) 18%,transparent);border-radius:12px;padding:8px 12px;font-size:12.5px;max-width:min(560px,calc(100% - 24px))}
+.an-legend summary{font:700 13px Nunito,sans-serif;cursor:pointer}
+.an-legend p{margin:6px 0 0;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.an-legend .b{width:20px;height:16px;font-size:10px}
+.an-legend svg{position:static;width:34px;height:10px;flex:none;display:inline-block}
+.an-legend .lg{fill:none;stroke:var(--ink);stroke-width:1.8}.an-legend .lg.k-implements{stroke:#2a9d8f;stroke-dasharray:6 4}.an-legend .lg.k-uses{stroke-dasharray:2 4}
+.an-legend .sw{display:inline-block;width:14px;height:12px;border-radius:3px}.an-legend .sw.o{background:transparent;border:2px solid}
+.an-legend .an-hint{color:var(--mute)}
+.an-empty{padding:40px;color:var(--mute)}
+pre.mv-src div.hl{background:color-mix(in srgb,var(--mustard) 30%,transparent)}

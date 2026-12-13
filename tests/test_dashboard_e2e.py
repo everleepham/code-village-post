@@ -352,6 +352,60 @@ class DashboardE2E(unittest.TestCase):
         page.wait_for_selector("#mvSrc >> text=def put_stock(request):")
         self.assertEqual(errors, [])
 
+    def test_the_anatomy_shows_functions_and_opens_the_code_at_their_line(self):
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        from test_anatomy import GO
+        root = os.path.join(self.home, "inventory")
+        for rel, text in GO.items():
+            os.makedirs(os.path.dirname(os.path.join(root, rel)), exist_ok=True)
+            with open(os.path.join(root, rel), "w") as f:
+                f.write(text)
+        os.makedirs(os.path.join(root, ".code-village"))
+        with open(os.path.join(root, ".code-village", "project.json"), "w") as f:
+            json.dump({"project": "inventory", "repos": [{"name": "inventory", "path": ".", "access": "read"}]}, f)
+        run = lambda tool, *a: subprocess.run([sys.executable, os.path.join(ROOT, "tools", tool), "--dir", root, *a], check=True, capture_output=True)
+        run("map.py", "begin-task", "t1")
+        run("map.py", "node", "worker", "--label", "Reserve worker", "--kind", "module", "--files", "consumer/worker.go", "--why", "Reserves stock")
+        run("map.py", "node", "store", "--label", "Stock store", "--kind", "db", "--files", "store/store.go", "--why", "Keeps counts")
+        run("map.py", "layout")
+        run("anatomy.py", "add", "consumer/worker.go:Worker", "consumer/worker.go:Worker.handle", "consumer/worker.go:Worker.Reserve", "--node", "worker")
+        run("anatomy.py", "add", "store/store.go:Store", "store/postgres.go:PgStore", "--node", "store")
+        run("anatomy.py", "auto")
+        self.hub.register(root)
+        page = self.browser.new_page(viewport={"width": 1440, "height": 900})
+        self.addCleanup(page.close)
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(f"http://127.0.0.1:{self.port}/paper.html?t={self.token}&view=map#p-{self.common.project_id(root)}")
+        page.wait_for_selector("#mapView:not([hidden]) .mv-node", timeout=15000)
+        page.click("#mvAnat")
+        page.wait_for_selector(".an-card")
+        self.assertTrue(page.locator("#mvSvg").is_hidden())
+        self.assertEqual(sorted(page.locator(".an-card header b").all_inner_texts()), ["postgres.go", "store.go", "worker.go"])
+        self.assertIn("5 symbols", page.locator(".an-count").inner_text())
+        kinds = {e.get_attribute("class").split()[1] for e in page.locator(".an-edge").all()}
+        self.assertEqual(kinds, {"k-calls", "k-implements", "k-uses"})
+        reserve = '.an-row[data-id$="consumer/worker.go:Worker.Reserve"]'
+        page.hover(reserve)
+        self.assertIn("lit", page.locator("#anCanvas").get_attribute("class"))
+        self.assertIn("near", page.locator('.an-row[data-id$="store/store.go:Store"]').get_attribute("class"), "what it calls lights up")
+        page.click(reserve)
+        page.wait_for_selector("#mvSrc div.hl")
+        self.assertEqual(page.locator("#mvSrc div.hl").first.get_attribute("data-n"), "16")
+        self.assertEqual(page.locator("#mvSrc div.hl").count(), 6)
+        self.assertIn("consumer/worker.go:16", page.locator("#mvWhy").inner_text())
+        page.select_option("#anFocus", "store")
+        self.assertEqual(sorted(page.locator(".an-card header b").all_inner_texts()), ["postgres.go", "store.go", "worker.go"], "the store's part and what touches it")
+        page.click("#mvAnat")
+        self.assertTrue(page.locator("#mvSvg").is_visible())
+        # a part clicked on the map opens the anatomy on that part
+        page.click('.mv-node[data-id="worker"]')
+        page.click("#mvAnat")
+        page.wait_for_selector(".an-card")
+        self.assertEqual(page.locator("#anFocus").input_value(), "worker")
+        self.assertEqual(sorted(page.locator(".an-card header b").all_inner_texts()), ["store.go", "worker.go"], "PgStore does not touch the worker")
+        self.assertEqual(errors, [])
+
 
 if __name__ == "__main__":
     unittest.main()

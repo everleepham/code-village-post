@@ -19,7 +19,7 @@ document.body.insertAdjacentHTML('beforeend', `
 <section id="mapView" hidden aria-label="Code map">
  <header class="mv-top"><h2 id="mvTitle">Code map</h2>
   <select id="mvWhich" class="mv-which" aria-label="Which map" hidden></select><button class="chip" id="mvOverview" hidden>Overview</button>
-  <button class="chip on" id="mvAll" aria-pressed="true">Whole map</button><button class="chip" id="mvTask" aria-pressed="false">This task only</button><button class="chip" id="mvReplay">▶ Replay growth</button>
+  <button class="chip on" id="mvAll" aria-pressed="true">Whole map</button><button class="chip" id="mvTask" aria-pressed="false">This task only</button><button class="chip" id="mvReplay">▶ Replay growth</button><button class="chip" id="mvAnat" aria-pressed="false" hidden title="Functions, interfaces and structs, and how they connect">Anatomy</button>
   <span class="sp"></span><button class="chip" id="mvClose">Close · Esc</button></header>
  <div class="mv-split" id="mvSplit">
   <section class="mv-code" aria-label="Code">
@@ -37,15 +37,17 @@ document.body.insertAdjacentHTML('beforeend', `
     <g><g id="mvLanes"></g><g id="mvEdges"></g><g id="mvNodes"></g></g>
    </svg>
    <details class="mv-domain" id="mvDomain" open hidden><summary id="mvDomTitle">About</summary><div class="dom-body"><p id="mvDomWhat" class="what"></p><button class="more" id="mvDomMore">more</button><div class="feats" id="mvFeats"></div><p class="fplain" id="mvFeatPlain" hidden></p><p class="dom-links" id="mvDomLinks"></p></div></details>
+   <div class="mv-anat" id="mvAnatomy" hidden></div>
    <div class="mv-zoom"><button id="mvIn" aria-label="Zoom in">+</button><button id="mvOut" aria-label="Zoom out">−</button><button id="mvFit" aria-label="Fit to view">⤢</button></div>
    <details class="mv-legend" id="mvLegend" open><summary>Tasks</summary><div class="rows" id="mvRows"></div></details>
-   <div class="mv-note">drag to pan · scroll to zoom · click a node</div>
+   <div class="mv-note" id="mvHint">drag to pan · scroll to zoom · click a node</div>
   </section>
  </div>
 </section>`);
 
 let data = null, sig = '', selected = null, onlyTask = false, mode = 'diff', curFile = null, timer = null, stageLimit = 99, growFrom = -1;
 let exSlug = '', ex = null, hiFeature = null;  /* explain view */
+let anat = false, userPicked = false;  /* the anatomy view; it opens on the part the human clicked, if any */
 const NOW = () => ex ? '#2a9d8f' : '#e8604f';
 const sel = () => (ex && ex.selection) || {};
 const isFlow = () => sel().kind === 'flow';
@@ -127,8 +129,8 @@ const render = () => {
       <g class="${grows(n.added_by) ? 'mv-grow' : ''}" style="transform-box:fill-box;transform-origin:center">${shape(n, c)}<text text-anchor="middle" dy="4.5" fill="${n.planned ? 'currentColor' : c.ink}">${esc(n.label)}</text>${tagRepos && n.repo ? `<text class="mv-rtag" text-anchor="middle" dy="${SIZE[KIND[n.kind] || 'mod'][1] / 2 + 15}" style="fill:${REPO_INK[repos.indexOf(n.repo) % REPO_INK.length]}">${esc(n.repo)}</text>` : ''}</g></g>`;
   }).join('');
   $('mvNodes').querySelectorAll('.mv-node').forEach(g => {
-    g.addEventListener('click', () => pick(g.dataset.id));
-    g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(g.dataset.id); } });
+    g.addEventListener('click', () => { userPicked = true; pick(g.dataset.id); });
+    g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); userPicked = true; pick(g.dataset.id); } });
   });
 };
 
@@ -162,7 +164,10 @@ svg.addEventListener('pointerdown', e => { if (e.target.closest('.mv-node')) ret
 svg.addEventListener('pointermove', e => { if (!drag) return; const s = vb.w / svg.clientWidth; vb.x -= (e.clientX - drag.x) * s; vb.y -= (e.clientY - drag.y) * s; drag = {x: e.clientX, y: e.clientY}; setVB(); });
 svg.addEventListener('pointerup', () => { drag = null; svg.classList.remove('drag'); });
 svg.addEventListener('wheel', e => { e.preventDefault(); const r = svg.getBoundingClientRect(); zoom(e.deltaY > 0 ? 1.1 : 1 / 1.1, vb.x + (e.clientX - r.left) / r.width * vb.w, vb.y + (e.clientY - r.top) / r.height * vb.h); }, {passive: false});
-$('mvIn').onclick = () => zoom(1 / 1.2); $('mvOut').onclick = () => zoom(1.2); $('mvFit').onclick = fit;
+const AN = () => window.VillageAnatomy;
+$('mvIn').onclick = () => anat ? AN().zoom(1.2) : zoom(1 / 1.2);
+$('mvOut').onclick = () => anat ? AN().zoom(1 / 1.2) : zoom(1.2);
+$('mvFit').onclick = () => anat ? AN().fit() : fit();
 new ResizeObserver(() => { if (!view.hidden) fit(); }).observe(svg);
 
 const setOnly = on => {
@@ -234,6 +239,48 @@ const pick = id => {
   else $('mvSrc').innerHTML = `<div class="mv-empty" style="display:block">${n.planned ? 'Not written yet: it is planned for a later step.' : n.kind === 'external' ? 'Outside this project: no code to show.' : 'No files recorded for this component.'}</div>`;
 };
 
+/* the anatomy: open a part to see its functions, interfaces and structs */
+const drawAnatomy = (refit) => {
+  if (!anat || !AN()) return;
+  const who_ = ex ? who() : 'this task';
+  AN().render($('mvAnatomy'), data.anatomy, {
+    now: NOW(), fit: refit, focus: refit ? (userPicked && selected || '') : undefined,
+    newWord: ex ? (isFlow() ? 'in the flow' : `added by ${who_}`) : 'new in this task',
+    changedWord: ex ? `changed by ${who_}` : 'changed in this task',
+    nodeLabel: id => ((data.nodes || []).find(n => n.id === id) || {}).label || id,
+    empty: 'No anatomy for this map yet.',
+    onPick: pickSymbol,
+  });
+};
+const setAnat = on => {
+  anat = on && !!(AN() && AN().has(data && data.anatomy));
+  $('mvAnat').classList.toggle('on', anat); $('mvAnat').setAttribute('aria-pressed', String(anat));
+  $('mvSvg').style.display = anat ? 'none' : '';
+  $('mvAnatomy').hidden = !anat;
+  ['mvAll', 'mvTask'].forEach(id => { $(id).hidden = anat; });
+  $('mvReplay').hidden = anat || !!ex;
+  $('mvLegend').hidden = anat; $('mvHint').hidden = anat;
+  $('mvDomain').hidden = anat || !(ex && ex.domain && ex.domain.topic);
+  if (anat) drawAnatomy(true); else fit();
+};
+$('mvAnat').onclick = () => setAnat(!anat);
+const pickSymbol = async sym => {
+  const kinds = {func: 'function', method: 'method', interface: 'interface', struct: 'struct', class: 'class', type: 'type'};
+  const tag = sym.status ? `<span class="mv-badge new" style="background:${NOW()}">${sym.status === 'new' ? 'new' : 'changed'}</span>` : '';
+  $('mvName').innerHTML = `${esc(sym.name)} <span class="mv-badge">${esc(kinds[sym.kind] || sym.kind)}</span> ${tag}`;
+  $('mvWhy').textContent = `${sym.repo ? sym.repo + ' · ' : ''}${sym.file}:${sym.line}`;
+  $('mvNote').hidden = !sym.note && !sym.signature;
+  $('mvNote').innerHTML = (sym.signature ? `<p><code>${esc(sym.signature)}</code></p>` : '') + (sym.note ? `<p>${esc(sym.note)}</p>` : '');
+  $('mvFiles').hidden = false; $('mvMode').hidden = false; $('mvSrc').hidden = false; $('mvMd').hidden = true;
+  $('mvFiles').innerHTML = `<button role="tab" class="on" data-f="${esc(sym.file)}" title="${esc(sym.file)}">${esc(sym.file.split('/').pop())}</button>`;
+  selected = null; mode = 'file';
+  await showFile({repo: sym.repo, files: [sym.file], changed_by: []}, sym.file);
+  const rows = [...$('mvSrc').querySelectorAll('div[data-n]')];
+  rows.forEach(r => { const n = +r.dataset.n; r.classList.toggle('hl', n >= sym.line && n <= (sym.end || sym.line)); });
+  const first = rows.find(r => +r.dataset.n === sym.line);
+  if (first) first.scrollIntoView({block: 'center'});
+};
+
 /* draggable divider */
 const split = $('mvSplit'), dv = $('mvDiv'); let dd = false;
 dv.addEventListener('pointerdown', e => { dd = true; dv.classList.add('drag'); dv.setPointerCapture(e.pointerId); });
@@ -261,7 +308,7 @@ $('mvOverview').onclick = showOverview;
 const lightFeature = fid => { hiFeature = hiFeature === fid ? null : fid; drawDomain(); render(); };
 const drawDomain = () => {
   const d = ex && ex.domain;
-  $('mvDomain').hidden = !(d && d.topic);
+  $('mvDomain').hidden = anat || !(d && d.topic);
   if (!d || !d.topic) return;
   $('mvDomTitle').textContent = `About ${d.topic}`;
   $('mvDomWhat').textContent = d.what || '';
@@ -299,6 +346,8 @@ const load = async (first) => {
     $('mvTask').textContent = ex ? (isFlow() ? 'Flow only' : 'Their part only') : 'This task only';
     $('mvOverview').hidden = !ex; $('mvReplay').hidden = !!ex;
     drawLegend(); drawDomain(); render();
+    $('mvAnat').hidden = !(AN() && AN().has(data.anatomy));
+    if (anat) { if ($('mvAnat').hidden) setAnat(false); else drawAnatomy(false); }
     $('mvLegend').querySelector('summary').textContent = ex ? 'Colours' : 'Tasks';
     if (first) {
       fit();
@@ -311,7 +360,8 @@ const load = async (first) => {
   } catch (e) { V.toast(e.message); }
 };
 const open = (slug = '') => {
-  exSlug = typeof slug === 'string' ? slug : ''; ex = null; hiFeature = null;
+  exSlug = typeof slug === 'string' ? slug : ''; ex = null; hiFeature = null; userPicked = false;
+  if (anat) setAnat(false);
   view.hidden = false; sig = ''; selected = null; fillWhich(); load(true);
   clearInterval(timer); timer = setInterval(() => load(false), 3000);
 };
@@ -323,4 +373,6 @@ window.addEventListener('hashchange', () => { if (!view.hidden) open(exSlug); })
 const params = new URLSearchParams(location.search);
 if (params.get('view') === 'map') setTimeout(() => open(''), 300);
 if (params.get('view') === 'explain') setTimeout(() => open((params.get('slug') || '').toLowerCase().replace(/[^a-z0-9-]/g, '')), 300);
+/* ?anatomy=1 opens straight on the anatomy, once the map has loaded */
+if (params.get('anatomy') === '1') { const wait = setInterval(() => { if (data && !view.hidden) { clearInterval(wait); setAnat(true); } }, 200); setTimeout(() => clearInterval(wait), 10000); }
 })();
