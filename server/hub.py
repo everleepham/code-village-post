@@ -89,7 +89,8 @@ def explain_language(project: dict) -> str:
     return str(value).strip()[:40] if isinstance(value, str) and value.strip() else "English"
 
 
-ANATOMY_KEYS = ("id", "repo", "file", "name", "short", "kind", "line", "end", "signature", "container", "node", "note", "status")
+ANATOMY_KEYS = ("id", "repo", "file", "name", "short", "kind", "what", "line", "end", "signature", "container", "node", "note", "status")
+STEP_KEYS = ("at", "to", "kind", "text", "line", "carries")
 
 
 def _anatomy(path: str) -> dict:
@@ -97,7 +98,9 @@ def _anatomy(path: str) -> dict:
     data = _read_json(path) or {}
     symbols = [{k: s.get(k) for k in ANATOMY_KEYS} for s in data.get("symbols", []) if isinstance(s, dict)]
     edges = [{k: e.get(k) for k in ("from", "to", "kind", "label", "line")} for e in data.get("edges", []) if isinstance(e, dict)]
-    return {"symbols": symbols, "edges": edges}
+    runs = [{"id": r.get("id"), "title": r.get("title"), "steps": [{k: st.get(k) for k in STEP_KEYS} for st in r.get("steps", []) if isinstance(st, dict)]}
+            for r in data.get("runs", []) if isinstance(r, dict)]
+    return {"symbols": symbols, "edges": edges, "runs": runs}
 
 
 class Hub:

@@ -258,7 +258,7 @@ class ExplainEndpointTests(HubTestCase):
         self.assertEqual(syms["toDlq"]["status"], "new")
         self.assertNotIn("calls", syms["consume"], "the parser's working lists stay on disk")
         self.assertEqual([(e["from"].split(":")[-1], e["kind"], e["to"].split(":")[-1]) for e in body["map"]["anatomy"]["edges"]], [("consume", "calls", "toDlq")])
-        self.assertEqual(self.raw("GET", f"/api/projects/{self.pid}/map")[1]["anatomy"], {"symbols": [], "edges": []})
+        self.assertEqual(self.raw("GET", f"/api/projects/{self.pid}/map")[1]["anatomy"], {"symbols": [], "edges": [], "runs": []})
         tool("add", "src/dlq.ts:toDlq")
         self.assertEqual(len(self.raw("GET", f"/api/projects/{self.pid}/map")[1]["anatomy"]["symbols"]), 1)
 
