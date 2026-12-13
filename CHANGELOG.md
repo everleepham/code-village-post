@@ -2,6 +2,16 @@
 
 Village follows [Semantic Versioning](https://semver.org/). Before 1.0, a minor version can change how a run works.
 
+## 0.12.0 — 2026-12-13
+
+### Added
+- **Simulate** on the anatomy: press **▶ Simulate** to watch one real case run through the code, step by step. Each step lights up the part that acts, a token carrying what travels moves to the next part, a caption says what happens, and the code on the left jumps to that line. Step back, pause, step forward, play again.
+- Things outside the code (a NATS server, a stream, a subject, a table, an API) can join the anatomy, each only with the line of code that uses it.
+- `anatomy.py service`, `run` and `step` record them; every step is checked against the code (a call must be a real call, a line must be inside its function, a message names what it passes through). A part the code does not have is refused: the run ends with a stop step that says what is missing.
+
+### Fixed
+- An explanation of a folder (not of someone's commits) no longer marks every symbol as new.
+
 ## 0.11.0 — 2026-12-13
 
 ### Added

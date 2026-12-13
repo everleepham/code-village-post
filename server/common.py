@@ -13,7 +13,7 @@ import urllib.error
 import urllib.request
 from typing import Any, Optional
 
-VERSION = "0.11.0"  # keep in step with .claude-plugin/plugin.json
+VERSION = "0.12.0"  # keep in step with .claude-plugin/plugin.json
 DEFAULT_PORT = 7788
 HERE = os.path.dirname(os.path.abspath(__file__))
 PLUGIN_ROOT = os.path.dirname(HERE)
