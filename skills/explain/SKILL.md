@@ -8,6 +8,8 @@ disable-model-invocation: true
 
 Request: `$ARGUMENTS`. No arguments or `list` → run `python3 "${CLAUDE_PLUGIN_ROOT}/tools/explain.py" list` and stop.
 
+**`simulate <slug>`** (or `simulate` alone, or "add a simulation"): add the anatomy and a simulation to an explanation that exists, without redoing it. `E="${CLAUDE_PLUGIN_ROOT}/tools/explain.py"`. Slug missing → `python3 "$E" latest`. Then `python3 "$E" lock <slug> --session "${CLAUDE_SESSION_ID}"`, delegate to **village:explainer** with `MODE: explain`, `ONLY: simulate`, the slug and the explanation language, then `python3 "$E" finish <slug>`. Reply in two lines: what the simulation plays (its title and number of steps, and where it stops if the code stops early), and "Open the explanation on the dashboard, press **Anatomy**, then **▶ Simulate**" with the `dashboard_url` link for that slug (`explain: "<slug>"`). Stop there.
+
 This command **never changes code**. While it runs, the guard blocks, in this session only, every write outside `.code-village/` and every git command that changes a repo. Everything here is in plain language (`${CLAUDE_PLUGIN_ROOT}/templates/plain-language.md`) and in the explanation language (`language.explain` in `.code-village/project.json`, English if missing). If `.code-village/project.json` is missing, do not send the human to `/village:init`: run `python3 "${CLAUDE_PLUGIN_ROOT}/tools/next_steps.py" explain-setup --language "<the language the human wrote the request in, e.g. English or Tiếng Việt>"`. It sets this repo up for explaining only, read-only, and keeps the folder out of git. Say it in one line and go on.
 
 **Be short in the chat.** One line when the selection is found, nothing while the explainer works, and the result in step 4. No lists of files you wrote.

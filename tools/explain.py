@@ -9,6 +9,8 @@ Each explanation lives in .code-village/explain/<slug>/:
   explanation.md  the written explanation (by the explainer)
 
     explain.py start <slug> --request "<the human's words>" --session <id>   locks that session only (read-only mode)
+    explain.py lock <slug> --session <id>          read-only mode to add to an explanation that exists (keeps its request)
+    explain.py latest                              the newest explanation's slug
     explain.py select <slug> [--author NAME] [--since "30 days ago"] [--pr N] [--range A..B] [--path P ...]
                              [--repo NAME | --all-repos] [--flow "sync inventory"] [--add]
         one part per repo; --add adds a repo's part instead of starting over, so a selection can span repos
@@ -115,6 +117,27 @@ def start(root, slug, request, session=""):
     _write(os.path.join(_locks(root), name + ".json"), {"slug": slug, "since": time.time()})
     who = "this session" if name != "any" else "every session on this repo (for at most 30 minutes)"
     return f"explaining {slug}: read-only for {who} until 'finish'"
+
+
+def lock(root, slug, session=""):
+    """Read-only mode for this session on an explanation that already exists (to add to it)."""
+    path = folder(root, slug)
+    if not os.path.isfile(os.path.join(path, "selection.json")):
+        raise ExplainError(f"no explanation '{slug}': see explain.py list")
+    name = session if SESSION.fullmatch(session or "") else "any"
+    os.makedirs(_locks(root), exist_ok=True)
+    _write(os.path.join(_locks(root), name + ".json"), {"slug": slug, "since": time.time()})
+    return f"{slug}: read-only for {'this session' if name != 'any' else 'every session on this repo (for at most 30 minutes)'} until 'finish'"
+
+
+def latest(root):
+    """The newest explanation's slug."""
+    base = os.path.join(root, ".code-village", "explain")
+    found = [(_read(os.path.join(base, s, "selection.json"), {}).get("created", ""), os.path.getmtime(os.path.join(base, s)), s)
+             for s in (os.listdir(base) if os.path.isdir(base) else []) if os.path.isfile(os.path.join(base, s, "selection.json"))]
+    if not found:
+        raise ExplainError("No explanations yet.")
+    return max(found)[2]
 
 
 def _repo_path(root, repo):
@@ -338,6 +361,8 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dir")
     sub = ap.add_subparsers(dest="cmd", required=True)
+    s = sub.add_parser("lock"); s.add_argument("slug"); s.add_argument("--session", default="")
+    sub.add_parser("latest")
     s = sub.add_parser("start"); s.add_argument("slug"); s.add_argument("--request", required=True)
     s.add_argument("--session", default="", help="the Claude Code session id: only that session becomes read-only")
     s = sub.add_parser("select"); s.add_argument("slug")
@@ -358,7 +383,11 @@ def main(argv=None):
     a = ap.parse_args(argv)
     try:
         root = os.path.realpath(a.dir) if a.dir else find_root()
-        if a.cmd == "start":
+        if a.cmd == "lock":
+            print(lock(root, a.slug, a.session))
+        elif a.cmd == "latest":
+            print(latest(root))
+        elif a.cmd == "start":
             print(start(root, a.slug, a.request, a.session))
         elif a.cmd == "select":
             print(select(root, a.slug, a.author, a.since, a.pr, a.range, a.path, a.repo, a.flow, a.add, a.all_repos))

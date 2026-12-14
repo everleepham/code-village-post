@@ -126,6 +126,17 @@ class ExplainToolTests(unittest.TestCase):
         self.explain("finish", "alice-dlq")
         self.assertFalse(os.path.exists(lock))
 
+    def test_lock_and_latest_add_to_an_explanation_that_exists(self):
+        self.explain("start", "first", "--request", "explain src")
+        self.explain("start", "second", "--request", "explain the dlq")
+        self.assertEqual(self.explain("latest").stdout.strip(), "second")
+        self.explain("finish", "second")
+        out = self.explain("lock", "first", "--session", "3f1c2a9e-0b7d-4c55")
+        self.assertIn("read-only for this session", out.stdout)
+        with open(os.path.join(self.root, ".code-village", "explain", "first", "selection.json")) as f:
+            self.assertEqual(json.load(f)["request"], "explain src", "lock keeps the request")
+        self.assertIn("no explanation 'nope'", self.explain("lock", "nope").stderr)
+
     def test_select_by_login_finds_only_their_commits(self):
         self.explain("start", "alice-dlq", "--request", "explain what @alicen added")
         out = self.explain("select", "alice-dlq", "--author", "@alicen", "--since", "30 days ago")

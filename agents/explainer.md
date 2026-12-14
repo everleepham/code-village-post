@@ -88,6 +88,9 @@ Read the selected commits (`git show <sha>`, `git diff <base> <head>`), the file
    - **New words**, then **Sources** with `path:line` and commit shas.
 6. `python3 "$E" validate <slug>` must print OK. Reply with only `REPORT: .code-village/explain/<slug>/explanation.md` and one line.
 
+### `ONLY: simulate`
+The explanation exists; add what it is missing, and touch nothing else. Read `selection.json`, `map.json` and `explanation.md`. If `anatomy.json` has no symbols, draw the anatomy (step 3, its first four bullets). Then write the services and the simulation as in step 3, validate the anatomy, and reply with only `SIMULATION: <run title> · <n> steps` and, if the run stops before the case would end, `STOPS: <what the code does not have>`.
+
 ### A flow (`selection.json` has `"kind": "flow"`)
 The human wants one flow from start to end, often across repos, and **only** that flow.
 - **Trace it.** Start at its entry point (a route, a UI action, a scheduled job, a consumer) in the repo the request names, or the most likely one. Follow the calls. When it leaves a repo (an HTTP or gRPC client, a published message, a shared table, a file or queue), find the receiving side in the other repos of `project.json` by route path, subject or topic, table name or message type, and keep going until the flow ends. A hop into something that is not a listed repo (a broker, a database, a vendor, a repo nobody listed) is an `external`, `queue` or `db` node with `--existing` and no `--repo`; if it looks like an unlisted repo of the team, say so under **Worth checking** (`/village:init` can add it).
