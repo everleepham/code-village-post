@@ -58,12 +58,13 @@ The code map shows the big parts. **Anatomy** opens them up: press it above the 
 
 ![Simulate: the run stops at the stream, because nothing in the code reads it](simulate.png)
 
-When the anatomy has a simulation, press **▶ Simulate** to watch one real case run through the code, step by step: for example, from the moment the app connects to NATS, to the stream being created, to an order being published.
+Press **Anatomy**, then **▶ Simulate** to watch one real case run through the code, step by step: for example, from the moment the app connects to NATS, to the stream being created, to an order being published.
 
 - Each step lights up the part that acts. A token carrying what travels (`Order A-1001`, `orders.created`) moves along the arrow to the next part.
 - A caption says what happens in plain words, and the code on the left jumps to that line.
 - **⏮ ⏸ ⏭** step back, pause and step forward; **↻** plays it again; **✕** closes it. With reduced motion turned on, the token jumps instead of moving.
 - Things **outside the code** (a NATS server, a stream, a subject, a table) sit on their own dashed card. Each one comes with the line of code that uses it.
+- **No button?** The explanation was made before simulations existed (0.12.0), and the bar says *No simulation yet* with the command to type: `/village:explain simulate <slug>`. It adds the anatomy and a simulation to that explanation without redoing it. `/village:explain simulate` alone works on the newest explanation.
 - **Nothing is invented.** A simulation only uses parts that exist in the code: every call is a real call, and every service has its line. If the case would go on but the code does not (a message is published but nothing consumes it), the run ends with a red **the code stops here** that says what is missing, and nothing is added for it.
 
 Every symbol and line comes from the code itself. A small parser reads Python exactly, and Go and TypeScript or JavaScript carefully. The agents only choose which symbols matter and check the links, so nothing on the anatomy is made up. In Write code + explain, the explainer draws the anatomy of what the task changed at handover; `/village:explain` always draws one.

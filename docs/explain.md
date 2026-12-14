@@ -17,6 +17,7 @@ It works in any repo: if Village is not set up yet, it sets the repo up for expl
 | `/village:explain src/payments` | a folder or file, as the code is today |
 | `/village:explain how retries work` | an idea: Village finds the code for it |
 | `/village:explain the sync inventory flow` | one flow from start to end, across repos |
+| `/village:explain simulate [slug]` | adds the anatomy and a simulation to an explanation made before they existed |
 | `/village:explain list` | the explanations made before |
 
 **Finding a person.** A GitHub login is matched through the author's name, or the `<id>+<login>@users.noreply.github.com` email GitHub uses. If that finds nothing, Village looks the login up with `gh api users/<login>` to get the name. Names and emails work too. If nobody matches, it says so and asks; it does not guess.

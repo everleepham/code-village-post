@@ -51,10 +51,11 @@ Not available in Explain only.
 
 ```text
 /village:explain <what>
+/village:explain simulate [slug]
 /village:explain list
 ```
 
-Explains a part of the code without changing it: someone's recent work (`the part @alice just added`), a pull request (`PR #123`), a range (`v1.2..HEAD`), a folder (`src/payments`), an idea (`how retries work`) or a flow (`the checkout flow`). Works without `/village:init`. See [Explain only](explain.md).
+Explains a part of the code without changing it: someone's recent work (`the part @alice just added`), a pull request (`PR #123`), a range (`v1.2..HEAD`), a folder (`src/payments`), an idea (`how retries work`) or a flow (`the checkout flow`). Works without `/village:init`. `simulate [slug]` adds the anatomy and a [simulation](dashboard.md#simulate) to an explanation made before they existed (the newest one without a slug). See [Explain only](explain.md).
 
 ## `/village:ask`
 
