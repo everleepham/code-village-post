@@ -320,6 +320,11 @@ class DashboardE2E(unittest.TestCase):
         page.wait_for_selector("#mvNote >> text=messages that fail 5 times wait here")
         page.click('.mv-node[data-id="consumer"]')
         page.wait_for_selector("#mvSrc .add >> text=if (tries >= 5) toDlq();")
+        # an explanation made before the anatomy existed says how to get one
+        page.click("#mvAnat")
+        page.wait_for_selector(".an-empty")
+        self.assertIn("/village:explain simulate alice-dlq", page.locator(".an-empty").inner_text())
+        self.assertIn("/village:explain simulate alice-dlq", page.locator(".an-norun").inner_text())
         self.assertEqual(errors, [])
 
     def test_a_flow_across_repos_has_one_lane_per_repo_and_numbered_steps(self):

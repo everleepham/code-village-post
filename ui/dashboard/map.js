@@ -249,14 +249,16 @@ const drawAnatomy = (refit) => {
     newWord: ex ? (isFlow() ? 'in the flow' : `added by ${who_}`) : 'new in this task',
     changedWord: ex ? `changed by ${who_}` : 'changed in this task',
     nodeLabel: id => ((data.nodes || []).find(n => n.id === id) || {}).label || id,
-    empty: 'No anatomy for this map yet.',
+    empty: ex ? `No anatomy for this explanation yet. Type in Claude Code: /village:explain simulate ${exSlug}` : 'No anatomy for this map yet.',
+    addCommand: ex ? `/village:explain simulate ${exSlug}` : '',
     onPick: sym => pickSymbol(sym),
     // the simulation: the code on the left follows each step to its line
     onStep: (st, at) => pickSymbol(at, st.line || at.line),
   });
 };
 const setAnat = on => {
-  anat = on && !!(AN() && AN().has(data && data.anatomy));
+  // an explanation always offers the anatomy: without one, it says how to get it
+  anat = on && !!(AN() && (AN().has(data && data.anatomy) || ex));
   $('mvAnat').classList.toggle('on', anat); $('mvAnat').setAttribute('aria-pressed', String(anat));
   $('mvSvg').style.display = anat ? 'none' : '';
   $('mvAnatomy').hidden = !anat;
@@ -353,7 +355,7 @@ const load = async (first) => {
     $('mvTask').textContent = ex ? (isFlow() ? 'Flow only' : 'Their part only') : 'This task only';
     $('mvOverview').hidden = !ex; $('mvReplay').hidden = !!ex;
     drawLegend(); drawDomain(); render();
-    $('mvAnat').hidden = !(AN() && AN().has(data.anatomy));
+    $('mvAnat').hidden = !(AN() && (AN().has(data.anatomy) || ex));
     if (anat) { if ($('mvAnat').hidden) setAnat(false); else drawAnatomy(false); }
     $('mvLegend').querySelector('summary').textContent = ex ? 'Colours' : 'Tasks';
     if (first) {

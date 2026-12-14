@@ -113,7 +113,9 @@ function draw() {
   host.innerHTML = `<div class="an-bar">`
     + (nodes.length > 1 ? `<label class="sr" for="anFocus">Show</label><select id="anFocus" class="mv-which"><option value="">All parts</option>${nodes.map(n => `<option value="${esc(n)}"${state.focus === n ? ' selected' : ''}>${esc(label(n))}</option>`).join('')}</select>` : '')
     + `<span class="an-count">${symbols.length} symbols · ${edges.length} links</span>`
-    + (runs.length ? `<span class="an-runs">${runs.length > 1 ? `<label class="sr" for="anRun">Case</label><select id="anRun" class="mv-which">${runs.map(r => `<option value="${esc(r.id)}"${run && r.id === run.id ? ' selected' : ''}>${esc(r.title)}</option>`).join('')}</select>` : ''}<button class="chip an-play" id="anSim" title="${esc(run.title)}">▶ Simulate</button></span>` : '')
+    + (runs.length ? `<span class="an-runs">${runs.length > 1 ? `<label class="sr" for="anRun">Case</label><select id="anRun" class="mv-which">${runs.map(r => `<option value="${esc(r.id)}"${run && r.id === run.id ? ' selected' : ''}>${esc(r.title)}</option>`).join('')}</select>` : ''}<button class="chip an-play" id="anSim" title="${esc(run.title)}">▶ Simulate</button></span>`
+      // no simulation yet: say how to get one, instead of hiding the button without a word
+      : `<span class="an-runs an-norun">No simulation yet${opts.addCommand ? ` · type in Claude Code <code>${esc(opts.addCommand)}</code>` : ''}</span>`)
     + `</div><div class="an-sim" id="anSimBox" hidden aria-live="polite"></div>`
     + `<div class="an-scroll" id="anScroll"><div class="an-canvas" id="anCanvas" style="width:${L.width}px;height:${L.height}px;transform:scale(${state.zoom})">`
     + `<svg class="an-svg" width="${L.width}" height="${L.height}" aria-hidden="true"><defs>`
