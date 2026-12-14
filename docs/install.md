@@ -37,7 +37,7 @@ Then open Claude Code in your repo and continue with the [Quick start](quick-sta
 /plugin marketplace update code-village-post
 ```
 
-Then open `/plugin`, choose **village** and update it. If no update is offered, uninstall it and run `/plugin install village@code-village-post` again. Restart Claude Code so every part of the plugin runs the new version.
+Then open `/plugin`, choose **village** and update it. If no update is offered, uninstall it and run `/plugin install village@code-village-post` again. **Restart Claude Code, and every other Claude Code session you have open**: a session opened before the update still points to the old version, and its safety guard cannot run there.
 
 The dashboard runs in a small background program, the **hub**, which lives for up to 8 idle hours. After an update, the first Village command replaces the old hub with the new one, unless a letter is waiting for you on the dashboard: then it switches once you answer it.
 

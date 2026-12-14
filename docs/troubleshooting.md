@@ -54,6 +54,15 @@ Read the reason; the [safety rules](safety.md) explain each one:
 - *"/village:explain only explains…"*: this session is in the middle of an explanation. Let it finish; other sessions are not affected, and a forgotten lock lapses after 2 hours.
 - During a task, your main session may only write records: ask for changes through the letter instead.
 
+## "PreToolUse:Bash hook failed"
+
+Village's safety guard runs before every command. That message means it could not start, usually for one of two reasons:
+
+- **Village was updated while this Claude Code session was open.** The session still points to the old version, which is gone. Restart Claude Code, and every other open session too.
+- **Python 3 is missing or broken**, for example the `python3` stub on macOS before the Xcode Command Line Tools are installed. Run `python3 --version` in a terminal; [install Python](install.md#what-you-need) if it fails, then restart Claude Code.
+
+Since 0.12.1 the guard says which one it is instead of failing, and never blocks a command because it could not start.
+
 ## Claude asks me before every command
 
 The guard could not run its checks, usually because `python3` is older than 3.10 or missing. Install Python 3.10+ ([how](install.md#what-you-need)) and restart Claude Code. The message says the exact reason.
