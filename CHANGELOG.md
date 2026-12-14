@@ -2,6 +2,14 @@
 
 Village follows [Semantic Versioning](https://semver.org/). Before 1.0, a minor version can change how a run works.
 
+## 0.12.2 — 2026-12-14
+
+### Added
+- `/village:explain simulate [slug]` adds the anatomy and a simulation to an explanation made before they existed, without redoing it (the newest explanation when no slug is given).
+
+### Fixed
+- The **Simulate** button was simply missing on explanations without a simulation, with no word why. The **Anatomy** button now always shows in the explain view, and when something is missing it says so with the command to type.
+
 ## 0.12.1 — 2026-12-14
 
 ### Fixed
