@@ -2,6 +2,12 @@
 
 Village follows [Semantic Versioning](https://semver.org/). Before 1.0, a minor version can change how a run works.
 
+## 0.12.1 — 2026-12-14
+
+### Fixed
+- **"PreToolUse:Bash hook failed".** A Claude Code session opened before a plugin update still pointed to the old version; once it was gone, starting the guard failed on every command, and on machines with a `python` command it exited with code 2, which made Claude Code block the command. Now the hook says "restart Claude Code" instead. Without Python it says Python 3.10+ is needed. It never exits with an error.
+- The guard reads the hook event as UTF-8 whatever the terminal's encoding, and nothing it meets can make it exit with an error.
+
 ## 0.12.0 — 2026-12-13
 
 ### Added
