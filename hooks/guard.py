@@ -44,11 +44,21 @@ def _ask_everything(event, why):
     }}
 
 
+def _read_event():
+    """The hook event, whatever the terminal's encoding: bytes decoded as UTF-8."""
+    stream = getattr(sys.stdin, "buffer", sys.stdin)
+    raw = stream.read()
+    if isinstance(raw, bytes):
+        raw = raw.decode("utf-8", "replace")
+    return json.loads(raw)
+
+
 def main():
-    raw = sys.stdin.read()
     try:
-        event = json.loads(raw)
-    except ValueError:
+        event = _read_event()
+    except (ValueError, OSError):
+        return 0
+    if not isinstance(event, dict):
         return 0
     if sys.version_info[:len(MIN_PY)] < MIN_PY:
         result = _ask_everything(event, "Python %d.%d found, %s+ needed" % (sys.version_info[0], sys.version_info[1],
@@ -72,4 +82,13 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    # Exit 2 would make Claude Code block the command, and any other code shows "hook failed":
+    # whatever happens, answer with JSON (or nothing) and exit 0.
+    try:
+        main()
+    except BaseException as exc:  # noqa: B902 - even KeyboardInterrupt or a broken pipe
+        try:
+            print("village guard error: %r" % (exc,), file=sys.stderr)
+        except Exception:
+            pass
+    sys.exit(0)

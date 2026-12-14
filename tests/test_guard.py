@@ -345,3 +345,39 @@ class ExplainModeTests(Base):
         with open(lock, "w") as f:
             json.dump({"slug": "alice-dlq", "since": time.time() - 31 * 60}, f)
         self.assertIsNone(self.write_code(self.OTHER))
+
+class HookCommandTests(unittest.TestCase):
+    """The PreToolUse command in hooks.json never exits with an error: exit 2 would block the command,
+    any other code shows "hook failed". When the guard cannot run, it says why instead."""
+
+    def setUp(self):
+        with open(os.path.join(ROOT, "hooks", "hooks.json")) as f:
+            self.command = json.load(f)["hooks"]["PreToolUse"][0]["hooks"][0]["command"]
+        self.event = json.dumps({"tool_name": "Bash", "tool_input": {"command": "git status"}, "cwd": tempfile.gettempdir()})
+
+    def run_hook(self, plugin_root, path=None):
+        env = {**os.environ, "CLAUDE_PLUGIN_ROOT": plugin_root}
+        if path is not None:
+            env["PATH"] = path
+        return subprocess.run(["/bin/sh", "-c", self.command], input=self.event, capture_output=True, text=True, env=env)
+
+    def test_a_session_opened_before_an_update_is_told_to_restart(self):
+        out = self.run_hook("/nonexistent/village/0.1.0")
+        self.assertEqual(out.returncode, 0)
+        self.assertIn("Restart Claude Code", json.loads(out.stdout)["systemMessage"])
+
+    def test_no_python_says_so_without_failing(self):
+        empty = tempfile.mkdtemp(prefix="cvp-nopy-")
+        self.addCleanup(shutil.rmtree, empty, True)
+        out = self.run_hook(ROOT, path=empty)
+        self.assertEqual(out.returncode, 0)
+        self.assertIn("needs Python 3.10+", json.loads(out.stdout)["systemMessage"])
+
+    def test_the_guard_runs_normally(self):
+        out = self.run_hook(ROOT)
+        self.assertEqual((out.returncode, out.stdout), (0, ""), "outside Village the guard has no opinion")
+
+    def test_the_guard_never_exits_with_an_error(self):
+        for raw in (b"\xff\xfe not json", b"[1, 2]", b""):
+            out = subprocess.run([sys.executable, os.path.join(ROOT, "hooks", "guard.py")], input=raw, capture_output=True)
+            self.assertEqual(out.returncode, 0, raw)

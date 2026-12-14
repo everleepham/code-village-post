@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/guard.py\" 2>/dev/null || python \"${CLAUDE_PLUGIN_ROOT}/hooks/guard.py\"",
+            "command": "G=\"${CLAUDE_PLUGIN_ROOT}/hooks/guard.py\"; if [ ! -f \"$G\" ]; then printf '%s\\n' '{\"systemMessage\": \"Village was updated or removed while this Claude Code session was open, so its safety guard cannot run here. Restart Claude Code.\"}'; exit 0; fi; python3 \"$G\" 2>/dev/null || python \"$G\" 2>/dev/null || printf '%s\\n' '{\"systemMessage\": \"The Village safety guard could not run: it needs Python 3.10+ as python3. Install it, then restart Claude Code.\"}'",
             "timeout": 15
           }
         ]
