@@ -1,5 +1,5 @@
 /* Village dashboard: your projects and their explanations; map.css styles the map, anatomy and simulation. */
-:root{--mono:'JetBrains Mono','SF Mono','Cascadia Mono',Consolas,'Noto Sans Mono','Liberation Mono','Courier New',ui-monospace,monospace;color-scheme:light dark;--bg:light-dark(#f6ecdc,#1d2236);--paper:light-dark(#fffaf1,#2a3150);--soft:light-dark(#f3e6d0,#343c5e);--ink:light-dark(#2f3b5c,#f3ecdf);--mute:light-dark(#6b6f86,#c4c3d4);--red:#e8604f;--blue:#5b8bd9;--mustard:#f2c14e}
+:root{--mono:'JetBrains Mono','SF Mono','Cascadia Mono',Consolas,'Noto Sans Mono','Liberation Mono','Courier New',ui-monospace,monospace;color-scheme:light dark;--bg:light-dark(#eaeef3,#1d2236);--paper:light-dark(#fbfcfd,#2a3150);--soft:light-dark(#e6ebf1,#343c5e);--ink:light-dark(#2f3b5c,#eef2f7);--mute:light-dark(#6b6f86,#c4c3d4);--red:#d6336c;--blue:#5b8bd9;--mustard:#f2c14e}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -9,11 +9,11 @@ a{color:inherit}
 :focus-visible{outline:3px solid var(--red);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 code,kbd,samp{font-family:var(--mono)}
-pre{margin:0 0 12px;background:#2f3b5c;color:#f3ecdf;border-radius:8px;padding:8px 10px;font:12px/1.5 var(--mono);overflow-x:auto}
+pre{margin:0 0 12px;background:#2f3b5c;color:#eef2f7;border-radius:8px;padding:8px 10px;font:12px/1.5 var(--mono);overflow-x:auto}
 .top{display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:12px 22px;border-bottom:2px dashed color-mix(in srgb,var(--ink) 30%,transparent)}
 .logo{font:800 24px/1 'Baloo 2',sans-serif;margin:0;display:flex;align-items:center;gap:8px}.logo b{color:var(--red)}
 .slogan{margin:0;color:var(--mute);font-weight:700}
-.env{width:30px;height:21px;background:#fff;border:2px solid var(--ink);border-radius:3px;position:relative;overflow:hidden}.env::after{content:'';position:absolute;left:3px;top:-11px;width:20px;height:20px;border:2px solid var(--ink);transform:rotate(45deg);background:#ffe1dc}
+.env{width:30px;height:21px;background:#fff;border:2px solid var(--ink);border-radius:3px;position:relative;overflow:hidden}.env::after{content:'';position:absolute;left:3px;top:-11px;width:20px;height:20px;border:2px solid var(--ink);transform:rotate(45deg);background:#fbdbe7}
 .chip{border:2px solid var(--ink);background:var(--paper);border-radius:999px;padding:4px 14px;font-weight:700;font-size:15px;min-height:40px;display:inline-flex;align-items:center;gap:8px;box-shadow:0 3px 0 color-mix(in srgb,var(--ink) 25%,transparent)}
 .chip.on{background:var(--red);color:#fff}
 .sp{flex:1}

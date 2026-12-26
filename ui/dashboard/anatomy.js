@@ -84,7 +84,7 @@ function draw() {
   const runs = anatomy.runs || [], run = runs.find(r => r.id === state.runId) || runs[0];
   const L = layout(symbols, edges, run ? run.steps : []);
   state.size = {w: L.width, h: L.height}; state.L = L; state.symbols = symbols;
-  const now = opts.now || '#e8604f', multiRepo = new Set(all.map(s => s.repo).filter(Boolean)).size > 1;
+  const now = opts.now || '#d6336c', multiRepo = new Set(all.map(s => s.repo).filter(Boolean)).size > 1;
   const nodes = [...new Set(all.map(s => s.node).filter(Boolean))];
   const label = opts.nodeLabel || (n => n);
   const lines = edges.map((e, i) => {
@@ -120,7 +120,7 @@ function draw() {
     + `<div class="an-scroll" id="anScroll"><div class="an-canvas" id="anCanvas" style="width:${L.width}px;height:${L.height}px;transform:scale(${state.zoom})">`
     + `<svg class="an-svg" width="${L.width}" height="${L.height}" aria-hidden="true"><defs>`
     + `<marker id="anFill" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker>`
-    + `<marker id="anHollow" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M1 1L11 6L1 11z" fill="var(--paper,#fffaf1)" stroke="context-stroke" stroke-width="1.4"/></marker>`
+    + `<marker id="anHollow" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M1 1L11 6L1 11z" fill="var(--paper,#fbfcfd)" stroke="context-stroke" stroke-width="1.4"/></marker>`
     + `<marker id="anOpen" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="context-stroke" stroke-width="1.6"/></marker>`
     + `</defs>${lines}<g id="anSimLayer"></g></svg>${cards}</div></div>`
     + `<details class="an-legend" open><summary>Anatomy</summary><div>`
@@ -201,7 +201,7 @@ function step(delta) {
     r.classList.toggle('sim-stop', st.kind === 'stop' && id === st.at); r.classList.toggle('sim-done', done.has(id));
   });
   // the caption, with the controls
-  const box = state.host.querySelector('#anSimBox'), now = state.opts.now || '#e8604f';
+  const box = state.host.querySelector('#anSimBox'), now = state.opts.now || '#d6336c';
   box.hidden = false; box.classList.toggle('stop', st.kind === 'stop');
   box.innerHTML = `<div class="an-sim-top"><b>${esc(sim.run.title)}</b><span>Step ${sim.i + 1} of ${sim.run.steps.length}</span>`
     + `<span class="an-sim-ctl"><button id="anPrev" aria-label="Previous step" ${sim.i ? '' : 'disabled'}>⏮</button>`

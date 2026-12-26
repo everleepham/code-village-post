@@ -48,7 +48,7 @@ document.body.insertAdjacentHTML('beforeend', `
 let data = null, sig = '', selected = null, onlyTask = false, mode = 'diff', curFile = null, timer = null, stageLimit = 99, growFrom = -1;
 let exSlug = '', ex = null, hiFeature = null;  /* explain view */
 let anat = false, userPicked = false;  /* the anatomy view; it opens on the part the human clicked, if any */
-const NOW = () => ex ? '#2a9d8f' : '#e8604f';
+const NOW = () => ex ? '#2a9d8f' : '#d6336c';
 const sel = () => (ex && ex.selection) || {};
 const isFlow = () => sel().kind === 'flow';
 const who = () => isFlow() ? `the ${sel().flow || sel().who} flow` : (sel().who || 'this selection');
@@ -65,7 +65,7 @@ const view = $('mapView'), svg = $('mvSvg');
 
 const taskList = () => [{id: null, name: 'Existing code'}, ...(data.tasks || []).map(t => ({id: t.id, name: ex ? (isFlow() ? `in ${who()}` : `added by ${who()}`) : t.id + (t.id === data.current_task ? ' (now)' : '')}))];
 const colourOf = tid => {
-  if (!tid) return {fill: '#fffaf1', ink: '#2f3b5c'};
+  if (!tid) return {fill: '#fbfcfd', ink: '#2f3b5c'};
   if (tid === data.current_task) return {fill: NOW(), ink: '#ffffff'};
   const earlier = (data.tasks || []).filter(t => t.id !== data.current_task).map(t => t.id);
   return {fill: PALETTE[Math.max(0, earlier.indexOf(tid)) % PALETTE.length], ink: '#2f3b5c'};
@@ -85,7 +85,7 @@ const positioned = () => {
 
 const shape = (n, c) => {
   const k = KIND[n.kind] || 'mod', [w, h] = SIZE[k], x = -w / 2, y = -h / 2;
-  const fill = n.planned ? 'transparent' : (k === 'ext' && !n.added_by ? '#f3e6d0' : c.fill);
+  const fill = n.planned ? 'transparent' : (k === 'ext' && !n.added_by ? '#e6ebf1' : c.fill);
   const chg = changedNow(n) && stageLimit >= stageOf(data.current_task);  /* hidden while a replay shows earlier tasks */
   const stroke = chg ? NOW() : n.planned ? 'currentColor' : '#2f3b5c', sw = chg ? 4 : 2, dash = n.planned || k === 'ext' ? ' stroke-dasharray="6 5"' : '';
   if (k === 'api') return `<rect class="shape" x="${x}" y="${y}" width="${w}" height="${h}" rx="${h / 2}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"${dash} filter="url(#mvSh)"/>`;
@@ -137,7 +137,7 @@ const render = () => {
 
 const drawLegend = () => {
   $('mvRows').innerHTML = taskList().map(t => `<div class="mv-lg"><span class="mv-sw" style="background:${colourOf(t.id).fill}"></span>${esc(t.name)}</div>`).join('') +
-    (isFlow() ? '' : `<div class="mv-lg"><span class="mv-sw" style="background:#fffaf1;border-color:${NOW()};border-width:2.5px"></span>changed by ${ex ? esc(who()) : 'this task'}</div>`) +
+    (isFlow() ? '' : `<div class="mv-lg"><span class="mv-sw" style="background:#fbfcfd;border-color:${NOW()};border-width:2.5px"></span>changed by ${ex ? esc(who()) : 'this task'}</div>`) +
     '<div class="mv-lg"><span class="mv-sw" style="border-style:dashed;border-color:currentColor;background:transparent"></span>planned / external</div>';
 };
 try { if (localStorage.getItem('village-legend') === 'closed') $('mvLegend').open = false; } catch (e) {}
