@@ -1,6 +1,6 @@
 {
   "name": "code-village-post",
-  "description": "Village: a gated, step-by-step agent team for Claude Code.",
+  "description": "Village: it takes a village to understand a codebase.",
   "owner": {
     "name": "everleepham",
     "url": "https://github.com/everleepham"
@@ -9,7 +9,7 @@
     {
       "name": "village",
       "source": "./",
-      "description": "Plan, code, test and review one step at a time, with a human approval gate after every step."
+      "description": "Explain any part of a codebase in plain words, with a map, an anatomy and a simulation. Read only."
     }
   ]
 }

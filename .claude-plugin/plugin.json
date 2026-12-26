@@ -1,8 +1,8 @@
 {
   "name": "village",
   "displayName": "Village",
-  "version": "0.12.2",
-  "description": "A post office of agents (context, planner, coder, tester, reviewer, evaluator, explainer) that works one small step at a time and stops at a human approval gate after every step.",
+  "version": "0.13.0",
+  "description": "Explains code to beginners and junior developers: a teammate's work, a pull request, a folder or a whole flow across repos, with a map, an anatomy of the functions and a step-by-step simulation. Read only: it never changes code.",
   "author": {
     "name": "everleepham",
     "url": "https://github.com/everleepham"
@@ -10,5 +10,11 @@
   "homepage": "https://github.com/everleepham/code-village-post",
   "repository": "https://github.com/everleepham/code-village-post",
   "license": "MIT",
-  "keywords": ["agents", "workflow", "code-review", "human-in-the-loop", "testing"]
+  "keywords": [
+    "explain",
+    "code-understanding",
+    "onboarding",
+    "diagram",
+    "learning"
+  ]
 }

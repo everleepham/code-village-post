@@ -13,7 +13,7 @@ import urllib.error
 import urllib.request
 from typing import Any, Optional
 
-VERSION = "0.12.2"  # keep in step with .claude-plugin/plugin.json
+VERSION = "0.13.0"  # keep in step with .claude-plugin/plugin.json
 DEFAULT_PORT = 7788
 HERE = os.path.dirname(os.path.abspath(__file__))
 PLUGIN_ROOT = os.path.dirname(HERE)
@@ -99,7 +99,7 @@ def _version_tuple(text: Any) -> tuple:
         return (0,)
 
 
-# (version, why) when an older hub keeps running: "busy" (a gate is open) or "old" (it predates /api/shutdown).
+# (version, why) when an older hub keeps running: "busy" (a 0.12 or earlier hub with a letter open) or "old" (it predates /api/shutdown).
 STALE_HUB: Optional[tuple] = None
 
 
@@ -107,7 +107,7 @@ def _replace_older_hub(info: dict) -> bool:
     """Ask an older hub to stop so this version's can start. False when it has to keep running."""
     global STALE_HUB
     if info.get("busy"):
-        STALE_HUB = (str(info.get("version")), "busy")  # a gate is open: replace it once the run moves on
+        STALE_HUB = (str(info.get("version")), "busy")  # an older hub with a letter open: replace it once answered
         return False
     try:
         call("POST", "/api/shutdown", {}, timeout=3)
@@ -126,7 +126,8 @@ def ensure_hub(wait_seconds: float = 6.0) -> bool:
     """Start the hub in the background if it is not running. Returns True when it answers.
 
     After a plugin update the hub of the old version may still be running (it lives for
-    hours); it is replaced by this version's hub unless it is busy with an open gate.
+    hours); it is replaced by this version's hub, unless it is a 0.12 or earlier hub waiting
+    on a letter (this version's hub is never busy).
     """
     global STALE_HUB
     info = hub_info()

@@ -1,6 +1,27 @@
 # Changelog
 
-Village follows [Semantic Versioning](https://semver.org/). Before 1.0, a minor version can change how a run works.
+Village follows [Semantic Versioning](https://semver.org/). Before 1.0, a minor version can change what Village does.
+
+## 0.13.0 — 2026-12-27
+
+Village now does one thing: it helps you understand code. *It takes a village to understand a codebase.*
+
+### Removed
+- **Writing code.** `/village:start`, `/village:mode`, `/village:status`, `/village:stop` and `/village:lessons` are gone, with the context, planner, coder, tester, reviewer and evaluator agents, the letters and their gates, light mode, lessons and the quality checks. The last version that writes code is tagged `v0.12.2`.
+- The MCP server (`.mcp.json`). The dashboard link now comes from `tools/dashboard.py`.
+- The snow globes and the paper post office, and the 3D library they needed.
+- The guard's write-repo, scope and git rules for code-writing tasks. It keeps one rule: a session that is explaining changes nothing.
+
+### Changed
+- **The dashboard opens on your explanations**: one card per project, its explanations newest first. Click one to open its map, then **Anatomy** and **▶ Simulate**; **← All explanations** goes back.
+- `/village:init` asks only for the other repos a flow may go through (all read-only) and the explanation language.
+- `/village:ask` answers from the code and your explanations, citing `repo/path:line`.
+- Every new session's reminder and the Next card only point to `/village:explain`, `/village:ask` and `/village:dashboard`.
+- The documentation and the website were rewritten for explaining only.
+
+### Upgrading
+- Projects set up by earlier versions keep working: unknown keys in `project.json` are ignored, and the records of old tasks are left alone.
+- The hub of an earlier version is replaced on the first Village command, unless it still has a letter waiting.
 
 ## 0.12.2 — 2026-12-14
 
