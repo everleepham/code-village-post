@@ -1,18 +1,13 @@
 #!/usr/bin/env python3
-"""What to type next: the short card every Village command ends with, and the way of working.
+"""Setting Village up in a repo, and the short "what to type next" card.
 
-Village has three ways of working, stored as `style` in .code-village/project.json:
-  learn    Write code + explain: questions, a plan, small steps you approve one by one, a handover.
-  fast     Write code fast: you approve the plan and the merge; the steps run without stopping.
-  explain  Explain only: no code changes; /village:explain and /village:ask.
-
-    next_steps.py show [--dir ROOT]                 the card: where you are and the exact next command
+    next_steps.py show [--dir ROOT]                 the card: the version, the repos, what to type next
     next_steps.py hook                              SessionStart hook: one line for the human (silent outside Village)
-    next_steps.py set-style <learn|fast|explain> [--write REPO ...]
-                                                    switch the way of working (--write: repos Village may change)
-    next_steps.py explain-setup [--language L]      set up explain only in this git repo, without questions
+    next_steps.py setup [--language L]              set Village up in this git repo, without questions
+    next_steps.py add-repo NAME PATH                another repo to read (for flows and people's work across repos)
+    next_steps.py language L                        the language explanations are written in
 
-Standard library only. Exit 2 with a message on bad input.
+Village only reads code: every repo is read-only. Standard library only. Exit 2 with a message on bad input.
 """
 
 from __future__ import annotations
@@ -20,36 +15,13 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
-
-STYLES = {
-    "learn": "Write code + explain",
-    "fast": "Write code fast",
-    "explain": "Explain only",
-}
 
 
 class NextError(Exception):
     pass
-
-
-def plugin_version():
-    """The installed plugin's version, from .claude-plugin/plugin.json next to this tool."""
-    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    return str(_read(os.path.join(here, ".claude-plugin", "plugin.json"), {}).get("version") or "?")
-
-
-def find_root(start=None):
-    """The nearest folder holding .code-village/, or None."""
-    current = os.path.realpath(start or os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd())
-    while True:
-        if os.path.isfile(os.path.join(current, ".code-village", "project.json")):
-            return current
-        parent = os.path.dirname(current)
-        if parent == current:
-            return None
-        current = parent
 
 
 def _read(path, default):
@@ -69,76 +41,44 @@ def _write(path, data):
     os.replace(tmp, path)
 
 
-def style_of(project):
-    style = project.get("style")
-    if style in STYLES:
-        return style
-    repos = [r for r in project.get("repos", []) if isinstance(r, dict)]
-    # set up before styles existed: a project nobody may change is for explaining
-    return "learn" if any(r.get("access") == "write" for r in repos) else "explain"
+def plugin_version():
+    """The installed plugin's version, from .claude-plugin/plugin.json next to this tool."""
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    return str(_read(os.path.join(here, ".claude-plugin", "plugin.json"), {}).get("version") or "?")
 
 
-def _branch_exists(path, branch):
-    try:
-        out = subprocess.run(["git", "-C", path, "rev-parse", "--verify", "--quiet", f"refs/heads/{branch}"],
-                             capture_output=True, timeout=10)
-        return out.returncode == 0
-    except (OSError, subprocess.SubprocessError):
-        return True  # cannot tell: do not send the human on a chase
+def find_root(start=None):
+    """The nearest folder holding .code-village/project.json, or None."""
+    current = os.path.realpath(start or os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd())
+    while True:
+        if os.path.isfile(os.path.join(current, ".code-village", "project.json")):
+            return current
+        parent = os.path.dirname(current)
+        if parent == current:
+            return None
+        current = parent
+
+
+def _explanations(root):
+    base = os.path.join(root, ".code-village", "explain")
+    return [s for s in sorted(os.listdir(base)) if os.path.isfile(os.path.join(base, s, "selection.json"))] if os.path.isdir(base) else []
 
 
 def card(root):
-    """The short card: way of working, where things stand, the exact next command."""
+    """The short card: the version, the repos, the exact next command."""
     if not root:
         return (f"Village {plugin_version()} is installed but not set up in this repo.\n"
-                "Next: /village:init   (about a minute; it asks how you want to work)")
+                "Next: /village:explain <what>   (it sets itself up the first time)")
     project = _read(os.path.join(root, ".code-village", "project.json"), {})
-    state = _read(os.path.join(root, ".code-village", "state.json"), {})
-    style = style_of(project)
-    repos = [r for r in project.get("repos", []) if isinstance(r, dict)]
-    names = [r.get("name") or r.get("path") for r in repos]
-    lines = [f"Village {plugin_version()} · {STYLES[style]} · {', '.join(names) or os.path.basename(root)}"]
-
-    if style == "explain":
-        lines += ["Next, ask about any part of the code:",
-                  "  /village:explain the part @<github login> just added",
-                  "  /village:explain the <name> flow        (follows it across your repos)",
-                  "  /village:explain <folder or file>",
-                  "Then: /village:ask <question> to dig deeper · /village:dashboard for the map"]
-    elif state.get("active"):
-        gate, step = state.get("gate") or {}, state.get("step") or {}
-        where = state.get("phase", "")
-        if step.get("total"):
-            where = f"step {step.get('current', 0)} of {step['total']}" if where == "step" else where
-        lines.append(f"Task: {state.get('task', '?')} · now: {where}")
-        if gate.get("open"):
-            lines += ["A letter is waiting for you.",
-                      "Next: answer it on the dashboard (/village:dashboard) or here in the chat."]
-        else:
-            lines.append("Next: /village:start --resume   (continues where it stopped)")
-        lines.append("Stop the task: /village:stop")
-    else:
-        writable = [r for r in repos if r.get("access") == "write"]
-        feature, base = project.get("feature_branch", ""), project.get("base_branch", "")
-        if not writable:
-            lines += ["Village may not change any repo yet.",
-                      "Next: /village:mode   (pick this mode again and say which repo it may change)"]
-        else:
-            n = 1
-            lines.append("Next:")
-            for r in writable:
-                path = os.path.realpath(os.path.join(root, os.path.expanduser(r.get("path", "."))))
-                if feature and not _branch_exists(path, feature):
-                    where = "" if r.get("path", ".") == "." else f"-C {r.get('path')} "
-                    lines.append(f"  {n}. git {where}switch -c {feature} {base}   (your branch for this work, once)")
-                    n += 1
-            lines.append(f"  {n}. /village:start <what you want built>")
-            lines.append("     e.g. /village:start add a retry when the stock API times out")
-            if style == "fast":
-                lines.append("You approve the plan; Village builds and tests every step, then you approve the merge.")
-            else:
-                lines.append("Village asks a few questions and shows a plan, then builds in small steps you approve.")
-    lines.append("Change how Village works: /village:mode")
+    names = [r.get("name") or r.get("path") for r in project.get("repos", []) if isinstance(r, dict)]
+    count = len(_explanations(root))
+    lines = [f"Village {plugin_version()} · {', '.join(names) or os.path.basename(root)}"
+             + (f" · {count} explanation{'s' if count != 1 else ''}" if count else ""),
+             "Next, ask about any part of the code:",
+             "  /village:explain the part @<github login> just added",
+             "  /village:explain the <name> flow        (follows it across your repos)",
+             "  /village:explain <folder or file>",
+             "Then: /village:ask <question> · /village:dashboard for the maps"]
     return "\n".join(lines)
 
 
@@ -146,80 +86,34 @@ def hook_line(root):
     """One line for the start of a Claude Code session; None outside Village."""
     if not root:
         return None
-    project = _read(os.path.join(root, ".code-village", "project.json"), {})
-    state = _read(os.path.join(root, ".code-village", "state.json"), {})
-    style = style_of(project)
-    if style != "explain" and state.get("active"):
-        if (state.get("gate") or {}).get("open"):
-            return f"Village: a letter is waiting for you in task '{state.get('task', '?')}'. /village:dashboard to answer it, /village:status for where things stand."
-        return f"Village: task '{state.get('task', '?')}' stopped midway. /village:start --resume to continue, /village:stop to end it."
-    nxt = "/village:explain <what>" if style == "explain" else "/village:start <what you want built>"
-    return f"Village {plugin_version()} ({STYLES[style]}): next, {nxt}. /village:mode to change how it works."
+    return f"Village {plugin_version()}: /village:explain <what> to understand a part of this code, /village:dashboard for its maps."
 
 
-def set_style(root, style, write=()):
-    if not root:
-        raise NextError("Village is not set up here: run /village:init")
-    if style not in STYLES:
-        raise NextError(f"style must be one of: {', '.join(STYLES)}")
-    path = os.path.join(root, ".code-village", "project.json")
-    project = _read(path, {})
-    repos = [r for r in project.get("repos", []) if isinstance(r, dict)]
-    names = {r.get("name") for r in repos}
-    unknown = [w for w in write if w not in names]
-    if unknown:
-        raise NextError(f"not a repo of this project: {', '.join(unknown)} (repos: {', '.join(sorted(n for n in names if n))})")
-    if style == "explain" and write:
-        raise NextError("explain only changes no repo: leave out --write")
-    for r in repos:
-        if r.get("name") in write:
-            r["access"] = "write"
-    project["style"] = style
-    if style == "fast":
-        project["mode"] = "light"
-    elif style == "learn" and project.get("mode") not in ("full", "light"):
-        project["mode"] = "full"
-    if style != "explain":
-        name = project.get("project") or os.path.basename(root)
-        project.setdefault("feature_branch", f"feature/{name}")
-        project.setdefault("base_branch", _current_branch(root) or "main")
-    _write(path, project)
-    return card(root)
-
-
-def _current_branch(path):
+def _git_root(start):
     try:
-        out = subprocess.run(["git", "-C", path, "branch", "--show-current"], capture_output=True, text=True, timeout=10)
-        return out.stdout.strip()
+        return subprocess.run(["git", "-C", start, "rev-parse", "--show-toplevel"], capture_output=True, text=True,
+                              timeout=10, check=True).stdout.strip()
     except (OSError, subprocess.SubprocessError):
-        return ""
+        raise NextError("this folder is not a git repo: open Claude Code in the repo you want explained")
 
 
-def explain_setup(start=None, language="English"):
-    """Explain only, set up without questions: this repo, read-only. Returns (root, created)."""
+def setup(start=None, language="English"):
+    """Set Village up in this git repo: this repo, read-only. Returns (root, created)."""
     here = os.path.realpath(start or os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd())
     existing = find_root(here)
     if existing:
         return existing, False
-    try:
-        root = subprocess.run(["git", "-C", here, "rev-parse", "--show-toplevel"], capture_output=True, text=True,
-                              timeout=10, check=True).stdout.strip()
-    except (OSError, subprocess.SubprocessError):
-        raise NextError("this folder is not a git repo: open Claude Code in the repo you want explained")
+    root = _git_root(here)
     if not language or len(language) > 40:
         raise NextError("language: a language name, e.g. English or Tiếng Việt")
     folder = os.path.join(root, ".code-village")
     os.makedirs(folder, exist_ok=True)
     name = os.path.basename(root)
     _write(os.path.join(folder, "project.json"), {
-        "project": name, "style": "explain",
+        "project": name,
         "repos": [{"name": name, "path": ".", "access": "read"}],
-        "rules_files": [], "language": {"work": "en", "explain": language},
-        "git": {"restricted_mode": "ask", "commit_convention": "conventional"},
-        "scope": {"block_outside_repos": True},
+        "language": {"explain": language},
     })
-    if not os.path.exists(os.path.join(folder, "state.json")):
-        _write(os.path.join(folder, "state.json"), {"version": 1, "project": name, "active": False, "phase": "idle"})
     exclude = os.path.join(root, ".git", "info", "exclude")
     if os.path.isdir(os.path.dirname(exclude)):
         lines = open(exclude, encoding="utf-8").read().splitlines() if os.path.exists(exclude) else []
@@ -229,17 +123,50 @@ def explain_setup(start=None, language="English"):
     return root, True
 
 
+def add_repo(root, name, path):
+    """Another repo Village may read: a service a flow goes through, a shared library."""
+    if not root:
+        raise NextError("Village is not set up here: run /village:init or /village:explain first")
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,60}", name or ""):
+        raise NextError("NAME: letters, digits, dots, dashes and underscores")
+    full = os.path.realpath(os.path.join(root, os.path.expanduser(path)))
+    if not os.path.exists(os.path.join(full, ".git")):
+        raise NextError(f"{path} is not a git repo")
+    p = os.path.join(root, ".code-village", "project.json")
+    project = _read(p, {})
+    repos = [r for r in project.get("repos", []) if isinstance(r, dict) and r.get("name") != name]
+    if any(os.path.realpath(os.path.join(root, os.path.expanduser(r.get("path", ".")))) == full for r in repos):
+        raise NextError(f"{path} is already listed")
+    rel = full if os.path.isabs(os.path.expanduser(path)) else os.path.relpath(full, root)
+    repos.append({"name": name, "path": rel, "access": "read"})
+    project["repos"] = repos
+    _write(p, project)
+    return f"added {name} ({rel}), read-only"
+
+
+def set_language(root, language):
+    if not root:
+        raise NextError("Village is not set up here: run /village:init or /village:explain first")
+    if not language or len(language) > 40:
+        raise NextError("language: a language name, e.g. English or Tiếng Việt")
+    p = os.path.join(root, ".code-village", "project.json")
+    project = _read(p, {})
+    project.setdefault("language", {})["explain"] = language.strip()
+    _write(p, project)
+    return f"explanations are written in {language.strip()}"
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--dir", default=None)
     sub = parser.add_subparsers(dest="cmd", required=True)
     sub.add_parser("show")
     sub.add_parser("hook")
-    s = sub.add_parser("set-style")
-    s.add_argument("style", choices=sorted(STYLES))
-    s.add_argument("--write", action="append", default=[], help="a repo (by name) Village may change")
-    s = sub.add_parser("explain-setup")
-    s.add_argument("--language", default="English")
+    for name in ("setup", "explain-setup"):  # explain-setup: the name skills of 0.12 used
+        s = sub.add_parser(name)
+        s.add_argument("--language", default="English")
+    s = sub.add_parser("add-repo"); s.add_argument("name"); s.add_argument("path")
+    s = sub.add_parser("language"); s.add_argument("language")
     a = parser.parse_args(argv)
     try:
         if a.cmd == "hook":
@@ -254,11 +181,13 @@ def main(argv=None):
             return 0
         if a.cmd == "show":
             print(card(find_root(a.dir)))
-        elif a.cmd == "set-style":
-            print(set_style(find_root(a.dir), a.style, a.write))
-        elif a.cmd == "explain-setup":
-            root, created = explain_setup(a.dir, a.language)
-            print(("Set up Village here to explain code (nothing in the repo changes).\n" if created else "") + card(root))
+        elif a.cmd in ("setup", "explain-setup"):
+            root, created = setup(a.dir, a.language)
+            print(("Set up Village here (it only reads: nothing in the repo changes).\n" if created else "") + card(root))
+        elif a.cmd == "add-repo":
+            print(add_repo(find_root(a.dir), a.name, a.path))
+        elif a.cmd == "language":
+            print(set_language(find_root(a.dir), a.language))
     except NextError as exc:
         print(f"next_steps: {exc}", file=sys.stderr)
         return 2

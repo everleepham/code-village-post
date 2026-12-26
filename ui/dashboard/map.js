@@ -16,11 +16,11 @@ const KIND = {module: 'mod', api: 'api', db: 'db', queue: 'queue', external: 'ex
 const SIZE = {api: [150, 46], mod: [172, 52], db: [140, 64], ext: [150, 48], queue: [154, 50]};
 
 document.body.insertAdjacentHTML('beforeend', `
-<section id="mapView" hidden aria-label="Code map">
+<section id="mapView" hidden aria-label="Explanation">
  <header class="mv-top"><h2 id="mvTitle">Code map</h2>
   <select id="mvWhich" class="mv-which" aria-label="Which map" hidden></select><button class="chip" id="mvOverview" hidden>Overview</button>
   <button class="chip on" id="mvAll" aria-pressed="true">Whole map</button><button class="chip" id="mvTask" aria-pressed="false">This task only</button><button class="chip" id="mvReplay">▶ Replay growth</button><button class="chip" id="mvAnat" aria-pressed="false" hidden title="Functions, interfaces and structs, and how they connect">Anatomy</button>
-  <span class="sp"></span><button class="chip" id="mvClose">Close · Esc</button></header>
+  <span class="sp"></span><button class="chip" id="mvClose">← All explanations</button></header>
  <div class="mv-split" id="mvSplit">
   <section class="mv-code" aria-label="Code">
    <div class="mv-head"><h3 id="mvName">Pick a component</h3><p id="mvWhy">Click a node on the map to see its code.</p><div class="mv-notebox" id="mvNote" hidden></div></div>
@@ -334,9 +334,12 @@ $('mvDomain').addEventListener('toggle', () => { try { localStorage.setItem('vil
 
 const fillWhich = async () => {
   try {
-    const list = (await V.api(`/api/projects/${V.currentId()}/explains`)).explains || [];
-    const w = $('mvWhich'); w.hidden = !list.length;
-    w.innerHTML = '<option value="">Task map</option>' + list.map(e => `<option value="${esc(e.slug)}">Explain: ${esc(e.request || e.slug)}</option>`).join('');
+    const id = V.currentId();
+    const [list, own] = await Promise.all([V.api(`/api/projects/${id}/explains`).then(r => r.explains || []),
+                                           V.api(`/api/projects/${id}/map`).then(m => (m.nodes || []).length > 0).catch(() => false)]);
+    const w = $('mvWhich'); w.hidden = list.length + (own ? 1 : 0) < 2;
+    // the project's own map exists only for projects that used Village to write code (0.12 and earlier)
+    w.innerHTML = (own ? '<option value="">Code map (earlier tasks)</option>' : '') + list.map(e => `<option value="${esc(e.slug)}">${esc(e.request || e.slug)}</option>`).join('');
     w.value = exSlug;
   } catch (e) { /* the menu is optional */ }
 };
@@ -351,7 +354,7 @@ const load = async (first) => {
     else { next = await V.api(`/api/projects/${id}/map`); ex = null; }
     const s = JSON.stringify(ex || next);
     if (s === sig) return; sig = s; data = next;
-    $('mvTitle').textContent = ex ? 'Explain' : 'Code map' + (data.current_task ? ` · ${data.current_task}` : '');
+    $('mvTitle').textContent = ex ? 'Explanation' : 'Code map';
     $('mvTask').textContent = ex ? (isFlow() ? 'Flow only' : 'Their part only') : 'This task only';
     $('mvOverview').hidden = !ex; $('mvReplay').hidden = !!ex;
     drawLegend(); drawDomain(); render();
@@ -377,7 +380,7 @@ const open = (slug = '') => {
 const close = () => { view.hidden = true; clearInterval(timer); };
 $('mvClose').onclick = close;
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !view.hidden && !document.querySelector('#modal.open')) close(); });
-const btn = $('mapBtn'); if (btn) btn.onclick = () => open('');
+window.VillageMap = {open, close};  /* the project list opens explanations through this */
 window.addEventListener('hashchange', () => { if (!view.hidden) open(exSlug); });
 const params = new URLSearchParams(location.search);
 if (params.get('view') === 'map') setTimeout(() => open(''), 300);

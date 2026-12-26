@@ -1,14 +1,14 @@
 # Plain language
 
-Everything the human reads is written for **a beginner or junior developer** who knows basic programming, but not this codebase, this business domain or this library. That covers answers, gate cards, step cards, the understanding summary, interrogation questions and the handover. It applies in every explanation language, English included.
+Everything the human reads is written for **a beginner or junior developer** who knows basic programming, but not this codebase, this business domain or this library. That covers explanations, notes on the map, the technology panel, the simulation's steps and answers to questions. It applies in every explanation language, English included.
 
 The goal: the human understands on the first read, without searching for a word.
 
 ## Short messages
 
 The human reads the chat between other work. In the chat (not in records and cards):
-- At most 3 lines per message outside gate cards and explanations they asked for.
-- No lists of files written, settings chosen or agents called. The dashboard and `/village:status` show those.
+- At most 3 lines per message outside the explanations and answers they asked for.
+- No lists of files written, settings chosen or agents called. The dashboard shows those.
 - When the human has to act, end with **Next:** and the exact command or click.
 
 ## Order
@@ -22,7 +22,7 @@ The human reads the chat between other work. In the chat (not in records and car
 
 - One idea per sentence. Aim for under 20 words. Split a sentence that has "and … which … so".
 - Paragraphs of at most three sentences.
-- Say who does what: "the coder added a check", not "a check was added".
+- Say who does what: "the handler checks the key", not "the key is checked".
 - Concrete beats abstract: a real function name, a real value, a real case.
 - No "simply", "just", "obviously", "trivially": what is obvious to you is not to the reader.
 - Spell out an abbreviation the first time (DLQ: dead letter queue).

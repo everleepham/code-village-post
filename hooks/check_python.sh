@@ -1,15 +1,14 @@
 #!/bin/sh
-# SessionStart check: Village's safety guard and dashboard need Python 3.10+.
-# A missing Python makes a hook error, and Claude Code does not block on hook errors,
-# so the rules would be off without anyone noticing. Say it out loud instead.
+# SessionStart check: Village's tools, dashboard and guard need Python 3.10+.
+# Without it nothing of Village works, so say it once, plainly, instead of failing later.
 CHECK='import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)'
 if python3 -c "$CHECK" >/dev/null 2>&1; then
   exit 0
 fi
 if python -c "$CHECK" >/dev/null 2>&1; then
-  MSG='Village: the safety guard works, but the dashboard needs the python3 command. Install Python 3.10+ so that python3 runs (on Windows, the python.org or Microsoft Store installer), then restart Claude Code. Gates still work in the chat.'
+  MSG='Village needs the python3 command: install Python 3.10+ so that python3 runs (on Windows, the python.org or Microsoft Store installer), then restart Claude Code.'
 else
-  MSG='Village: Python 3.10+ was not found. Its safety guard cannot run, so the rules against push, pull requests and writing outside your repos are NOT enforced, and the dashboard is off. Install Python 3.10+ so that python3 runs, then restart Claude Code.'
+  MSG='Village needs Python 3.10+ and did not find it, so /village:explain, the dashboard and the read-only guard will not work. Install Python 3.10+ so that python3 runs, then restart Claude Code.'
 fi
 printf '{"systemMessage": "%s", "hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": "%s Tell the human this before starting any Village work."}}\n' "$MSG" "$MSG"
 exit 0

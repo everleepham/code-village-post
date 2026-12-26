@@ -44,53 +44,17 @@ class DashboardE2E(unittest.TestCase):
         cls.hub = cls.server.hub
         threading.Thread(target=cls.server.serve_forever, daemon=True).start()
         cls.root = os.path.join(cls.home, "payment-service")
-        rec = os.path.join(cls.root, ".code-village")
-        os.makedirs(os.path.join(rec, "steps"))
-        with open(os.path.join(rec, "project.json"), "w") as f:
-            json.dump({"project": "payment-refund", "repos": [{"name": "payment-service", "path": ".", "access": "write"}]}, f)
-        with open(os.path.join(rec, "state.json"), "w") as f:
-            json.dump({"version": 1, "active": True, "task": "idempotent-refunds", "phase": "step", "step": {"current": 3, "total": 6},
-                       "agents": {"coder": {"status": "working", "note": "step 3"}, "explainer": {"status": "idle"}}}, f)
-        with open(os.path.join(rec, "plan.md"), "w") as f:
-            f.write("# Plan\n\n| ID | Scenario |\n|---|---|\n| T1 | empty key |\n")
-        cls.make_code_map()
+        os.makedirs(os.path.join(cls.root, ".code-village"))
+        subprocess.run(["git", "-C", cls.root, "init", "-q", "-b", "main"], check=True)
+        with open(os.path.join(cls.root, ".code-village", "project.json"), "w") as f:
+            json.dump({"project": "payment-refund", "repos": [{"name": "payment-service", "path": ".", "access": "read"}]}, f)
         cls.hub.register(cls.root)
         try:
             cls.pw = sync_playwright().start()
-            cls.browser = cls.pw.chromium.launch(args=["--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist"])
+            cls.browser = cls.pw.chromium.launch()
         except Exception as exc:  # pragma: no cover - no browser build available
             cls.server.shutdown()
             raise unittest.SkipTest(f"no Chromium for Playwright: {exc}")
-
-    @classmethod
-    def make_code_map(cls):
-        """A git repo with one changed file, one new file, and a map of two tasks."""
-        def git(*args):
-            subprocess.run(["git", "-C", cls.root, "-c", "user.name=t", "-c", "user.email=t@t", *args], check=True, capture_output=True)
-        git("init", "-q", "-b", "main")
-        os.makedirs(os.path.join(cls.root, "src"))
-        with open(os.path.join(cls.root, "src", "service.py"), "w") as f:
-            f.write("def refund(order):\n    return order\n")
-        with open(os.path.join(cls.root, ".gitignore"), "w") as f:
-            f.write(".code-village/\n")
-        git("add", "-A")
-        git("commit", "-qm", "init")
-        with open(os.path.join(cls.root, "src", "service.py"), "w") as f:
-            f.write("def refund(order, key):\n    return order\n")
-        with open(os.path.join(cls.root, "src", "keys.py"), "w") as f:
-            f.write("STORE = {}\n")
-        tool = [sys.executable, os.path.join(ROOT, "tools", "map.py"), "--dir", cls.root]
-        for args in (["begin-task", "refund-emails"],
-                     ["node", "svc", "--label", "Refund service", "--kind", "module", "--repo", "payment-service", "--files", "src/service.py", "--why", "Runs a refund", "--existing"],
-                     ["node", "db", "--label", "Refunds table", "--kind", "db", "--why", "Stores refunds", "--existing"],
-                     ["edge", "svc", "db", "--label", "writes", "--existing"], ["layout"],
-                     ["node", "mail", "--label", "Refund emails", "--kind", "module", "--why", "Emails the customer"],
-                     ["edge", "svc", "mail", "--label", "notifies"],
-                     ["begin-task", "idempotent-refunds"],
-                     ["node", "keys", "--label", "Idempotency keys", "--kind", "module", "--repo", "payment-service", "--files", "src/keys.py", "--why", "Refund once per key"],
-                     ["edge", "svc", "keys", "--label", "checks"], ["changed", "svc"],
-                     ["node", "store", "--label", "Key store", "--kind", "db", "--planned", "--why", "Keeps keys"], ["layout"]):
-            subprocess.run(tool + args, check=True, capture_output=True)
 
     @classmethod
     def tearDownClass(cls):
@@ -99,175 +63,40 @@ class DashboardE2E(unittest.TestCase):
         cls.server.shutdown()
         shutil.rmtree(cls.home, True)
 
-    def open_page(self, path="paper.html", ready="#rooms .room"):
+    def open_page(self, ready=".projects"):
         page = self.browser.new_page(viewport={"width": 1440, "height": 900})
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.goto(f"http://127.0.0.1:{self.port}/{path}?t={self.token}#p-{self.common.project_id(self.root)}")
+        page.goto(f"http://127.0.0.1:{self.port}/?t={self.token}")
         page.wait_for_selector(ready, timeout=15000)
         self.addCleanup(page.close)
         return page, errors
 
-    def test_token_is_removed_from_the_address_bar(self):
-        page, errors = self.open_page()
-        self.assertNotIn("t=", page.url)
-        self.assertEqual(errors, [])
-
-    def test_step_gate_question_answer_and_stamp(self):
-        _, g = self.hub.create_gate({"project_root": self.root, "kind": "step", "step": 3, "title": "Add idempotency key",
-                                     "summary": "**What:** reject duplicates\n\n| Tests | 12/12 |\n|---|---|", "choices": ["approve", "changes", "revert"]})
-        gid = g["gate_id"]
-        page, errors = self.open_page()
-        page.wait_for_selector("text=Add idempotency key")
-        page.fill("#askI", "Sao lại dùng SetNX?")
-        page.click("#askB")
-        self.assertEqual(self.hub.wait(gid, 3)[1], {"status": "question", "text": "Sao lại dùng SetNX?"})
-        self.hub.answer(gid, {"answer": "Vì **SetNX** là nguyên tử."})
-        page.wait_for_selector("#chat >> text=nguyên tử", timeout=5000)
-
-        page.click("text=RETURN TO SENDER")
-        page.click("text=SEND BACK")  # empty note is refused
-        self.assertEqual(self.hub.gates[gid]["status"], "open")
-        page.fill("#lNote", "Use a 48h TTL")
-        page.click("text=SEND BACK")
-        result = self.hub.wait(gid, 3)[1]
-        self.assertEqual((result["decision"], result["text"]), ("changes", "Use a 48h TTL"))
-        self.assertEqual(errors, [])
-
-    def test_patch_gate_is_a_patch_letter(self):
-        _, g = self.hub.create_gate({"project_root": self.root, "kind": "patch", "step": 1, "title": "Patch 1: raise Readability",
-                                     "summary": "**In short:** two long functions are split.", "choices": ["approve", "changes", "revert"]})
-        page, errors = self.open_page()
-        page.wait_for_selector("text=Patch 1: raise Readability")
-        self.assertEqual(page.text_content("#lKind").strip(), "PATCH")
-        self.assertEqual(page.text_content("#lNo").strip(), "P1")
-        self.assertIn("Evaluator", page.text_content("#lFrom"))
-        page.click("text=APPROVED")
-        self.assertEqual(self.hub.wait(g["gate_id"], 3)[1]["decision"], "approve")
-        self.assertEqual(errors, [])
-
-    def test_plan_gate_takes_the_humans_own_idea(self):
-        _, g = self.hub.create_gate({"project_root": self.root, "kind": "plan", "title": "Plan & tests",
-                                     "summary": "| | A | B |\n|---|---|---|", "choices": ["approve", "changes", "idea"]})
-        page, errors = self.open_page()
-        page.wait_for_selector("text=MY IDEA")
-        page.click("text=MY IDEA")
-        self.assertIn("Your own approach", page.get_attribute("#lNote", "placeholder"))
-        page.click("text=SEND MY IDEA")  # empty idea is refused
-        self.assertEqual(self.hub.gates[g["gate_id"]]["status"], "open")
-        page.fill("#lNote", "Keep the keys in the refunds table with a unique index")
-        page.click("text=SEND MY IDEA")
-        result = self.hub.wait(g["gate_id"], 3)[1]
-        self.assertEqual((result["decision"], result["text"]), ("idea", "Keep the keys in the refunds table with a unique index"))
-        self.assertEqual(errors, [])
-
-    def test_questions_gate_form(self):
-        _, g = self.hub.create_gate({"project_root": self.root, "kind": "questions", "title": "Questions round 1", "summary": "GROUP: Inputs",
-                                     "questions": [{"id": "Q1", "text": "Empty key?", "why": "handler.go:40", "default": "400"},
-                                                   {"id": "Q2", "text": "Max length?", "default": "255"}]})
-        page, errors = self.open_page()
-        page.wait_for_selector("text=Questions round 1")
-        page.fill("#qa0", "Return 422 with a clear message")
-        page.click("text=SEND ANSWERS")
-        result = self.hub.wait(g["gate_id"], 3)[1]
-        self.assertEqual(result["answers"], {"Q1": "Return 422 with a clear message", "Q2": "default"})
-        self.assertEqual(errors, [])
-
-    def test_snow_globe_view_loads_and_stamps(self):
-        _, g = self.hub.create_gate({"project_root": self.root, "kind": "step", "step": 3, "title": "Globe letter",
-                                     "summary": "**What:** x", "choices": ["approve", "changes", "revert"]})
-        page, errors = self.open_page(path="", ready="#side #lT")
-        if page.url.split("#")[0].endswith("paper.html"):
-            self.skipTest("no WebGL in this browser: the page fell back to the paper view")
-        page.wait_for_selector(".plq >> text=payment-refund", state="attached", timeout=15000)
-        page.wait_for_selector("#lT >> text=Globe letter", timeout=15000)
-        page.click("text=APPROVED")
-        self.assertEqual(self.hub.wait(g["gate_id"], 5)[1]["decision"], "approve")
-        self.assertEqual(errors, [])
-
-    def test_view_switch_keeps_the_token(self):
-        page, errors = self.open_page(path="", ready="#side #lT")
-        if not page.url.split("#")[0].endswith("paper.html"):
-            page.click("#viewPaper")
-            page.wait_for_url("**/paper.html*")
-        page.wait_for_selector("#rooms .room")
-        self.assertTrue(page.locator("#banner").is_hidden())
-        page.click("#view3d")
-        page.wait_for_selector("#side #lT")
-        self.assertEqual(errors, [])
-
-    def test_scores_include_no_collateral_damage(self):
-        state_path = os.path.join(self.root, ".code-village", "state.json")
-        with open(state_path) as f:
-            original = f.read()
-        state = json.loads(original)
-        state["scores"] = {"round": 1, "fit": 9, "security": 9, "readability": 10, "reuse": 9, "flow": 9, "practicality": 9, "impact": 3, "all_pass": False}
-        with open(state_path, "w") as f:
-            json.dump(state, f)
-        self.addCleanup(lambda: open(state_path, "w").write(original))
-        page, errors = self.open_page()
-        page.wait_for_selector("#scores >> text=No collateral damage")
-        self.assertEqual(page.locator("#scores b.lo").all_inner_texts(), ["3"])
-        self.assertEqual(errors, [])
-
-    def test_records_open_in_a_dialog(self):
-        page, errors = self.open_page()
-        page.click("#links >> text=Plan & tests")
-        page.wait_for_selector("#modal.open >> text=empty key")
-        self.assertEqual(errors, [])
-
-    def test_help_desk_follows_the_explanation_language(self):
-        page, errors = self.open_page()
-        page.wait_for_selector("#explainLang >> text=ENGLISH")
-        path = os.path.join(self.root, ".code-village", "project.json")
-        with open(path) as f:
-            original = f.read()
-        self.addCleanup(lambda: open(path, "w").write(original))
-        project = json.loads(original)
-        for value, label, code in (("vi", "TIẾNG VIỆT", "vi"), ("Français", "FRANÇAIS", "fr"), ("Klingon", "KLINGON", None)):
-            project["language"] = {"work": "en", "explain": value}
-            with open(path, "w") as f:
-                json.dump(project, f)
-            page.wait_for_selector(f"#explainLang >> text={label}", timeout=8000)
-            self.assertEqual(page.locator("#chat").get_attribute("lang"), code)
-        self.assertEqual(errors, [])
-
-    def test_code_map_shows_nodes_code_and_a_foldable_legend(self):
-        page, errors = self.open_page()
-        page.evaluate("localStorage.removeItem('village-legend')")
-        page.click("#mapBtn")
-        page.wait_for_selector("#mapView:not([hidden]) .mv-node")
-        self.assertEqual(page.locator(".mv-node").count(), 5)
-        # the first pick is the new node of the current task, shown as a diff of a new file
-        page.wait_for_selector("#mvName >> text=Idempotency keys")
-        page.wait_for_selector("#mvSrc .add >> text=STORE = {}")
-        # legend lists the tasks, folds, and stays folded after a reload
-        rows = page.locator("#mvRows .mv-lg").all_inner_texts()
-        self.assertEqual(rows[:3], ["Existing code", "refund-emails", "idempotent-refunds (now)"])
-        page.click("#mvLegend summary")
-        self.assertFalse(page.locator("#mvRows").is_visible())
-        page.wait_for_function("localStorage.getItem('village-legend') === 'closed'")
-        page.reload()
-        page.wait_for_selector("#rooms .room")
-        page.click("#mapBtn")
-        page.wait_for_selector(".mv-node")
-        self.assertFalse(page.locator("#mvRows").is_visible())
-        page.click("#mvLegend summary")
-        self.assertTrue(page.locator("#mvRows").is_visible())
-        # a changed node opens on its diff; File shows the whole file
-        page.click('.mv-node[data-id="svc"]')
-        page.wait_for_selector("#mvSrc .del >> text=def refund(order):")
-        page.click("#mvFile")
-        page.wait_for_selector("#mvSrc div:not(.add):not(.del) >> text=def refund(order, key):")
-        # an existing, unchanged node has no diff; a planned one has no code yet
-        page.click('.mv-node[data-id="db"]')
-        page.wait_for_selector("#mvSrc >> text=No files recorded")
-        page.click('.mv-node[data-id="store"]')
-        page.wait_for_selector("#mvSrc >> text=planned for a later step")
-        page.click("#mvTask")
-        self.assertEqual(page.locator("#mvTask").get_attribute("aria-pressed"), "true")
-        page.keyboard.press("Escape")
+    def test_the_project_list_opens_an_explanation_and_comes_back(self):
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        from test_explain import make_demo
+        root = os.path.join(self.home, "jetstream-home")
+        os.makedirs(root)
+        make_demo(root)
+        run = lambda *a: subprocess.run([sys.executable, os.path.join(ROOT, "tools", "explain.py"), "--dir", root, *a], check=True, capture_output=True)
+        run("start", "alice-dlq", "--request", "explain what @alicen added")
+        run("select", "alice-dlq", "--author", "alicen")
+        run("finish", "alice-dlq")
+        self.hub.register(root)
+        page, errors = self.open_page(ready=".exp")
+        self.assertNotIn("t=", page.url, "the token leaves the address bar")
+        self.assertIn("It takes a village to understand a codebase", page.locator(".slogan").inner_text())
+        card = page.locator(f'.proj[data-id="{self.common.project_id(root)}"]')
+        self.assertIn("explain what @alicen added", card.inner_text())
+        self.assertIn("Alice Nguyen", card.inner_text())
+        self.assertIn("No explanations yet", page.locator(f'.proj[data-id="{self.common.project_id(self.root)}"]').inner_text())
+        card.locator(".exp").click()
+        page.wait_for_selector("#mapView:not([hidden])")
+        self.assertIn(f"#p-{self.common.project_id(root)}", page.url)
+        page.click("#mvClose")
         self.assertTrue(page.locator("#mapView").is_hidden())
+        page.click("#night")
+        self.assertEqual(page.evaluate("document.documentElement.dataset.theme"), "dark")
         self.assertEqual(errors, [])
 
     def test_explain_view_shows_their_part_and_the_technology_panel(self):
@@ -300,7 +129,7 @@ class DashboardE2E(unittest.TestCase):
         self.addCleanup(page.close)
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.goto(f"http://127.0.0.1:{self.port}/paper.html?t={self.token}&view=explain&slug=alice-dlq#p-{self.common.project_id(root)}")
+        page.goto(f"http://127.0.0.1:{self.port}/?t={self.token}&view=explain&slug=alice-dlq#p-{self.common.project_id(root)}")
         page.wait_for_selector("#mapView:not([hidden]) .mv-node", timeout=15000)
         self.assertIn("view=explain", page.url)
         self.assertNotIn("t=", page.url.split("?", 1)[1])
@@ -338,7 +167,7 @@ class DashboardE2E(unittest.TestCase):
         self.addCleanup(page.close)
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.goto(f"http://127.0.0.1:{self.port}/paper.html?t={self.token}&view=explain&slug=sync-inventory#p-{self.common.project_id(root)}")
+        page.goto(f"http://127.0.0.1:{self.port}/?t={self.token}&view=explain&slug=sync-inventory#p-{self.common.project_id(root)}")
         page.wait_for_selector("#mapView:not([hidden]) .mv-node", timeout=15000)
         self.assertEqual(page.locator(".mv-lane text").all_text_contents(), ["shop-api", "outside the repos", "inventory-worker", "warehouse-sync"])
         self.assertEqual(sorted(page.locator(".mv-step text").all_text_contents()), ["1", "2", "3", "4", "5"])
@@ -381,7 +210,7 @@ class DashboardE2E(unittest.TestCase):
         self.addCleanup(page.close)
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.goto(f"http://127.0.0.1:{self.port}/paper.html?t={self.token}&view=map#p-{self.common.project_id(root)}")
+        page.goto(f"http://127.0.0.1:{self.port}/?t={self.token}&view=map#p-{self.common.project_id(root)}")
         page.wait_for_selector("#mapView:not([hidden]) .mv-node", timeout=15000)
         page.click("#mvAnat")
         page.wait_for_selector(".an-card")
@@ -440,7 +269,7 @@ class DashboardE2E(unittest.TestCase):
         self.addCleanup(page.close)
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.goto(f"http://127.0.0.1:{self.port}/paper.html?t={self.token}&view=map&anatomy=1#p-{self.common.project_id(root)}")
+        page.goto(f"http://127.0.0.1:{self.port}/?t={self.token}&view=map&anatomy=1#p-{self.common.project_id(root)}")
         page.wait_for_selector(".an-card")
         self.assertIn("Outside the code", page.locator(".an-card.outside header").inner_text())
         page.click("#anSim")

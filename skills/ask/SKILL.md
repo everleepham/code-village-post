@@ -1,21 +1,20 @@
 ---
-description: Ask the Village explainer a question about what the agents did and why. Answers in the project's explanation language (language.explain in project.json, English by default), grounded in the diff and records, and saves the Q&A to .code-village/qa-log.md.
+description: Ask the Village explainer a question about the code or about an explanation - how a part works, why it was written this way, what a function does. Answers in the project's explanation language, from the code and the explanations, citing files and lines.
 argument-hint: "<your question>"
 disable-model-invocation: true
 ---
 
 # /village:ask
 
-The human's question: `$ARGUMENTS`
+The question: `$ARGUMENTS`
 
-1. If the question is empty, ask the human what they want to know, and stop.
-2. Read `.code-village/state.json` to know the task, the current phase and step.
-3. Delegate to the `village:explainer` agent with `MODE: answer`, the explanation language (`language.explain` from `.code-village/project.json`, `English` if missing), the question, the current step, and the paths of the records in `.code-village/` (brief, interrogation, plan, steps, reviews, evaluation).
-4. Show the explainer's answer to the human as is.
+1. Empty question: ask what they want to know, and stop.
+2. No `.code-village/project.json`: run `python3 "${CLAUDE_PLUGIN_ROOT}/tools/next_steps.py" setup --language "<the language the question is written in>"` and go on.
+3. Delegate to the `village:explainer` agent with `MODE: answer`, the explanation language (`language.explain` in `.code-village/project.json`, `English` if missing), the question, and the explanations it may draw on: `python3 "${CLAUDE_PLUGIN_ROOT}/tools/explain.py" list` (the newest one first if the question seems to be about it).
+4. Show the answer as it comes back.
 5. Append to `.code-village/qa-log.md`:
    ```
-   ## <ISO time> · <phase> · step <n>
+   ## <ISO time>
    **Q:** <question>
    **A:** <answer>
    ```
-6. Add a log line to `state.json` (`{"t": now, "agent": "explainer", "msg": "answered a question"}`).

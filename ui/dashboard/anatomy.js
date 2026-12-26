@@ -124,7 +124,7 @@ function draw() {
     + `<marker id="anOpen" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="context-stroke" stroke-width="1.6"/></marker>`
     + `</defs>${lines}<g id="anSimLayer"></g></svg>${cards}</div></div>`
     + `<details class="an-legend" open><summary>Anatomy</summary><div>`
-    + `<p><span class="b b-func">fn</span> function or method <span class="b b-interface">I</span> interface <span class="b b-struct">S</span> struct <span class="b b-class">C</span> class <span class="b b-type">T</span> type</p>`
+    + `<p><span class="b b-func">fn</span> function or method <span class="b b-interface">I</span> interface <span class="b b-struct">S</span> struct <span class="b b-class">C</span> class <span class="b b-type">T</span> type${all.some(s => s.kind === 'service') ? ' <span class="b b-service">◎</span> outside the code' : ''}</p>`
     + `<p><svg width="34" height="10"><path d="M2 5H30" class="lg k-calls"/></svg> calls <svg width="34" height="10"><path d="M2 5H30" class="lg k-implements"/></svg> implements <svg width="34" height="10"><path d="M2 5H30" class="lg k-uses"/></svg> uses</p>`
     + (all.some(s => s.status) ? `<p><span class="sw" style="background:${now}"></span>${esc(opts.newWord || 'new')} <span class="sw o" style="border-color:${now}"></span>${esc(opts.changedWord || 'changed')}</p>` : '')
     + `<p class="an-hint">Hover a row to follow its links · click it to open the code at that line</p></div></details>`;
