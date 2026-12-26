@@ -5,12 +5,12 @@
 A new branch has no base (all zeros): then only its commits not yet on origin/<default-branch> are checked.
 Merge commits made by GitHub ("Merge pull request …") are skipped.
 """
-import os
+import re
 import subprocess
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "hooks"))
-from village_guard.git_rules import CONVENTIONAL  # noqa: E402
+CONVENTIONAL = re.compile(
+    r"^(feat|fix|chore|docs|refactor|test|perf|build|ci|style|revert)\([a-z0-9][a-z0-9._/-]*\)!?: \S.*$")
 
 
 def main() -> int:
