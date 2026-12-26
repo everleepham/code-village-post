@@ -12,10 +12,10 @@
    A tiny code map is the postage stamp, the sections are the body of the letter,
    it is signed with a wax seal, and the last sections are its P.S. notes. */
 :root{color-scheme:light;
-  --desk:light-dark(#eadcc4,#141a2c);--paper:light-dark(#fffaf1,#232a46);--slip:light-dark(#f7eedd,#2b3355);--soft:light-dark(#efe1c9,#30385a);
-  --ink:light-dark(#2f3b5c,#f3ecdf);--mute:light-dark(#62667d,#c4c3d4);--red:#e8604f;--redInk:light-dark(#c8402f,#ff8a7a);--blue:#5b8bd9;
-  --line:light-dark(#2f3b5c33,#f3ecdf33);--hair:light-dark(#2f3b5c1a,#f3ecdf1f);--accent:light-dark(#c8402f,#ff8a7a);--onAccent:light-dark(#fff,#1b2034);
-  --kraft:light-dark(#d9bb8c,#39416a);--kraftDark:light-dark(#c7a26c,#2f3760);--ease:cubic-bezier(.22,1,.36,1)}
+  --desk:light-dark(#e1e6ec,#141a2c);--paper:light-dark(#fbfcfd,#232a46);--slip:light-dark(#f1f4f7,#2b3355);--soft:light-dark(#e3e8ee,#30385a);
+  --ink:light-dark(#2f3b5c,#eef2f7);--mute:light-dark(#62667d,#c4c3d4);--red:#d6336c;--redInk:light-dark(#b0245a,#f27aa3);--blue:#5b8bd9;
+  --line:light-dark(#2f3b5c33,#eef2f733);--hair:light-dark(#2f3b5c1a,#eef2f71f);--accent:light-dark(#b0245a,#f27aa3);--onAccent:light-dark(#fff,#1b2034);
+  --kraft:light-dark(#bfcad8,#39416a);--kraftDark:light-dark(#a6b4c6,#2f3760);--ease:cubic-bezier(.22,1,.36,1)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--desk);color:var(--ink);font:17px/1.6 Nunito,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:'Baloo 2',system-ui,sans-serif;font-weight:600;line-height:1.1;text-wrap:balance;margin:0}
@@ -31,7 +31,7 @@ html{scroll-padding-top:72px}
 .nav{position:sticky;top:0;z-index:5;background:var(--desk);border-bottom:1px solid var(--hair)}
 .nav .wrap{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:16px;padding:12px max(3vw,20px);flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:8px;font:600 20px 'Baloo 2',system-ui,sans-serif;text-decoration:none}.brand b{color:var(--redInk)}
-.env{width:30px;height:21px;background:#fff;border:2px solid var(--ink);border-radius:3px;position:relative;overflow:hidden;flex:none}.env::after{content:'';position:absolute;left:3px;top:-11px;width:20px;height:20px;border:2px solid var(--ink);transform:rotate(45deg);background:#ffe1dc}
+.env{width:30px;height:21px;background:#fff;border:2px solid var(--ink);border-radius:3px;position:relative;overflow:hidden;flex:none}.env::after{content:'';position:absolute;left:3px;top:-11px;width:20px;height:20px;border:2px solid var(--ink);transform:rotate(45deg);background:#fbdbe7}
 .nav nav{display:flex;gap:20px;flex-wrap:wrap;margin-left:auto;font-weight:600;font-size:15px}.nav nav a{text-decoration:none;transition:color .15s var(--ease)}.nav nav a:hover{color:var(--redInk)}
 .menu{display:none;margin-left:auto;min-height:36px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--paper);font-weight:600}
 :root[data-theme=dark]{color-scheme:dark}
@@ -44,7 +44,7 @@ html{scroll-padding-top:72px}
 .envelope{position:absolute;left:max(3vw,12px);right:max(3vw,12px);top:120px;height:340px;background:var(--kraft);border-radius:8px}
 .envelope::before{content:'';position:absolute;left:0;right:0;bottom:calc(100% - 1px);height:104px;background:var(--kraftDark);clip-path:polygon(0 100%,50% 0,100% 100%)}
 .sheet{position:relative;isolation:isolate;margin:40px 20px 0;background:var(--paper);border:14px solid;
-  border-image:repeating-linear-gradient(-45deg,#e8604f 0 14px,var(--paper) 14px 24px,#5b8bd9 24px 38px,var(--paper) 38px 48px) 14;
+  border-image:repeating-linear-gradient(-45deg,#d6336c 0 14px,var(--paper) 14px 24px,#5b8bd9 24px 38px,var(--paper) 38px 48px) 14;
   box-shadow:0 24px 48px rgba(47,59,92,.16);animation:out .6s var(--ease) both}
 @keyframes out{from{transform:translateY(12px);opacity:0}}
 
@@ -64,9 +64,9 @@ html{scroll-padding-top:72px}
 .btn{display:inline-flex;align-items:center;min-height:48px;padding:0 20px;border-radius:10px;border:1px solid var(--line);background:var(--paper);font-weight:600;text-decoration:none;transition:background-color .15s var(--ease),transform .15s var(--ease)}.btn:hover{background:var(--soft)}
 .stampbox{position:relative;padding:8px 0 0}
 .stamp{position:relative;padding:14px;transform:rotate(2deg);filter:drop-shadow(0 3px 4px rgba(47,59,92,.28));
-  background:radial-gradient(circle,transparent 5px,#fffdf8 5.5px) -8px -8px/16px 16px}
-.stamp-in{background:#fffdf8;padding:8px 8px 0}
-.denom{display:flex;justify-content:space-between;align-items:baseline;padding:4px 4px 8px;color:#c8402f;font:600 15px 'Baloo 2',system-ui,sans-serif}
+  background:radial-gradient(circle,transparent 5px,#fdfeff 5.5px) -8px -8px/16px 16px}
+.stamp-in{background:#fdfeff;padding:8px 8px 0}
+.denom{display:flex;justify-content:space-between;align-items:baseline;padding:4px 4px 8px;color:#b0245a;font:600 15px 'Baloo 2',system-ui,sans-serif}
 .denom b{font-size:28px;line-height:1}
 .postmark{position:absolute;left:-96px;top:-8px;width:300px;height:140px;color:light-dark(#2f3b5c,#a9aecb);opacity:.55;transform:rotate(-12deg);pointer-events:none}
 
@@ -111,8 +111,8 @@ html{scroll-padding-top:72px}
 .signoff p{margin:0}
 .yours{font:600 24px 'Baloo 2',system-ui,sans-serif}
 .who{font-size:15px;color:var(--mute);max-width:44ch}
-.seal{flex:none;width:96px;height:96px;display:grid;place-items:center;color:#fbe3dc;font:600 44px/1 'Baloo 2',system-ui,sans-serif;transform:rotate(-8deg);
-  background:radial-gradient(circle at 38% 32%,#e8604f,#b8382a 62%,#9c2c20);
+.seal{flex:none;width:96px;height:96px;display:grid;place-items:center;color:#fbe0ea;font:600 44px/1 'Baloo 2',system-ui,sans-serif;transform:rotate(-8deg);
+  background:radial-gradient(circle at 38% 32%,#d6336c,#a8204f 62%,#8a1a42);
   clip-path:polygon(50% 0,61% 6%,74% 4%,80% 15%,93% 20%,92% 33%,100% 44%,94% 56%,98% 69%,87% 76%,82% 89%,69% 90%,58% 99%,47% 93%,34% 98%,27% 87%,14% 84%,12% 71%,2% 62%,7% 50%,0 38%,10% 29%,10% 16%,23% 12%,31% 2%,41% 6%)}
 .seal span{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;border:2px solid #f6b7aa66}
 
@@ -133,20 +133,20 @@ footer .wrap{max-width:1180px;margin:0 auto;display:flex;flex-wrap:wrap;gap:12px
 .md-head h3{font-size:20px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .md-head p{margin:4px 0 0;font-size:14px;color:var(--mute)}
 .md-badge{font:600 12px/20px Nunito,sans-serif;border-radius:6px;padding:0 8px;background:var(--soft)}
-.md-badge.new{background:#e8604f;color:#fff}.md-badge.chg{border:2px solid #e8604f;color:var(--redInk);background:transparent;line-height:16px}.md-badge.plan{border:2px dashed var(--mute);background:transparent;line-height:16px}
+.md-badge.new{background:#d6336c;color:#fff}.md-badge.chg{border:2px solid #d6336c;color:var(--redInk);background:transparent;line-height:16px}.md-badge.plan{border:2px dashed var(--mute);background:transparent;line-height:16px}
 .md-file{padding:8px 20px;font:400 13px 'Courier Prime',ui-monospace,monospace;color:var(--mute);border-bottom:1px solid var(--hair)}
 pre.md-src{margin:0;flex:1;overflow:auto;padding:8px 0 12px;font:13.5px/1.65 'Courier Prime',ui-monospace,monospace;min-height:230px}
 pre.md-src div{display:flex;padding-right:16px}pre.md-src div>span{white-space:pre;flex:1}
 pre.md-src div::before{content:attr(data-n);width:40px;flex:none;text-align:right;padding-right:12px;color:var(--mute);opacity:.7}
 pre.md-src .add{background:color-mix(in srgb,#6fc79b 24%,transparent)}
-pre.md-src .del{background:color-mix(in srgb,#e8604f 16%,transparent)}pre.md-src .del>span{text-decoration:line-through;text-decoration-color:#e8604f88}
+pre.md-src .del{background:color-mix(in srgb,#d6336c 16%,transparent)}pre.md-src .del>span{text-decoration:line-through;text-decoration-color:#d6336c88}
 .md-empty{padding:20px;color:var(--mute);font:15px/1.6 Nunito,sans-serif;white-space:normal}
-.md-map{position:relative;min-height:460px;background-color:light-dark(#fdfaf3,#262e4c);
-  background-image:linear-gradient(light-dark(#5b8bd914,#f3ecdf0d) 1px,transparent 1px),linear-gradient(90deg,light-dark(#5b8bd914,#f3ecdf0d) 1px,transparent 1px);background-size:24px 24px}
+.md-map{position:relative;min-height:460px;background-color:light-dark(#f9fbfd,#262e4c);
+  background-image:linear-gradient(light-dark(#5b8bd914,#eef2f70d) 1px,transparent 1px),linear-gradient(90deg,light-dark(#5b8bd914,#eef2f70d) 1px,transparent 1px);background-size:24px 24px}
 .md-map svg{position:absolute;inset:0;width:100%;height:100%;color:var(--ink)}
 .md-node{cursor:pointer}.md-node text{font:600 15px Nunito,sans-serif;pointer-events:none}
 .md-node:focus{outline:none}.md-node:focus-visible .shape,.md-node.sel .shape{stroke:var(--blue);stroke-width:4.5}
-.md-edge path{fill:none;stroke-width:2}.md-edge text{font:600 13px Nunito,sans-serif;fill:var(--mute);paint-order:stroke;stroke:light-dark(#fdfaf3,#262e4c);stroke-width:4px}
+.md-edge path{fill:none;stroke-width:2}.md-edge text{font:600 13px Nunito,sans-serif;fill:var(--mute);paint-order:stroke;stroke:light-dark(#f9fbfd,#262e4c);stroke-width:4px}
 .md-pop{animation:mdpop .5s var(--ease) both}@keyframes mdpop{from{opacity:0;transform:scale(.5)}}
 .md-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:16px;font-size:14px;color:var(--mute)}
 .md-bar .btn{min-height:40px;padding:0 16px;font-size:15px;color:var(--ink)}
@@ -163,7 +163,7 @@ pre.md-src .del{background:color-mix(in srgb,#e8604f 16%,transparent)}pre.md-src
   .learn .fit,.grid2{grid-template-columns:minmax(0,1fr)}.signoff{flex-wrap:wrap}}
 
 /* the stamp: a tiny flow map across three repos */
-.minimap{display:block;width:100%;aspect-ratio:1/1;background:radial-gradient(circle at 50% 38%,#fff4e2,#ead7be 70%)}
+.minimap{display:block;width:100%;aspect-ratio:1/1;background:radial-gradient(circle at 50% 38%,#f4f7fa,#d7dee7 70%)}
 .minimap text{font:700 11px 'Courier Prime',monospace;fill:#2f3b5c}
 /* three views of one explanation */
 .views{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
@@ -207,9 +207,9 @@ pre.md-src .del{background:color-mix(in srgb,#e8604f 16%,transparent)}pre.md-src
 <g stroke="#2f3b5c33" stroke-dasharray="4 5"><path d="M20 100H280M20 190H280"/></g>
 <g text-anchor="end"><text x="280" y="94">shop-api</text><text x="280" y="184">inventory-worker</text><text x="280" y="284">warehouse-sync</text></g>
 <g stroke="#2f3b5c" stroke-width="2" fill="none" marker-end="url(#stAh)"><path d="M104 62H158"/><path d="M208 76Q214 112 176 140"/><path d="M128 162Q110 196 140 232"/></g>
-<g stroke="#2f3b5c" stroke-width="2"><rect x="22" y="46" width="82" height="32" rx="16" fill="#fffaf1"/><rect x="160" y="46" width="96" height="32" rx="8" fill="#2a9d8f"/><rect x="96" y="134" width="96" height="32" rx="8" fill="#2a9d8f"/><rect x="142" y="222" width="104" height="32" rx="8" fill="#fffaf1" stroke="#2a9d8f" stroke-width="3"/></g>
+<g stroke="#2f3b5c" stroke-width="2"><rect x="22" y="46" width="82" height="32" rx="16" fill="#fbfcfd"/><rect x="160" y="46" width="96" height="32" rx="8" fill="#2a9d8f"/><rect x="96" y="134" width="96" height="32" rx="8" fill="#2a9d8f"/><rect x="142" y="222" width="104" height="32" rx="8" fill="#fbfcfd" stroke="#2a9d8f" stroke-width="3"/></g>
 <g style="font:700 12px Nunito,sans-serif" text-anchor="middle"><text x="63" y="66" style="font-size:11px">POST /stock</text><text x="208" y="66" fill="#fff" style="fill:#fff">publish</text><text x="144" y="154" style="fill:#fff">consume</text><text x="194" y="242">sync</text></g>
-<g fill="#e8604f"><circle cx="131" cy="62" r="10"/><circle cx="204" cy="112" r="10"/><circle cx="114" cy="202" r="10"/></g>
+<g fill="#d6336c"><circle cx="131" cy="62" r="10"/><circle cx="204" cy="112" r="10"/><circle cx="114" cy="202" r="10"/></g>
 <g text-anchor="middle" style="font:700 12px Nunito,sans-serif"><text x="131" y="66" style="fill:#fff">1</text><text x="204" y="116" style="fill:#fff">2</text><text x="114" y="206" style="fill:#fff">3</text></g>
 </svg>
 <div class="denom"><span>Village post</span><b>3</b></div>
@@ -276,8 +276,8 @@ pre.md-src .del{background:color-mix(in srgb,#e8604f 16%,transparent)}pre.md-src
 <div class="md-bar">
 <button class="btn" id="mdOnly" aria-pressed="false">Their part only</button>
 <span class="md-lg"><span class="md-sw" style="background:#2a9d8f"></span>new in their commits</span>
-<span class="md-lg"><span class="md-sw" style="background:#fffaf1;border:2.5px solid #2a9d8f"></span>changed by them</span>
-<span class="md-lg"><span class="md-sw" style="background:#fffaf1"></span>the code around it</span>
+<span class="md-lg"><span class="md-sw" style="background:#fbfcfd;border:2.5px solid #2a9d8f"></span>changed by them</span>
+<span class="md-lg"><span class="md-sw" style="background:#fbfcfd"></span>the code around it</span>
 <span class="md-lg"><span class="md-sw" style="background:transparent;border-style:dashed;border-color:currentColor"></span>outside the code</span>
 </div>
 <div class="md-points">
@@ -388,7 +388,7 @@ const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const byId=Object.fromEntries(N.map(n=>[n.id,n])), $=id=>document.getElementById(id);
 const mine=n=>n.them||n.chg, near=id=>mine(byId[id])||E.some(([f,t])=>(f===id&&mine(byId[t]))||(t===id&&mine(byId[f])));
 let sel='refund-svc', only=false;
-const shape=n=>{const [w,h]=SIZE[n.kind],x=-w/2,y=-h/2,st=n.chg?TEAL:'#2f3b5c',sw=n.chg?4:2,d=n.kind==='external'?' stroke-dasharray="6 5"':'',f=n.them?TEAL:n.kind==='external'?'#f3e6d0':'#fffaf1';
+const shape=n=>{const [w,h]=SIZE[n.kind],x=-w/2,y=-h/2,st=n.chg?TEAL:'#2f3b5c',sw=n.chg?4:2,d=n.kind==='external'?' stroke-dasharray="6 5"':'',f=n.them?TEAL:n.kind==='external'?'#e6ebf1':'#fbfcfd';
  if(n.kind==='api')return `<rect class="shape" x="${x}" y="${y}" width="${w}" height="${h}" rx="${h/2}" fill="${f}" stroke="${st}" stroke-width="${sw}"${d} filter="url(#mdSh)"/>`;
  if(n.kind==='db')return `<g class="shape" stroke="${st}" stroke-width="${sw}"${d} filter="url(#mdSh)"><path d="M${x} ${y+9}v${h-18}a${w/2} 9 0 0 0 ${w} 0v${-(h-18)}" fill="${f}"/><ellipse cx="0" cy="${y+9}" rx="${w/2}" ry="9" fill="${f}"/></g>`;
  return `<rect class="shape" x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="${f}" stroke="${st}" stroke-width="${sw}"${d} filter="url(#mdSh)"/>`};
