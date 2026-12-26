@@ -2,32 +2,47 @@
 
 ## I don't know what to type next
 
+Each new Claude Code session in a Village repo opens with a one-line reminder. In short:
+
 ```text
-/village:status
+/village:explain <what you want to understand>
+/village:ask <question>
+/village:dashboard
 ```
 
-It ends with the **Next** card: the exact command for where you are. Each new Claude Code session in a Village repo also opens with a one-line reminder.
+## "Village is not set up here yet"
 
-## "Village is not set up in this repo"
+`/village:dashboard` needs Village set up in the repo first. Run `/village:explain <what>`: it sets the repo up the first time, without questions.
 
-Run `/village:init` in that repo. Only want explanations? `/village:explain <what>` works without it.
+## "Not a git repo"
 
-## Village could not create my feature branch
+Village explains git repos: it reads history to find someone's work and diffs. Open Claude Code inside the repo (or one of its folders), not in a parent folder.
 
-Usually the repo is marked `read` in `.code-village/project.json`, so Village may not change it, not even to create a branch. Either:
+## My explanation found nobody
 
-- run `/village:mode`, pick a writing way, and say which repo Village may change; or
-- create it yourself, as the Next card shows: `git switch -c feature/<project> <base branch>`.
+The name in git can differ from the GitHub login. Try their name (`/village:explain what Alice Nguyen changed`) or their email. For older work add a time (`…in the last 90 days`). Commits in a repo that is not listed in `project.json` are not searched; see [Several repos](several-repos.md).
 
-Uncommitted and untracked files simply come along to the new branch.
+## "PR #123" did not work
 
-## "The tree is not clean" when a task starts
+A pull request is fetched from the GitHub remote of the repo. Check that `git remote -v` shows a GitHub URL and that `git fetch` works in a terminal. Without a remote, explain the branch or a range instead: `/village:explain main..feature/refunds`.
 
-`/village:start` needs every `write` repo clean (apart from `.code-village/`) so that the task branch starts from a known state. Commit or stash your changes, then start again.
+## There is no Simulate button
+
+The explanation was made before simulations existed (0.12.0). The bar says *No simulation yet* with the command:
+
+```text
+/village:explain simulate <slug>
+```
+
+It adds the anatomy and a simulation to that explanation without redoing it. Without a slug it works on the newest one.
+
+## The simulation stops early
+
+That is on purpose. A simulation only plays what the code does. If a message is published but nothing in the listed repos consumes it, the run ends at a red **the code stops here** that says what is missing. If the missing part lives in a repo Village does not know, add that repo (`/village:init`) and run `/village:explain simulate <slug>` again.
 
 ## The dashboard shows an old version
 
-The hub runs in the background for up to 8 idle hours. After an update the first Village command replaces it, unless a letter is waiting (it switches once you answer). A hub from 0.9.0 or earlier must be stopped once:
+The hub runs in the background for up to 8 idle hours. After an update the first Village command replaces it. A hub from 0.9.0 or earlier must be stopped once:
 
 ```bash
 pkill -f "village.*server/hub.py"
@@ -41,52 +56,27 @@ Then run `/village:dashboard`. See [Check the version](install.md#check-the-vers
 - Another program uses port 7788? Set `VILLAGE_PORT` to another port before starting Claude Code.
 - Look at `~/.code-village/hub.log`.
 
-## I stamped a letter, but nothing happens
-
-Claude stops waiting after about 15 minutes (5 in light mode) to save usage. Send any message in the chat, for example `go`: it picks up your stamp.
-
 ## Claude refuses to edit a file
 
-Read the reason; the [safety rules](safety.md) explain each one:
+*"/village:explain only explains…"* means this session is in the middle of an explanation. Let it finish; other sessions are not affected, and a lock left by an interrupted explanation lapses after 2 hours (30 minutes on Claude Code older than 2.1.9).
 
-- *"…is read-only in .code-village/project.json"*: the repo is marked `read`.
-- *"…outside every repo listed…"*: the file is in a repo Village does not know. Add the repo to `repos`, or set `scope.block_outside_repos` to `false`.
-- *"/village:explain only explains…"*: this session is in the middle of an explanation. Let it finish; other sessions are not affected, and a forgotten lock lapses after 2 hours.
-- During a task, your main session may only write records: ask for changes through the letter instead.
+Village never refuses anything outside an explanation.
 
 ## "PreToolUse:Bash hook failed"
 
-Village's safety guard runs before every command. That message means it could not start, usually for one of two reasons:
+Village's guard runs before every command. That message means it could not start, usually for one of two reasons:
 
 - **Village was updated while this Claude Code session was open.** The session still points to the old version, which is gone. Restart Claude Code, and every other open session too.
 - **Python 3 is missing or broken**, for example the `python3` stub on macOS before the Xcode Command Line Tools are installed. Run `python3 --version` in a terminal; [install Python](install.md#what-you-need) if it fails, then restart Claude Code.
 
 Since 0.12.1 the guard says which one it is instead of failing, and never blocks a command because it could not start.
 
-## Claude asks me before every command
-
-The guard could not run its checks, usually because `python3` is older than 3.10 or missing. Install Python 3.10+ ([how](install.md#what-you-need)) and restart Claude Code. The message says the exact reason.
-
-## A merge conflict stopped the task
-
-Village never resolves conflicts silently: it aborts the merge, so your feature branch is unchanged, and lists the files that conflict. Usually your feature branch changed while the task ran. Merge the task branch yourself, `git merge --no-ff agent/<task-slug>` on your feature branch, and resolve the conflicts (Claude can help once the task is stopped with `/village:stop`).
-
-## The task is stuck, or I want to start over
-
-- `/village:stop` pauses it and keeps every record and commit.
-- `/village:start --resume` continues.
-- To abandon it for good: `/village:stop`, then switch back to your feature branch. The task branch `agent/<task-slug>` stays for reference; delete it yourself if you like.
-
-## My explanation found nobody
-
-The name in git can differ from the GitHub login. Try their name (`/village:explain what Alice Nguyen changed`) or their email. For older work add a time (`…in the last 90 days`). Commits in a repo that is not listed in `project.json` are not searched; see [Several repos](several-repos.md).
-
 ## It uses too much of my plan's usage
 
-- Use [Write code fast](ways-of-working.md#write-code-fast) or [light mode](ways-of-working.md#light-mode).
-- Answer letters while Claude is still waiting, so it does not stop and resume.
-- `/compact` after a few steps is safe: Village keeps its own progress notes.
+- Explain a smaller part: a folder instead of the whole repo, `this week` instead of `this year`.
+- Ask follow-ups with `/village:ask`: it reuses the explanations you already have.
+- `/village:explain list` shows what was explained before; reopen it on the dashboard instead of explaining it again.
 
 ## Still stuck?
 
-Open an issue on [GitHub](https://github.com/everleepham/code-village-post/issues) with the output of `/village:status` and the last lines of `~/.code-village/hub.log`.
+Open an issue on [GitHub](https://github.com/everleepham/code-village-post/issues) with what you typed, what happened, and the last lines of `~/.code-village/hub.log`.

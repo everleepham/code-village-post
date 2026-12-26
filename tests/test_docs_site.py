@@ -74,7 +74,13 @@ class DocsSiteTests(unittest.TestCase):
 
     def test_the_home_page_links_to_the_docs(self):
         with open(os.path.join(ROOT, "site", "index.html"), encoding="utf-8") as f:
-            self.assertIn('href="docs/"', f.read())
+            home = f.read()
+        self.assertIn('href="docs/"', home)
+        self.assertIn("It takes a village to understand a codebase", home)
+        for src in re.findall(r'src="docs/(img/[^"]+)"', home):  # pictures the docs build copies next to the pages
+            self.assertTrue(os.path.exists(os.path.join(self.out, src)), src)
+        for gone in ("vendor/three.min.js", "/village:start", "snow globe"):
+            self.assertNotIn(gone, home)
 
 
 if __name__ == "__main__":

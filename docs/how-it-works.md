@@ -1,55 +1,53 @@
 # How it works
 
-## The agents
+## The explainer
 
-Village is a team of seven agents and a Postmaster. Each agent has one job and only the rights that job needs.
+Village has one agent, the **explainer**. Your main Claude Code session turns your words into a selection of code (a person's commits, a pull request, a range, a folder or a flow), then hands it to the explainer, which reads that code and:
 
-| Agent | Writes | Job |
-|---|---|---|
-| **context** | reports | the sorting clerk: reads the brief and every listed repo, draws the code map |
-| **planner** | reports | asks the hard "what happens when…?" questions, compares approaches, plans steps and tests, reviews your ideas |
-| **coder** | code only | writes one step under the line limit; never writes tests, never commits |
-| **tester** | tests only | writes the approved tests and runs the test suites, against a baseline |
-| **reviewer** | reports | reviews each step, then all steps together, for bugs, security holes and drift |
-| **evaluator** | reports | writes the report card from the existing evidence, and the problem report when needed |
-| **explainer** | reports | answers your questions, writes the tour, the handover and explanations of code, in your language |
+1. draws the **map** of the explained part and what it connects to (for a flow, one lane per repo and numbered steps);
+2. draws the **anatomy**: a small parser lists the functions, interfaces and structs and the calls between them, and the explainer keeps the ones that matter and checks each link against the code;
+3. writes the **simulation**: one real case, step by step, each step tied to a real call or a real line; if the code stops early, the run stops there and says what is missing;
+4. fills the **technology panel** and the notes, writes `explanation.md` in your language, and validates everything.
 
-The **Postmaster** is your main Claude Code session. It delegates to the agents, keeps the records in `.code-village/`, commits approved steps and runs the letters. During a task it cannot edit code itself; the guard makes sure of that.
+`/village:ask` uses the same explainer to answer follow-up questions from the code and the explanations.
 
-The definitions are in [`agents/`](https://github.com/everleepham/code-village-post/tree/main/agents), and the Postmaster's route in [`skills/start/SKILL.md`](https://github.com/everleepham/code-village-post/blob/main/skills/start/SKILL.md).
+The definitions are in [`agents/explainer.md`](https://github.com/everleepham/code-village-post/blob/main/agents/explainer.md) and [`skills/explain/SKILL.md`](https://github.com/everleepham/code-village-post/blob/main/skills/explain/SKILL.md).
 
 ## The parts of the plugin
 
 ```text
 .claude-plugin/   the plugin and marketplace manifests
-skills/           the /village:… commands
-agents/           the seven agents
-hooks/            the safety guard (Python) and the start-of-session checks
-server/           the MCP server Claude talks to, and the hub behind the dashboard
-ui/dashboard/     the dashboard pages: 3D globes, paper view, code map
-tools/            small command-line tools the agents use: the code map, the anatomy, explanations, quality checks…
-templates/        the checklists, rubric, card and handover outlines the agents follow
+skills/           the /village:… commands: explain, ask, dashboard, init
+agents/           the explainer
+hooks/            the read-only guard (Python) and the start-of-session checks
+server/           the hub behind the dashboard
+ui/dashboard/     the dashboard page: the list, the map, the anatomy and the simulation
+tools/            command-line tools the explainer uses: explanations, the map, the anatomy, setup, the dashboard link
+templates/        the plain-language guide and an example project.json
 ```
 
 Everything is Python standard library and plain JavaScript; there is nothing to install besides Python 3.10+.
 
+## The read-only guard
+
+A `PreToolUse` hook runs before every tool call. While a session is explaining (it holds a lock in `.code-village/explain/locks/`), the hook refuses:
+
+- writing or editing files anywhere but `.code-village/` and temporary folders;
+- every git command that would change a repo. Commands that only read are allowed: `log`, `show`, `diff`, `status`, `blame`, `grep`, `ls-files`, `rev-parse`, `fetch`, branch and tag listings, `stash list`, and the like.
+
+Outside an explanation, the hook does nothing. Other Claude Code sessions on the same repo are never affected. If Python is missing or the hook breaks, it never blocks a command; Claude Code shows a warning instead.
+
 ## The dashboard and the hub
 
-The plugin ships a small **MCP server** (`server/mcp_server.py`) that Claude uses to open letters and wait for your answer. On first use it starts the **hub** (`server/hub.py`) in the background, shared by all your Claude Code sessions. The hub serves the dashboard, keeps the open letters, and reads each project's records.
+`/village:dashboard` and `/village:explain` start the **hub** (`server/hub.py`) in the background, shared by all your Claude Code sessions. It serves the dashboard and reads each project's records. It never writes to a repo.
 
 - It listens on `127.0.0.1` only, checks the `Host` header, and needs a per-user token on every request.
 - It stops after 8 idle hours, and a newer plugin version replaces it on first use (see [Update](install.md#update)).
 
 ## What costs usage
 
-The dashboard costs **no tokens**: the 3D globes, the paper view and the code map run in your browser. What costs usage is the agents' work, and **waiting**: while a letter is on your desk, Claude checks for your answer every 5 minutes, and each check re-reads the conversation. So Claude stops waiting after about 15 minutes (5 in light mode) and picks up your answer when you next write. See [Waiting costs usage](letters.md#waiting-costs-usage).
-
-To spend less, use [light mode](ways-of-working.md#light-mode) or Write code fast.
-
-## Light on context
-
-Agents write their full reports to `.code-village/reports/…` and hand the Postmaster only a status line and a ten-line summary. The Postmaster passes file paths instead of file contents, and after every approved step writes a short progress note to `state.json`. So `/compact` or `/village:start --resume` never loses the thread. Every three approved steps, Village reminds you that `/compact` is safe.
+The dashboard costs **no tokens**: the map, the anatomy and the simulation run in your browser. What costs usage is the explainer reading code and writing. A folder or a person's week of work is usually a few minutes; a long flow across several repos reads more.
 
 ## Written for beginners
 
-Everything you read follows one [plain-language guide](https://github.com/everleepham/code-village-post/blob/main/templates/plain-language.md): the point first, short sentences, real names and values, a **New words** box for each technical term, and an everyday comparison for each new idea. Chat messages stay at three lines; the details are in the letters and the records.
+Everything you read follows one [plain-language guide](https://github.com/everleepham/code-village-post/blob/main/templates/plain-language.md): the point first, short sentences, real names and values, a **New words** box for each technical term, and an everyday comparison for each new idea.

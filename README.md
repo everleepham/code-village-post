@@ -1,12 +1,12 @@
 # Village
 
-*Your code, raised by a village.* · [Website](https://everleepham.github.io/code-village-post/)
+*It takes a village to understand a codebase.* · [Website](https://everleepham.github.io/code-village-post/)
 
-A Claude Code plugin for **beginners and junior developers** who want to finish a real task on an existing codebase *and* come out understanding it: what Claude did, why, and how that part of the codebase works.
+A Claude Code plugin for **beginners and junior developers** who join a codebase and need to understand it: the part a teammate just added, a pull request, a folder, or one whole flow across several repos.
 
-A small post office of agents takes your task, asks about edge cases until it understands, then codes, tests, reviews and commits **one small step at a time**. After each step it waits for your approval, and you can ask *how* and *why* at any point. At the end a judge scores the work, a handover booklet explains it, and your approval merges it into your feature branch. It never pushes.
+Point Village at a part of the code in plain words. It finds the code, explains it in your language, and draws it: a **map** of where that part plugs in, an **anatomy** of its functions, interfaces and structs and how they call each other, and a **simulation** that plays one real case through the code, step by step. Village only reads. It never changes your code.
 
-![The shelf of snow globes](docs/shelf.png)
+![The explain view: their part in teal, the technology panel in the corner](docs/explain.png)
 
 ## Install
 
@@ -17,63 +17,39 @@ A small post office of agents takes your task, asks about edge cases until it un
 
 Needs Python 3.10+, runnable as `python3`. No other dependencies.
 
-Explanations (answers to your questions and the handover) are in English by default. `/village:init` asks which language you want, and any language works: set `"language": {"explain": "Tiếng Việt"}` in `.code-village/project.json` to change it later. The agents always work in English among themselves.
-
 ## Use
 
-Run `/village:init` once in your repo. It asks **how you want to work**, then only what that needs, and ends with the exact command to type next:
-
-| Way of working | What you approve | Next command |
-|---|---|---|
-| **Write code + explain** | every question round, the plan, every step, the merge | `/village:start <what you want built>` |
-| **Write code fast** | the plan and the merge; the steps in between run without stopping | `/village:start <what you want built>` |
-| **Explain only** | nothing: Village never changes code | `/village:explain <what>` |
-
-Switch any time with `/village:mode`. Lost? `/village:status` says where things stand and what to type next, and every new Claude Code session opens with a one-line reminder. `/village:explain` works even without `/village:init`: it sets itself up for explaining only.
-
 ```text
-/village:init                 # once per project: pick a way of working
-/village:mode                 # switch: write code + explain, write code fast, explain only
-/village:start <task>         # run the whole route (--light to save usage, --resume to continue)
-/village:status               # where is everyone?
-/village:ask <question>       # ask the explainer, in your language
-/village:explain <what>       # explain without coding: "the part @alice just added", "PR #12", "the sync inventory flow"
-/village:dashboard            # open the post office in your browser
-/village:stop                 # pause the run
-/village:lessons              # what the team has learned
+/village:explain the part @alice just added
+/village:explain PR #123
+/village:explain src/payments
+/village:explain the sync inventory flow      # one flow, across every repo it touches
+/village:ask why does the consumer ack before saving?
+/village:dashboard                             # every explanation, with its map, anatomy and simulation
 ```
 
-## How a task runs
+`/village:explain` works in any git repo with no setup: the first time, it sets Village up for that repo, without questions. Run `/village:init` instead if you want to list other repos a flow goes through, or pick the language of the explanations (English by default; any language works).
 
-1. **Context**: reads every listed repo, draws a map of the parts the task touches, and gives you a plain-language tour of how they work today.
-2. **Questions**: the planner asks about edge cases until nothing is vague. *You approve.*
-3. **Plan**: two approaches compared, then steps of at most 100 lines and a test plan. *You approve, pick the other approach, add or remove tests, or propose your own idea: the planner tells you its strengths, weaknesses and whether it works here.*
-4. **Steps**: code → tests → review → commit, one step at a time. *You approve, return, revert or ask.*
-5. **Judging**: a report card on 7 criteria, each must reach 9/10, including **no collateral damage**. Up to 2 automatic patch rounds, each one shown to you as a letter. *You approve each patch.*
-6. **Handover**: `HANDOVER.md` in your language, with a diagram and a quiz.
-7. **Merge**: *your approval* merges the task branch into your feature branch.
+## What you get
 
-## Dashboard
+- **In the chat:** one line saying what was found (`shop-api: 3 commits by Alice Nguyen, 4 files`), a short explanation and a Mermaid diagram.
+- **The map:** the code around that part, with their part in teal. Click a part to read its note and its code; a part they changed opens on the diff of their commits only. A flow gets one lane per repo and numbered steps.
+- **The anatomy:** the functions, methods, interfaces and structs inside, and which calls which, in which file, at which line.
+- **The simulation:** press **▶ Simulate** to watch one real case move through the code. Each step lights up the part that acts and jumps to its line. If the code is missing a part (a consumer nobody wrote yet), the simulation stops there and says so. Village never invents code that is not there.
+- **The technology panel:** what the technology behind it is (NATS JetStream, Postgres, Redis, …) and which of its features this code uses.
 
-Snow globes, one per project, each with an origami post office inside (a flat paper view is one click away). Stamp letters, answer questions and ask the help desk there. **Code map** shows your code beside a small network of the parts the task touches: red is new, a red outline is changed, dashed is planned. Everything also works in the chat.
+![Simulate: one real case, step by step](docs/simulate.png)
 
-![The code map: a diff on the left, the parts the task touches on the right](docs/code-map.png)
+## Read only, enforced
 
-## Safety
-
-A hook enforces these rules, so they hold even if an agent forgets them:
-
-- Never opens pull or merge requests.
-- Asks you before `push`, rebase, amend, reset, or deleting branches.
-- Writes only to repos marked `write`. The coder never writes tests and the tester writes only tests.
-- Commit messages follow `type(scope): summary`.
-- Merge conflicts stop the run and are reported to you.
+While an explanation is being written, a hook refuses any change to the repo: no file edits outside Village's own records, and only git commands that read (`log`, `show`, `diff`, `blame`, …). Another Claude Code session working on the same repo is not affected. Village keeps its records in `.code-village/`, which it hides from git through `.git/info/exclude`.
 
 ## Learn more
 
-- [Documentation](https://everleepham.github.io/code-village-post/docs/) (also readable here in [`docs/`](docs/README.md)): install, quick start, ways of working, writing code, explain only, dashboard, several repos, commands, configuration, safety, troubleshooting
-- [Acceptance test](docs/TESTING.md) and a [demo project](examples/refund-demo)
+- [Documentation](https://everleepham.github.io/code-village-post/docs/) (also readable here in [`docs/`](docs/README.md)): install, quick start, explaining code, the dashboard, several repos, commands, configuration, troubleshooting
+- [Acceptance test](docs/TESTING.md)
 - [Dashboard and hub API](ui/README.md)
+- Village used to write code too. The last version that did is tagged [`v0.12.2`](https://github.com/everleepham/code-village-post/tree/v0.12.2).
 
 ## Develop
 

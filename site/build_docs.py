@@ -33,10 +33,7 @@ PAGES = [
         ("quick-start", "docs/quick-start.md", "Quick start"),
     ]),
     ("Using Village", [
-        ("ways-of-working", "docs/ways-of-working.md", "Ways of working"),
-        ("writing-code", "docs/writing-code.md", "Writing code"),
-        ("letters", "docs/letters.md", "Letters and your answers"),
-        ("explain", "docs/explain.md", "Explain only"),
+        ("explain", "docs/explain.md", "Explaining code"),
         ("dashboard", "docs/dashboard.md", "The dashboard"),
         ("several-repos", "docs/several-repos.md", "Several repos"),
     ]),
@@ -44,7 +41,6 @@ PAGES = [
         ("commands", "docs/commands.md", "Commands"),
         ("configuration", "docs/configuration.md", "Configuration"),
         ("records", "docs/records.md", "Records"),
-        ("safety", "docs/safety.md", "Safety rules"),
         ("how-it-works", "docs/how-it-works.md", "How it works"),
     ]),
     ("Help", [
@@ -172,7 +168,7 @@ PAGE = """<!DOCTYPE html>
 </main>
 <aside class="otp" aria-label="On this page">{toc}</aside>
 </div>
-<footer><div class="wrap"><span>Village {version} · MIT licensed · nothing is pushed without you</span><a href="{repo}">github.com/everleepham/code-village-post</a></div></footer>
+<footer><div class="wrap"><span>Village {version} · MIT licensed · it only reads, it never changes your code</span><a href="{repo}">github.com/everleepham/code-village-post</a></div></footer>
 <script src="docs.js?v={version}"></script>
 </body>
 </html>

@@ -1,10 +1,10 @@
-# Explain only
+# Explaining code
 
-`/village:explain` is for **reading** code, not writing it. Point it at a part of the codebase in plain words, and Village explains it with its own map and a panel on the technology behind it. It never changes code.
+`/village:explain` is the heart of Village. Point it at a part of the codebase in plain words, and Village explains it with its own map, an anatomy of its functions, a simulation and a panel on the technology behind it. It only reads: it never changes code.
 
 ![The explain view: their part in teal, the technology panel in the corner](explain.png)
 
-It works in any repo: if Village is not set up yet, it sets the repo up for explaining only, without questions.
+It works in any git repo: if Village is not set up yet, it sets the repo up without questions.
 
 ## What you can ask for
 
@@ -36,7 +36,7 @@ A code map of the repo where **that part is teal**: new parts filled, changed pa
 
 - Click a part to read its **note** (what it does, in one or two sentences) and its code. A part they changed opens on the **diff of their commits only**, not later work by others.
 - **Their part only** fades everything not next to it.
-- The menu at the top switches between your task map and every explanation you made.
+- The menu at the top switches between every explanation you made; **← All explanations** goes back to the list.
 
 ### The anatomy
 
@@ -83,6 +83,15 @@ Every repo the flow passes through must be listed in `project.json`; read-only a
 
 A person's work across repos works the same way: `/village:explain the part @alice just added` looks in every listed repo, and each part's diff shows only the commits in its own repo.
 
+## Ask a follow-up
+
+```text
+/village:ask why does the consumer ack before saving?
+/village:ask what happens if the stock API is down?
+```
+
+The explainer answers from the code and from the explanations you already have, in your explanation language, and points to the lines it used as `repo/path:line`. If the answer is not in the code, it says so instead of guessing. Questions and answers are kept in `.code-village/qa-log.md`.
+
 ## Nothing changes, only in this session
 
 While an explanation is being written, the guard refuses code edits, commits and new branches **in the Claude Code session that explains**. Other Claude Code sessions on the same repo keep working as usual.
@@ -93,4 +102,4 @@ While an explanation is being written, the guard refuses code edits, commits and
 
 ## Where explanations are kept
 
-In `.code-village/explain/<slug>/`: what was selected (`selection.json`), the map, the technology panel, the notes and `explanation.md`. They stay there, and the map's menu on the dashboard reopens any of them. See [Records](records.md#explanations).
+In `.code-village/explain/<slug>/`: what was selected (`selection.json`), the map, the technology panel, the notes and `explanation.md`. They stay there, and the dashboard lists them all, newest first. See [Records](records.md#explanations).

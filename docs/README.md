@@ -1,32 +1,34 @@
 # Village documentation
 
-Village is a Claude Code plugin for **beginners and junior developers**. It helps you finish a real task on an existing codebase *and* understand it: what Claude did, why, and how that part of the code works. It is not built to make you faster. It is built to make you understand.
+*It takes a village to understand a codebase.*
 
-A small team of agents works like a post office. They take your task, ask about the cases you did not think of, plan, then code, test, review and commit **one small step at a time**. Every decision that matters comes to you as a **letter** you approve, send back or undo. You can ask *how* and *why* at any point, in your own language.
+Village is a Claude Code plugin for **beginners and junior developers** who need to understand code they did not write: the part a teammate just added, a pull request, a folder, or one whole flow across several repos. It is not built to make you faster. It is built to make you understand.
 
-![The shelf of snow globes: one per project](shelf.png)
+Point it at a part of the code in plain words. Village finds the code, explains it in your language, and draws it three ways:
 
-## Pick your way of working
+| | What it shows |
+|---|---|
+| **The map** | where that part plugs into the rest of the code; for a flow, one lane per repo and numbered steps |
+| **The anatomy** | its functions, interfaces and structs, and which calls which, in which file, at which line |
+| **The simulation** | one real case played through the code, step by step, stopping where the code stops |
 
-| | You approve | Village explains | Start with |
-|---|---|---|---|
-| **Write code + explain** | the questions, the plan, every step, the merge | every step, a tour of the code, a handover with a quiz | `/village:start <what you want built>` |
-| **Write code fast** | the plan and the merge | a short handover | `/village:start <what you want built>` |
-| **Explain only** | nothing: no code changes | the part, person's work or flow you ask about | `/village:explain <what>` |
+![The explain view: their part in teal, the technology panel in the corner](explain.png)
 
-You pick one in `/village:init` and switch any time with `/village:mode`. See [Ways of working](ways-of-working.md).
+Village only reads. It never changes your code, and a hook makes sure of it.
 
 ## Where to go next
 
 - New here? [Install](install.md), then the [Quick start](quick-start.md). It takes about five minutes.
-- Want Village to build something? [Writing code](writing-code.md) walks through a task from the first question to the merge, and [Letters and your answers](letters.md) shows what you approve and how.
-- Want to understand code someone else wrote? [Explain only](explain.md).
-- Working with more than one repo? [Several repos](several-repos.md).
-- Looking something up? [Commands](commands.md), [Configuration](configuration.md), [Records](records.md), [Safety rules](safety.md).
+- Everything `/village:explain` can do: [Explaining code](explain.md).
+- Reading the map, the anatomy and the simulation: [The dashboard](dashboard.md).
+- A flow that crosses repos? [Several repos](several-repos.md).
+- Looking something up? [Commands](commands.md), [Configuration](configuration.md), [Records](records.md), [How it works](how-it-works.md).
 - Something not working? [Troubleshooting](troubleshooting.md).
 
 ## Three promises
 
-- **Nothing happens behind your back.** Every step, patch and merge waits for your approval (in Write code fast: the plan and the merge). A hook enforces the important limits, so they hold even if an agent forgets them. Village never pushes and never opens pull requests.
-- **Everything is explained in plain words.** Short sentences, real names and values, a **New words** box for every technical term, and an everyday comparison for every new idea. Any language you like.
-- **Your code stays on your machine.** The dashboard is a small local server on `127.0.0.1`. Nothing about your project is sent anywhere except to Claude, as in any Claude Code session.
+- **Nothing changes.** While Village explains, the guard refuses file edits and any git command that would change the repo, in that session. Village keeps its own notes in `.code-village/`, hidden from git.
+- **Everything is explained in plain words.** Short sentences, real names and values, a **New words** box for every technical term. Any language you like.
+- **Nothing is invented.** Every part on the map, every arrow in the anatomy and every step of a simulation is checked against a real line of code. If the code is missing something, Village says so.
+
+Village used to write code too: plan, code, test and review in small steps. That workflow was removed in 0.13; the last version that has it is tagged `v0.12.2`.
