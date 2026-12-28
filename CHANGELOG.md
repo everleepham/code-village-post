@@ -2,6 +2,17 @@
 
 Village follows [Semantic Versioning](https://semver.org/). Before 1.0, a minor version can change what Village does.
 
+## 0.14.0 — 2026-12-28
+
+### Added
+- **The big picture.** `/village:explain the big picture` (or `overview`, `the whole repo`, `where do I start`) explains the whole codebase at once: one map with a lane per repo and one for what is outside the code, where each program starts in teal on the left, plain names for every part, how the repos talk, which files to open first, and 3 to 6 flows worth explaining next.
+- `tools/overview.py`: a scanner that looks at every listed repo without a model (parts, imports between them, entry points, routes, technologies from manifests, compose files and imports) and drafts the map, so an overview of a large repo reads a few dozen files, not all of them.
+- **Explain next** on the dashboard: the big picture's flows, each with its `/village:explain the … flow` command and a **Copy** button. The big picture is listed first in its project, and has no Anatomy button (explain a flow for that).
+- The Next card and the start-of-session line suggest the big picture until one exists.
+
+### Changed
+- Mermaid diagrams in the chat use the dashboard's colours (teal for the explained part).
+
 ## 0.13.0 — 2026-12-27
 
 Village now does one thing: it helps you understand code. *It takes a village to understand a codebase.*

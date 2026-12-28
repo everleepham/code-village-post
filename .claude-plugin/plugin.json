@@ -1,8 +1,8 @@
 {
   "name": "village",
   "displayName": "Village",
-  "version": "0.13.0",
-  "description": "Explains code to beginners and junior developers: a teammate's work, a pull request, a folder or a whole flow across repos, with a map, an anatomy of the functions and a step-by-step simulation. Read only: it never changes code.",
+  "version": "0.14.0",
+  "description": "Explains code to beginners and junior developers: the big picture of a codebase, a teammate's work, a pull request, a folder or a whole flow across repos, with a map, an anatomy of the functions and a step-by-step simulation. Read only: it never changes code.",
   "author": {
     "name": "everleepham",
     "url": "https://github.com/everleepham"
