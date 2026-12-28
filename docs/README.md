@@ -8,6 +8,7 @@ Point it at a part of the code in plain words. Village finds the code, explains 
 
 | | What it shows |
 |---|---|
+| **The big picture** | the whole codebase at once: its parts, how they talk, and which flows to explain next |
 | **The map** | where that part plugs into the rest of the code; for a flow, one lane per repo and numbered steps |
 | **The anatomy** | its functions, interfaces and structs, and which calls which, in which file, at which line |
 | **The simulation** | one real case played through the code, step by step, stopping where the code stops |

@@ -20,6 +20,7 @@ Needs Python 3.10+, runnable as `python3`. No other dependencies.
 ## Use
 
 ```text
+/village:explain the big picture               # new here? the whole codebase, and what to explain next
 /village:explain the part @alice just added
 /village:explain PR #123
 /village:explain src/payments
@@ -32,6 +33,7 @@ Needs Python 3.10+, runnable as `python3`. No other dependencies.
 
 ## What you get
 
+- **The big picture:** every repo's parts on one map, one lane per repo, where each program starts in teal, and 3 to 6 flows worth explaining next, each with the command to type.
 - **In the chat:** one line saying what was found (`shop-api: 3 commits by Alice Nguyen, 4 files`), a short explanation and a Mermaid diagram.
 - **The map:** the code around that part, with their part in teal. Click a part to read its note and its code; a part they changed opens on the diff of their commits only. A flow gets one lane per repo and numbered steps.
 - **The anatomy:** the functions, methods, interfaces and structs inside, and which calls which, in which file, at which line.

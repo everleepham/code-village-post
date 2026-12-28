@@ -10,6 +10,7 @@ It works in any git repo: if Village is not set up yet, it sets the repo up with
 
 | You write | Village explains |
 |---|---|
+| `/village:explain the big picture` | the whole codebase: its parts, how they talk, where to start reading, and which flows to explain next |
 | `/village:explain the part @alice just added` | what that person changed recently (their commits), in every listed repo |
 | `/village:explain what Alice Nguyen did this week` | the same, by name and time |
 | `/village:explain PR #123` | a pull request, fetched locally (needs a GitHub remote) |
@@ -59,6 +60,27 @@ Click a feature to read what it does: every part that does not use it fades. The
 - **Why it was probably done this way**, and the alternatives;
 - **Worth checking**: risks, missing tests, open questions;
 - **New words**, and **Sources** as `repo/path:line`.
+
+## The big picture
+
+New to a codebase? Start here:
+
+```text
+/village:explain the big picture
+```
+
+("overview", "the whole repo" and "where do I start" work too.) It covers every repo listed in `project.json`, as the code is today.
+
+![The big picture: one lane per repo, where each program starts in teal, and the flows to explain next](overview.png)
+
+- **A quick scan first.** Before reading anything, a small tool looks at every repo without a model: its folders and packages, which one imports which, where each program starts (`main`, a web server, a command), and the technologies its manifests and imports show. So the explainer reads only the files that say what each part is for (READMEs, entry points, routes), not the whole repo.
+- **The map** has one lane per repo and one for what is outside the code (NATS, PostgreSQL, Stripe…). Where a program starts is in teal, on the left; what it uses sits to the right. The explainer gives each part a plain name, removes the noise, and adds what the scan cannot see: the message or HTTP call that joins two repos.
+- **Explain next.** The overview ends with 3 to 6 flows worth understanding first, each with the command to type, for example `/village:explain the checkout flow`. They also sit at the top of the explanation on the dashboard, with a **Copy** button.
+- **The written overview** says what the product does, lists the parts per repo, how they talk, and which files to open first, in order.
+
+The big picture has no anatomy and no simulation: those belong to one flow. Explain a flow next to get them.
+
+On the dashboard, the big picture is always listed first in its project.
 
 ## A flow across several repos
 

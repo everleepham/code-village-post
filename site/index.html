@@ -251,6 +251,7 @@ pre.md-src .del{background:color-mix(in srgb,#d6336c 16%,transparent)}pre.md-src
 <section class="sec" id="ask">
 <div class="sec-h"><h2>What you can ask</h2><p>One command, in your own words. Village works out what code you mean.</p></div>
 <ul class="asks">
+<li class="slip" style="grid-column:1/-1"><code>/village:explain the big picture</code><span>new here: every part of every repo, and which flows to explain next</span></li>
 <li class="slip"><code>/village:explain the part @alice just added</code><span>a teammate's recent commits, in every repo you listed</span></li>
 <li class="slip"><code>/village:explain PR #123</code><span>a pull request, fetched locally without touching your branches</span></li>
 <li class="slip"><code>/village:explain src/payments</code><span>a folder or a file, as the code is today</span></li>
@@ -359,7 +360,7 @@ pre.md-src .del{background:color-mix(in srgb,#d6336c 16%,transparent)}pre.md-src
 {
 const $=id=>document.getElementById(id);
 const CMDS=[['/plugin marketplace add everleepham/code-village-post','Add the marketplace'],['/plugin install village@code-village-post','Install the plugin, then restart Claude Code'],
-['/village:explain the part @alice just added','Explain a teammate\'s work, a PR, a folder or a flow'],['/village:dashboard','Open the map, the anatomy and the simulation in your browser'],
+['/village:explain the big picture','New here? Start with the whole codebase'],['/village:explain the part @alice just added','Then a teammate\'s work, a PR, a folder or a flow'],['/village:dashboard','Open the map, the anatomy and the simulation in your browser'],
 ['/village:ask why ack before saving?','Ask a follow-up, any time'],['/village:init','Optional: list other repos, pick the language']];
 $('cmds').innerHTML=CMDS.map(([c,p],i)=>`<div class="cmd slip"><div class="row"><code id="c${i}">${c.replace(/</g,'&lt;')}</code><button class="copy" data-copy="c${i}">Copy</button></div><p>${p}</p></div>`).join('');
 document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',async()=>{const t=$(b.dataset.copy).textContent;

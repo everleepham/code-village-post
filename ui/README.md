@@ -22,5 +22,5 @@ The token arrives once in the link (`?t=…`), is kept in `sessionStorage` for t
 | GET | `/api/projects/<id>/map` | the code map left by Village 0.12 and earlier (`.code-village/map.json`), or an empty one |
 | GET | `/api/projects/<id>/code?repo=&path=&mode=file\|diff&explain=<slug>` | one file of a listed repo, read only. `diff` needs `explain`: it is the diff of the explained commits only. Refuses paths outside the repo, `.git`, secret files (403), large (413) and binary (415) files |
 | GET | `/api/projects/<id>/explains` | explanations, newest first: slug, request, who, commits, files, active |
-| GET | `/api/projects/<id>/explains/<slug>` | one explanation: selection, map, anatomy, domain (technology and features), notes, `explanation.md` |
+| GET | `/api/projects/<id>/explains/<slug>` | one explanation: selection, map, anatomy, domain (technology and features), notes, `explanation.md`, and for the big picture `overview` (each repo's size and languages, the flows to explain next) |
 | POST | `/api/projects/register` | `{root}` |

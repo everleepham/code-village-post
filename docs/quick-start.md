@@ -12,12 +12,13 @@ claude
 ## 2. Ask about a part of the code
 
 ```text
-/village:explain the part @alice just added
+/village:explain the big picture
 ```
 
-Or any of these:
+New to the codebase? That is the best first command: the parts of every repo, how they talk, where to start reading, and which flows to explain next. Then go one level down:
 
 ```text
+/village:explain the part @alice just added
 /village:explain PR #123
 /village:explain src/payments
 /village:explain how retries work
@@ -63,6 +64,7 @@ It asks which other repos a flow may go through (read-only) and which language y
 ```text
 Village 0.13.0 · shop-api, inventory-worker
 Next, ask about any part of the code:
+  /village:explain the big picture       (new here? start with this)
   /village:explain the part @<github login> just added
   /village:explain the <name> flow        (follows it across your repos)
   /village:explain <folder or file>

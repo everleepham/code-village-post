@@ -6,6 +6,11 @@ The automated tests cover the guard hook, the hub, the tools and the dashboard i
 - [ ] `/plugin marketplace add everleepham/code-village-post`, then `/plugin install village@code-village-post`, then restart Claude Code.
 - [ ] A new session in a repo without Village shows nothing from Village. (To see the safety net, temporarily run Claude Code with a `PATH` that has no Python: a warning appears at start-up.)
 
+## The big picture
+- [ ] `/village:explain the big picture` in a repo with a few folders (and, if you have them, the other repos listed). The map has one lane per repo and one for what is outside the code; where each program starts is in teal on the left; parts have plain names, not folder names.
+- [ ] The explanation starts with **Explain next**: 3 to 6 flows, each with a `/village:explain the … flow` command and a **Copy** button. Copy one and run it: it explains that flow.
+- [ ] There is no **Anatomy** button on the big picture, and it is listed first on the dashboard.
+
 ## A person's work
 - [ ] Run `/village:explain the part @<their login> just added`. Village sets itself up without questions: `.code-village/project.json` exists, `.code-village/` is listed in `.git/info/exclude`, and `git status` is clean.
 - [ ] Claude names the commits it found (`<repo>: N commits by <name>, M files`) and asks nothing else unless nobody matches.

@@ -19,6 +19,7 @@ Each `/village:explain` gets a folder `explain/<slug>/`:
 | `map.json` | the map of the explained part and what it connects to; a flow also has numbered steps and one lane per repo |
 | `domain.json` | the technology panel: what it is, its features, and which ones this code uses |
 | `notes.json` | a short note per part of the map |
+| `overview.json` | the big picture only: each repo's parts, imports, entry points and technologies from the scan, and the flows to explain next |
 | `anatomy.json` | the functions, interfaces and structs inside the explained part, how they connect, what outside the code they use (each with its line), and the simulation's steps |
 | `explanation.md` | the written explanation, in your language |
 

@@ -9,6 +9,8 @@ Village has one agent, the **explainer**. Your main Claude Code session turns yo
 3. writes the **simulation**: one real case, step by step, each step tied to a real call or a real line; if the code stops early, the run stops there and says what is missing;
 4. fills the **technology panel** and the notes, writes `explanation.md` in your language, and validates everything.
 
+For **the big picture**, a scanner (`tools/overview.py`) first looks at every repo without a model (parts, imports, entry points, technologies) and drafts the map; the explainer then reads only the files that say what each part is for, names the parts plainly, and picks the flows to explain next.
+
 `/village:ask` uses the same explainer to answer follow-up questions from the code and the explanations.
 
 The definitions are in [`agents/explainer.md`](https://github.com/everleepham/code-village-post/blob/main/agents/explainer.md) and [`skills/explain/SKILL.md`](https://github.com/everleepham/code-village-post/blob/main/skills/explain/SKILL.md).
@@ -22,7 +24,7 @@ agents/           the explainer
 hooks/            the read-only guard (Python) and the start-of-session checks
 server/           the hub behind the dashboard
 ui/dashboard/     the dashboard page: the list, the map, the anatomy and the simulation
-tools/            command-line tools the explainer uses: explanations, the map, the anatomy, setup, the dashboard link
+tools/            command-line tools the explainer uses: explanations, the big picture, the map, the anatomy, setup, the dashboard link
 templates/        the plain-language guide and an example project.json
 ```
 

@@ -17,7 +17,7 @@ Every command is typed in Claude Code. Arguments in `<angle brackets>` are requi
 /village:explain list
 ```
 
-Explains a part of the code without changing it: someone's recent work (`the part @alice just added`), a pull request (`PR #123`), a range (`v1.2..HEAD`), a folder (`src/payments`), an idea (`how retries work`) or a flow (`the checkout flow`). Works in any git repo: the first time, it sets Village up without questions.
+Explains a part of the code without changing it: the big picture of the whole codebase (`the big picture`), someone's recent work (`the part @alice just added`), a pull request (`PR #123`), a range (`v1.2..HEAD`), a folder (`src/payments`), an idea (`how retries work`) or a flow (`the checkout flow`). Works in any git repo: the first time, it sets Village up without questions.
 
 - `simulate [slug]` adds the anatomy and a [simulation](dashboard.md#simulate) to an explanation made before they existed (the newest one without a slug).
 - `list` shows the explanations made before.
