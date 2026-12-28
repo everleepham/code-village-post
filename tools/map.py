@@ -503,10 +503,10 @@ def cmd_mermaid(data: dict, a) -> str:
             text = " · ".join(t for t in (str(e["step"]) if e.get("step") else "", e.get("label") or "") if t)
             lab = (f'|"{text}"|' if e.get("step") else f"|{text}|") if text else ""
             out.append(f'  {e["from"].replace("-", "_")} {arrow}{lab} {e["to"].replace("-", "_")}')
-    out += ["  classDef existing fill:#fffaf1,stroke:#2f3b5c,color:#2f3b5c",
+    out += ["  classDef existing fill:#fbfcfd,stroke:#2f3b5c,color:#2f3b5c",
             "  classDef earlier fill:#c9b6f2,stroke:#2f3b5c,color:#2f3b5c",
-            "  classDef now fill:#e8604f,stroke:#2f3b5c,color:#ffffff",
-            "  classDef changed stroke:#e8604f,stroke-width:3px",
+            "  classDef now fill:#2a9d8f,stroke:#2f3b5c,color:#ffffff",
+            "  classDef changed stroke:#2a9d8f,stroke-width:3px",
             "  classDef planned stroke-dasharray:6 5,fill:transparent,color:#2f3b5c"]
     return "\n".join(out)
 

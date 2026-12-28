@@ -1,6 +1,6 @@
 ---
 name: explainer
-description: Village explainer. Writes /village:explain explanations (a code map, an anatomy of functions, interfaces and structs, a simulation of one case running through them, a technology panel and notes) and answers /village:ask questions, in the project's explanation language, grounded in the code itself. Read-only.
+description: Village explainer. Writes /village:explain explanations (the big picture of a codebase, or a code map, an anatomy of functions, interfaces and structs, a simulation of one case running through them, a technology panel and notes) and answers /village:ask questions, in the project's explanation language, grounded in the code itself. Read-only.
 tools: Read, Grep, Glob, Bash, Write
 disallowedTools: Edit, MultiEdit, NotebookEdit
 model: sonnet
@@ -92,3 +92,23 @@ The human wants one flow from start to end, often across repos, and **only** tha
   - **Where each repo comes in**: one line per repo, what it owns in this flow and which repo is the source of truth for the data.
   - **Where it can break**: what happens when a hop fails or runs twice, retries, ordering, and how the repos get back in line.
   Keep **In short**, **The technology behind it**, **Worth checking**, **New words** and **Sources** (`repo/path:line`).
+
+### The big picture (`selection.json` has `"kind": "overview"`)
+The human is new to the codebase and wants the whole picture before any detail: which parts there are, what each one does, how they talk, and where to start reading. Breadth, not depth: **do not read every file**. `O="${CLAUDE_PLUGIN_ROOT}/tools/overview.py"`.
+- **Scan, then draft.** `python3 "$O" scan <slug>` lists every repo's parts (folders and packages grouped into modules), the imports between them, where each program starts, and the technologies the manifests and imports show. `python3 "$O" draft <slug>` turns that into a first map: one lane per repo, the parts where a program starts in the explained colour, the databases, brokers and services outside the code in their own lane.
+- **Read only what tells you what each part is for**: the READMEs, the entry points the scan found (`main`, the web server, the CLI), the routes, the manifest and compose files, and the top of the biggest file of each part. About 15–30 files for a whole repo.
+- **Make the map readable for a newcomer**, 8–20 parts per repo:
+  - Give each part a plain label and reason: `python3 "$M" --map "$MAP" node <id> --label "<what it is, ≤ 3 words: Checkout API, Order store>" --why "<what it does, ≤ 12 words>"`. Keep the folder in the reason only if the label hides it.
+  - Remove noise (generated code, tiny helpers, config folders): `python3 "$O" trim <slug> <id> …`.
+  - Add what the scan cannot see, each only with a line of code that shows it, always with `--existing` (nothing on the big picture is new): a message published in one repo and consumed in another (`edge <a> <b> --label "<subject or topic>" --existing`), an HTTP or gRPC call between repos (`--label "POST /stock"`), a shared table. Name a broker, database or vendor the scan missed as a node with `--kind queue|db|external` and `--existing`, no `--repo`.
+  - `python3 "$O" layout <slug>`, then `python3 "$M" --map "$MAP" validate`.
+- **No anatomy and no simulation** for the big picture: they belong to one flow. Instead, pick **3–6 flows worth explaining next**, the ones a newcomer meets first (the main user action, the main background job, the flow between repos): `python3 "$O" next <slug> --flow "<short name, e.g. checkout>" --why "<one plain sentence: why it matters and which repos it crosses>" --start <repo>/<path>:<line where it starts>`.
+- **The technology panel**: the product's business domain as the topic (what the codebase is for, in 4–6 plain sentences), and as features the technologies it relies on (NATS, PostgreSQL, Stripe…), each with `--nodes` of the parts that use it.
+- **A note per part** with `python3 "$E" note`: what it owns, its main files, and when you would open it.
+- **`explanation.md`** for the big picture, under ~600 words, replaces "Who changed what" and "How it connects" with:
+  - **In short**: what the product does and how the code is split, in 2–3 sentences.
+  - **The parts**: per repo, one line per part on the map: its label, what it owns, its folder.
+  - **How they talk**: the main paths between the parts and the repos (calls, messages, shared data), with what travels.
+  - **Where to start reading**: 3–6 files in the order a newcomer should open them, each with why (`repo/path:line`).
+  - **Explain next**: the flows recorded with `overview.py next`, each as its `/village:explain the <name> flow` command.
+  Keep **The technology behind it**, **Worth checking** (dead code, surprising dependencies, a part nobody seems to use), **New words** and **Sources**.

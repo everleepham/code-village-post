@@ -99,6 +99,36 @@ class DashboardE2E(unittest.TestCase):
         self.assertEqual(page.evaluate("document.documentElement.dataset.theme"), "dark")
         self.assertEqual(errors, [])
 
+    def test_the_big_picture_comes_first_and_says_what_to_explain_next(self):
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        from test_overview import make_shop
+        root = os.path.join(self.home, "acme")
+        os.makedirs(root)
+        make_shop(root)
+        run = lambda name, *a: subprocess.run([sys.executable, os.path.join(ROOT, "tools", name), "--dir", root, *a], check=True, capture_output=True)
+        run("explain.py", "start", "pay", "--request", "explain the pay flow")
+        run("explain.py", "select", "pay", "--flow", "pay")
+        run("explain.py", "finish", "pay")
+        run("explain.py", "start", "overview", "--request", "the big picture")
+        run("explain.py", "select", "overview", "--overview")
+        run("overview.py", "scan", "overview")
+        run("overview.py", "draft", "overview")
+        run("overview.py", "next", "overview", "--flow", "checkout", "--why", "The main user action.")
+        run("explain.py", "finish", "overview")
+        self.hub.register(root)
+        page, errors = self.open_page(ready=".exp")
+        card = page.locator(f'.proj[data-id="{self.common.project_id(root)}"]')
+        first = card.locator(".exp").first
+        self.assertIn("big picture", first.inner_text(), "the big picture is listed first")
+        first.click()
+        page.wait_for_selector("#mapView:not([hidden]) .mv-node")
+        self.assertTrue(page.locator("#mvAnat").is_hidden(), "the big picture has no anatomy")
+        self.assertEqual(page.locator("#mvTask").inner_text(), "Where to start")
+        self.assertIn("/village:explain the checkout flow", page.locator(".nx").inner_text())
+        self.assertIn("shop-api: 5 files (Go)", page.locator("#mvWhy").inner_text())
+        self.assertIn("where a program starts", page.locator("#mvRows").inner_text())
+        self.assertEqual(errors, [])
+
     def test_explain_view_shows_their_part_and_the_technology_panel(self):
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         from test_explain import make_demo

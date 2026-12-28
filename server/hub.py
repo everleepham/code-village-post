@@ -61,6 +61,17 @@ def _read_json(path: str) -> Optional[dict]:
         return None
 
 
+def _overview(path: str) -> Optional[dict]:
+    """What the dashboard shows of a big picture: each repo's size and languages, and the flows to explain next."""
+    data = _read_json(path)
+    if not isinstance(data, dict):
+        return None
+    repos = [{"name": r.get("name", ""), "files": r.get("files", 0), "languages": r.get("languages", {})}
+             for r in data.get("repos", []) if isinstance(r, dict)]
+    nxt = [{k: str(n.get(k, ""))[:300] for k in ("flow", "why", "start", "command")} for n in data.get("next", []) if isinstance(n, dict)]
+    return {"repos": repos[:20], "next": nxt[:6]}
+
+
 def explain_language(project: dict) -> str:
     """The language the explainer answers in: language.explain in project.json, English by default."""
     lang = project.get("language") if isinstance(project, dict) else None
@@ -193,7 +204,7 @@ class Hub:
                      "map": {**(_read_json(os.path.join(path, "map.json")) or {"tasks": [], "current_task": None, "nodes": [], "edges": []}),
                              "anatomy": _anatomy(os.path.join(path, "anatomy.json"))},
                      "domain": _read_json(os.path.join(path, "domain.json")) or {}, "notes": _read_json(os.path.join(path, "notes.json")) or {},
-                     "explanation": text}
+                     "overview": _overview(os.path.join(path, "overview.json")), "explanation": text}
 
     def code(self, pid: str, query: str) -> Tuple[int, dict]:
         """One file of a listed repo, or what explained commits changed in it. Read-only, guarded."""

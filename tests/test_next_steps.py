@@ -65,6 +65,11 @@ class NextStepsTests(unittest.TestCase):
             version = json.load(f)["version"]
         self.assertTrue(card.startswith(f"Village {version} · shop-api, inventory-worker"), card)
         self.assertIn("/village:explain the <name> flow", card)
+        self.assertIn("/village:explain the big picture", card, "new here: start with the whole codebase")
+        os.makedirs(os.path.join(self.root, ".code-village", "explain", "overview"))
+        with open(os.path.join(self.root, ".code-village", "explain", "overview", "selection.json"), "w") as f:
+            json.dump({"kind": "overview"}, f)
+        self.assertNotIn("big picture", self.run_tool("show").stdout, "already explained")
         self.assertNotIn("/village:start", card)
         hook = json.loads(self.run_tool("hook", stdin=json.dumps({"cwd": self.root})).stdout)
         self.assertIn("/village:explain <what>", hook["systemMessage"])

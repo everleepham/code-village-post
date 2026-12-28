@@ -51,6 +51,7 @@ let anat = false, userPicked = false;  /* the anatomy view; it opens on the part
 const NOW = () => ex ? '#2a9d8f' : '#d6336c';
 const sel = () => (ex && ex.selection) || {};
 const isFlow = () => sel().kind === 'flow';
+const isOverview = () => sel().kind === 'overview';
 const who = () => isFlow() ? `the ${sel().flow || sel().who} flow` : (sel().who || 'this selection');
 /* did the explained commits touch this node's repo? A flow, or a neighbour repo, has no diff */
 const hasCommits = repo => {
@@ -63,7 +64,7 @@ const hasCommits = repo => {
 const REPO_INK = ['#2f6f9f', '#8a5a00', '#7a3e9d', '#2b7a4b', '#a23b5a'];
 const view = $('mapView'), svg = $('mvSvg');
 
-const taskList = () => [{id: null, name: 'Existing code'}, ...(data.tasks || []).map(t => ({id: t.id, name: ex ? (isFlow() ? `in ${who()}` : `added by ${who()}`) : t.id + (t.id === data.current_task ? ' (now)' : '')}))];
+const taskList = () => [{id: null, name: 'Existing code'}, ...(data.tasks || []).map(t => ({id: t.id, name: ex ? (isOverview() ? 'where a program starts' : isFlow() ? `in ${who()}` : `added by ${who()}`) : t.id + (t.id === data.current_task ? ' (now)' : '')}))];
 const colourOf = tid => {
   if (!tid) return {fill: '#fbfcfd', ink: '#2f3b5c'};
   if (tid === data.current_task) return {fill: NOW(), ink: '#ffffff'};
@@ -137,8 +138,8 @@ const render = () => {
 
 const drawLegend = () => {
   $('mvRows').innerHTML = taskList().map(t => `<div class="mv-lg"><span class="mv-sw" style="background:${colourOf(t.id).fill}"></span>${esc(t.name)}</div>`).join('') +
-    (isFlow() ? '' : `<div class="mv-lg"><span class="mv-sw" style="background:#fbfcfd;border-color:${NOW()};border-width:2.5px"></span>changed by ${ex ? esc(who()) : 'this task'}</div>`) +
-    '<div class="mv-lg"><span class="mv-sw" style="border-style:dashed;border-color:currentColor;background:transparent"></span>planned / external</div>';
+    (isFlow() || isOverview() ? '' : `<div class="mv-lg"><span class="mv-sw" style="background:#fbfcfd;border-color:${NOW()};border-width:2.5px"></span>changed by ${ex ? esc(who()) : 'this task'}</div>`) +
+    `<div class="mv-lg"><span class="mv-sw" style="border-style:dashed;border-color:currentColor;background:transparent"></span>${isOverview() ? 'outside the code' : 'planned / external'}</div>`;
 };
 try { if (localStorage.getItem('village-legend') === 'closed') $('mvLegend').open = false; } catch (e) {}
 $('mvLegend').addEventListener('toggle', () => { try { localStorage.setItem('village-legend', $('mvLegend').open ? 'open' : 'closed'); } catch (e) {} });
@@ -308,9 +309,18 @@ const showOverview = () => {
     return (parts.length > 1 ? `${p.repo}: ` : '') + ((p.commits || []).length ? `${plural(p.commits.length, 'commit')} · ${plural(files.length, 'file')} · +${add} −${del}` : `${plural(files.length, 'path')}`);
   };
   $('mvName').innerHTML = `${esc(s.request || exSlug)} <span class="mv-badge" style="background:${NOW()};color:#fff">explained</span>`;
-  $('mvWhy').textContent = (isFlow() ? `${who()[0].toUpperCase() + who().slice(1)}, as the code is today · ` : (s.commits || []).length ? `By ${who()} · ` : '') + parts.map(line).join(' · ');
+  const ov = ex.overview || {};
+  const langs = r => Object.keys(r.languages || {}).slice(0, 2).join(', ');
+  $('mvWhy').textContent = isOverview() ? 'The whole codebase, as it is today · ' + (ov.repos || []).map(r => `${r.name}: ${plural(r.files, 'file')}${langs(r) ? ' (' + langs(r) + ')' : ''}`).join(' · ') : (isFlow() ? `${who()[0].toUpperCase() + who().slice(1)}, as the code is today · ` : (s.commits || []).length ? `By ${who()} · ` : '') + parts.map(line).join(' · ');
   $('mvNote').hidden = true; $('mvFiles').hidden = $('mvMode').hidden = true; $('mvSrc').hidden = true; $('mvMd').hidden = false;
-  $('mvMd').innerHTML = ex.explanation ? V.md(ex.explanation) : '<p>The explainer is still writing. The map and the panel fill in as it works.</p>';
+  const next = (ov.next || []).map((n, i) => `<li><b>${esc(n.flow)}</b><span>${esc(n.why)}</span><span class="nx-cmd"><code id="nx${i}">${esc(n.command)}</code><button class="nx-copy" data-c="nx${i}">Copy</button></span></li>`).join('');
+  $('mvMd').innerHTML = (next ? `<section class="nx"><h3>Explain next</h3><p>Flows worth understanding first. Type one in Claude Code:</p><ol>${next}</ol></section>` : '')
+    + (ex.explanation ? V.md(ex.explanation) : '<p>The explainer is still writing. The map and the panel fill in as it works.</p>');
+  $('mvMd').querySelectorAll('.nx-copy').forEach(b => b.onclick = async () => {
+    const t = $(b.dataset.c).textContent;
+    try { await navigator.clipboard.writeText(t); b.textContent = 'Copied'; } catch (e) { const r = document.createRange(); r.selectNodeContents($(b.dataset.c)); getSelection().removeAllRanges(); getSelection().addRange(r); b.textContent = 'Selected'; }
+    setTimeout(() => { b.textContent = 'Copy'; }, 1600);
+  });
 };
 $('mvOverview').onclick = showOverview;
 
@@ -355,10 +365,10 @@ const load = async (first) => {
     const s = JSON.stringify(ex || next);
     if (s === sig) return; sig = s; data = next;
     $('mvTitle').textContent = ex ? 'Explanation' : 'Code map';
-    $('mvTask').textContent = ex ? (isFlow() ? 'Flow only' : 'Their part only') : 'This task only';
+    $('mvTask').textContent = ex ? (isOverview() ? 'Where to start' : isFlow() ? 'Flow only' : 'Their part only') : 'This task only';
     $('mvOverview').hidden = !ex; $('mvReplay').hidden = !!ex;
     drawLegend(); drawDomain(); render();
-    $('mvAnat').hidden = !(AN() && (AN().has(data.anatomy) || ex));
+    $('mvAnat').hidden = isOverview() || !(AN() && (AN().has(data.anatomy) || ex));  /* the big picture has no anatomy: explain a flow for that */
     if (anat) { if ($('mvAnat').hidden) setAnat(false); else drawAnatomy(false); }
     $('mvLegend').querySelector('summary').textContent = ex ? 'Colours' : 'Tasks';
     if (first) {

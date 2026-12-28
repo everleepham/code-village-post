@@ -54,7 +54,7 @@ night.onclick = () => { if (root.dataset.theme === 'dark') delete root.dataset.t
 showTheme();
 
 /* the list of projects, each with its explanations */
-const KIND = {author: 'their work', pr: 'pull request', range: 'commits', paths: 'part of the code', flow: 'flow'};
+const KIND = {author: 'their work', pr: 'pull request', range: 'commits', paths: 'part of the code', flow: 'flow', overview: 'big picture'};
 const when = s => { if (!s) return ''; const d = new Date(s); return isNaN(d) ? s : d.toLocaleDateString(undefined, {day: 'numeric', month: 'short', year: 'numeric'}); };
 const openExplanation = (pid, slug) => {
   if (currentId() !== pid) history.replaceState(null, '', location.pathname + location.search + '#p-' + pid);
@@ -73,7 +73,7 @@ const draw = async () => {
     return;
   }
   $('projects').innerHTML = projects.map((p, k) => {
-    const list = lists[k];
+    const list = [...lists[k]].sort((a, b) => (b.kind === 'overview') - (a.kind === 'overview'));  /* the big picture first: it is where to start */
     const item = e => `<li><button class="exp" data-p="${esc(p.id)}" data-s="${esc(e.slug)}"><b>${esc(e.request || e.slug)}</b>`
       + `<span class="meta"><span class="tag${e.active ? ' live' : ''}">${e.active ? 'being written' : esc(KIND[e.kind] || 'explanation')}</span>`
       + `${e.who && e.kind !== 'paths' ? `<span>${esc(e.who)}</span>` : ''}${e.repos && e.repos.length > 1 ? `<span>${esc(e.repos.join(', '))}</span>` : ''}<span>${esc(when(e.created))}</span></span>`

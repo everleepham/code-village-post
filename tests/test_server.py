@@ -170,6 +170,22 @@ class ExplainEndpointTests(HubTestCase):
         self.assertEqual(self.raw("GET", f"/api/projects/{self.pid}/explains/nobody")[0], 404)
         self.assertEqual(self.raw("GET", f"/api/projects/{self.pid}/explains/..%2Fx")[0], 404)
 
+    def test_the_big_picture_rides_along_with_its_flows_to_explain_next(self):
+        self.assertIsNone(self.raw("GET", f"/api/projects/{self.pid}/explains/alice-dlq")[1]["overview"])
+        run = lambda name, *a: subprocess.run([sys.executable, os.path.join(ROOT, "tools", name), "--dir", self.repo, *a], check=True, capture_output=True)
+        run("explain.py", "start", "overview", "--request", "the big picture")
+        run("explain.py", "select", "overview", "--overview")
+        run("overview.py", "scan", "overview")
+        run("overview.py", "next", "overview", "--flow", "dead letter", "--why", "Where failed messages go.")
+        status, body = self.raw("GET", f"/api/projects/{self.pid}/explains/overview")
+        self.assertEqual(status, 200)
+        self.assertEqual(body["selection"]["kind"], "overview")
+        self.assertEqual(body["overview"]["repos"][0]["name"], "jetstream-lib")
+        self.assertEqual(body["overview"]["repos"][0]["languages"], {"TypeScript": 2})
+        self.assertEqual(body["overview"]["next"][0]["command"], "/village:explain the dead letter flow")
+        kinds = {e["slug"]: e["kind"] for e in self.raw("GET", f"/api/projects/{self.pid}/explains")[1]["explains"]}
+        self.assertEqual(kinds["overview"], "overview")
+
     def test_the_anatomy_rides_along_with_both_maps(self):
         tool = lambda *a: subprocess.run([sys.executable, os.path.join(ROOT, "tools", "anatomy.py"), "--dir", self.repo, *a], check=True, capture_output=True)
         tool("--anatomy", ".code-village/explain/alice-dlq/anatomy.json", "add", "src/dlq.ts:toDlq", "src/consumer.ts:consume", "--node", "dlq")

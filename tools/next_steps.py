@@ -71,11 +71,15 @@ def card(root):
                 "Next: /village:explain <what>   (it sets itself up the first time)")
     project = _read(os.path.join(root, ".code-village", "project.json"), {})
     names = [r.get("name") or r.get("path") for r in project.get("repos", []) if isinstance(r, dict)]
-    count = len(_explanations(root))
+    slugs = _explanations(root)
+    count = len(slugs)
+    has_overview = any(_read(os.path.join(root, ".code-village", "explain", s, "selection.json"), {}).get("kind") == "overview" for s in slugs)
     lines = [f"Village {plugin_version()} · {', '.join(names) or os.path.basename(root)}"
              + (f" · {count} explanation{'s' if count != 1 else ''}" if count else ""),
-             "Next, ask about any part of the code:",
-             "  /village:explain the part @<github login> just added",
+             "Next, ask about any part of the code:"]
+    if not has_overview:
+        lines.append("  /village:explain the big picture       (new here? start with this)")
+    lines += ["  /village:explain the part @<github login> just added",
              "  /village:explain the <name> flow        (follows it across your repos)",
              "  /village:explain <folder or file>",
              "Then: /village:ask <question> · /village:dashboard for the maps"]
@@ -86,7 +90,8 @@ def hook_line(root):
     """One line for the start of a Claude Code session; None outside Village."""
     if not root:
         return None
-    return f"Village {plugin_version()}: /village:explain <what> to understand a part of this code, /village:dashboard for its maps."
+    return (f"Village {plugin_version()}: /village:explain the big picture to see the whole codebase, "
+            "/village:explain <what> to understand one part, /village:dashboard for the maps.")
 
 
 def _git_root(start):

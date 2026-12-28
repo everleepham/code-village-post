@@ -14,6 +14,7 @@ Each explanation lives in .code-village/explain/<slug>/:
     explain.py select <slug> [--author NAME] [--since "30 days ago"] [--pr N] [--range A..B] [--path P ...]
                              [--repo NAME | --all-repos] [--flow "sync inventory"] [--add]
         one part per repo; --add adds a repo's part instead of starting over, so a selection can span repos
+    explain.py select <slug> --overview             the big picture: every listed repo, as the code is today
     explain.py domain <slug> --topic "NATS JetStream" --what "<plain explanation>" [--link "Title|https://..."]
     explain.py feature <slug> --id durable-consumers --name "Durable consumers" --plain "<plain>" [--nodes a,b] [--focus]
     explain.py note <slug> --node <map node id> --text "<plain note>" [--features id,id]
@@ -187,6 +188,19 @@ def _pick_commits(repo_path, author="", since="", pr="", rng="", paths=()):
     return kind, who, commits, base, newest, files
 
 
+def select_overview(root, slug):
+    """The big picture: every listed repo, as the code is today (tools/overview.py scans them)."""
+    path = folder(root, slug)
+    repos = _repos(root)
+    sel = _read(os.path.join(path, "selection.json"), {"slug": slug})
+    names = [r.get("name") for r in repos]
+    sel.update({"kind": "overview", "who": "the whole codebase", "flow": "", "repos": names, "repo": names[0] if names else "",
+                "parts": [{"repo": n, "kind": "overview", "base": "", "head": "", "commits": [], "files": []} for n in names],
+                "base": "", "head": "", "commits": [], "files": []})
+    _write(os.path.join(path, "selection.json"), sel)
+    return f"the big picture of {', '.join(names)}, as the code is today"
+
+
 def select(root, slug, author="", since="", pr="", rng="", paths=(), repo_name="", flow="", add=False, all_repos=False):
     """Record what is explained. Each repo gets its own part (commits, base..head, files).
 
@@ -326,6 +340,12 @@ def validate(root, slug):
     nodes = {n["id"] for n in the_map.get("nodes", [])}
     if not nodes:
         problems.append("map.json has no nodes: draw the map with tools/map.py --map")
+    if sel and sel.get("kind") == "overview":
+        ov = _read(os.path.join(base, "overview.json"), None)
+        if not ov:
+            problems.append("overview.json is missing: run tools/overview.py scan <slug>")
+        elif not ov.get("next"):
+            problems.append("say which flows to explain next: tools/overview.py next <slug> --flow ... --why ...")
     if sel and sel.get("kind") == "flow" and not any(p.get("files") for p in sel.get("parts", [])):
         problems.append("the flow has no paths yet: select <slug> --flow ... --add --repo <name> --path <path>, once per repo")
     names = [r.get("name") for r in _repos(root)]
@@ -353,7 +373,8 @@ def list_all(root):
     for slug in sorted(os.listdir(base)) if os.path.isdir(base) else []:
         sel = _read(os.path.join(base, slug, "selection.json"), None)
         if sel:
-            out.append(f"{slug}: {sel.get('request', '')} ({len(sel.get('commits', []))} commits)")
+            what = "the big picture" if sel.get("kind") == "overview" else f"{len(sel.get('commits', []))} commits"
+            out.append(f"{slug}: {sel.get('request', '')} ({what})")
     return "\n".join(out) or "No explanations yet."
 
 
@@ -371,6 +392,7 @@ def main(argv=None):
     s.add_argument("--flow", default="", help="name of a flow to explain as the code is today, e.g. 'sync inventory'")
     s.add_argument("--add", action="store_true", help="add or replace this repo's part instead of starting over")
     s.add_argument("--all-repos", action="store_true", help="look for the commits in every repo of project.json")
+    s.add_argument("--overview", action="store_true", help="the big picture: every listed repo, as the code is today")
     s = sub.add_parser("domain"); s.add_argument("slug"); s.add_argument("--topic", required=True); s.add_argument("--what", required=True)
     s.add_argument("--link", action="append", default=[])
     s = sub.add_parser("feature"); s.add_argument("slug"); s.add_argument("--id", required=True); s.add_argument("--name", required=True)
@@ -390,7 +412,12 @@ def main(argv=None):
         elif a.cmd == "start":
             print(start(root, a.slug, a.request, a.session))
         elif a.cmd == "select":
-            print(select(root, a.slug, a.author, a.since, a.pr, a.range, a.path, a.repo, a.flow, a.add, a.all_repos))
+            if a.overview:
+                if a.author or a.pr or a.range or a.path or a.flow:
+                    raise ExplainError("--overview covers every repo as it is today: give it alone")
+                print(select_overview(root, a.slug))
+            else:
+                print(select(root, a.slug, a.author, a.since, a.pr, a.range, a.path, a.repo, a.flow, a.add, a.all_repos))
         elif a.cmd == "domain":
             print(domain(root, a.slug, a.topic, a.what, a.link))
         elif a.cmd == "feature":
